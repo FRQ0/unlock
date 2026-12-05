@@ -62,7 +62,7 @@ Hoje a contagem de estoque é feita em folha impressa: imprime a lista de produt
 - **Sadia** aparece duas vezes na planilha (entrega terça e quinta). Vira uma lista só, contada na segunda.
 - **Coppa e Cecotti** têm itens parecidos e continuam como fornecedores separados, igual à planilha.
 - **Nomes** são corrigidos (castalha → castanha, shueeps → Schweppes, fominhas → forminhas etc.) e as subcategorias da planilha entram no nome (CAF: "sacolas / média" vira "Sacola média"; Coca: "suco litro / caju" vira "Suco litro caju").
-- **Unidade** por produto (un, cx, fd, kg), editável; o padrão é "un".
+- **Unidade** por produto: só **unidade (un)** ou **caixa (cx)**, editável; o padrão é "un". (Decisão do dono.)
 - **Sugestão de pedido:**
   - Cada produto tem um **estoque ideal**: sugestão = ideal − contado (nunca negativa).
   - Sem ideal definido, o sistema usa a **média de (contado + pedido)** das últimas 4 contagens daquele produto.
@@ -71,10 +71,24 @@ Hoje a contagem de estoque é feita em folha impressa: imprime a lista de produt
 - **Sem internet:** a contagem em andamento fica salva no próprio celular e é enviada quando a conexão volta.
 - **Tecnologia:** HTML, CSS e JavaScript puros, sem etapa de build, no mesmo estilo do resto do repositório. Supabase como banco. Hospedado na Vercel como um projeto separado, com a pasta `padaria-estoque/` como raiz. A pasta entra no `.vercelignore` do site da Unlock.
 
-## Telas
+## Identidade visual (decisão do dono: mesma do site padaria-pdp.vercel.app, amarelo, preto e azul)
 
-1. **Contar (celular).** Abre no dia de hoje e mostra os fornecedores do dia. Ao tocar num fornecedor, vê a lista de produtos com botões −/+ grandes e um número editável. No fim, "Enviar contagem".
-2. **Pedidos (computador do tio).** Mostra as últimas contagens por fornecedor. Por produto: contado, ideal, sugestão e um campo de pedido já preenchido com a sugestão. Botões para "Copiar pedido", que gera o texto pronto para mandar ao fornecedor pelo WhatsApp, e "Marcar como pedido".
+Padaria **Pão Doce Pão**, Av. José de Alencar, 385, Frutal-MG. A fachada é amarela, com o nome em letras serifadas azuis; a logo é um sol amarelo com um círculo azul, um trigo e uma plantação.
+
+- Amarelo-sol `#F6C700` (fachada e logo): faixa do topo e destaques.
+- Azul `#074BB7` (letreiro): botões principais e links.
+- Preto/azul-noite `#0B1526`: textos e barra de navegação.
+- Creme `#FAF5EB` (fundo do site de referência) e papel `#F0E9DC` nos cartões.
+- Vermelho `#A92B26` só para alertas (ex.: "abaixo do ideal").
+- Fontes: **Newsreader** (serifada, títulos, como no letreiro) e **Manrope** (textos e números).
+- Logo: `logo-mark-pao-doce-pao.png`, copiada do site de referência.
+
+## Telas (decisão do dono: um site só, tudo junto)
+
+Todas as telas abrem em qualquer aparelho, sem separação entre celular e computador, e o layout se adapta ao tamanho da tela.
+
+1. **Contar.** Abre no dia de hoje e mostra os fornecedores do dia. Ao tocar num fornecedor, vê a lista de produtos com botões −/+ grandes e um número editável. No fim, "Enviar contagem".
+2. **Pedidos.** Mostra as últimas contagens por fornecedor. Por produto: contado, ideal, sugestão e um campo de pedido já preenchido com a sugestão. Botões para "Copiar pedido", que gera o texto pronto para mandar ao fornecedor pelo WhatsApp, e "Marcar como pedido".
 3. **Produtos (ajustes).** Editar nome, unidade, estoque ideal e fornecedor; adicionar e remover produtos; editar os dias de cada fornecedor.
 
 ```
