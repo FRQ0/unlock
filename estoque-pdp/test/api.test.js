@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { criarApi, contagemEmAberto } from '../js/api.js';
+import { criarApi, contagemEmAberto, clienteRest } from '../js/api.js';
 
 const falso = respostas => {
   const chamadas = [];
@@ -32,4 +32,17 @@ test('contagemEmAberto: a mais recente ainda não pedida', () => {
   cs[1].pedido_em = '2026-12-07T15:00:00Z';
   assert.equal(contagemEmAberto(cs, 5).id, 1);
   assert.equal(contagemEmAberto(cs, 7), null);
+});
+
+test('clienteRest chama /rest/v1/rpc/<nome> e devolve {data, error}', async () => {
+  const pedidos = [];
+  const fetchFalso = async (url, op) => { pedidos.push([url, op]); return { ok: true, status: 200, text: async () => '{"a":1}' }; };
+  const c = clienteRest('https://x.supabase.co', 'chave', fetchFalso);
+  assert.deepEqual(await c.rpc('estoque_dados', {}), { data: { a: 1 }, error: null });
+  assert.equal(pedidos[0][0], 'https://x.supabase.co/rest/v1/rpc/estoque_dados');
+  assert.equal(pedidos[0][1].headers.apikey, 'chave');
+  const erro = clienteRest('u', 'k', async () => ({ ok: false, status: 400, text: async () => '{"message":"ruim"}' }));
+  assert.deepEqual(await erro.rpc('f'), { data: null, error: { message: 'ruim' } });
+  const vazio = clienteRest('u', 'k', async () => ({ ok: true, status: 204, text: async () => '' }));
+  assert.deepEqual(await vazio.rpc('f'), { data: null, error: null });
 });
