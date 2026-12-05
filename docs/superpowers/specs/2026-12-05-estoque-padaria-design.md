@@ -67,7 +67,7 @@ Hoje a contagem de estoque é feita em folha impressa: imprime a lista de produt
   - Cada produto tem um **estoque ideal**: sugestão = ideal − contado (nunca negativa).
   - Sem ideal definido, o sistema usa a **média de (contado + pedido)** das últimas 4 contagens daquele produto.
   - Sem histórico, não há sugestão e o tio preenche.
-- **Proteção:** um PIN da padaria, digitado uma vez por aparelho e guardado nele. Sem o PIN não se lê nem grava nada. Isso é feito com funções no Supabase que conferem o PIN; as tabelas não ficam abertas.
+- **Sem senha** (decisão do dono: só ele e o tio usam). Quem tiver o link acessa; o endereço não é divulgado.
 - **Sem internet:** a contagem em andamento fica salva no próprio celular e é enviada quando a conexão volta.
 - **Tecnologia:** HTML, CSS e JavaScript puros, sem etapa de build, no mesmo estilo do resto do repositório. Supabase como banco. Hospedado na Vercel como um projeto separado, com a pasta `padaria-estoque/` como raiz. A pasta entra no `.vercelignore` do site da Unlock.
 
