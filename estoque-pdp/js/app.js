@@ -59,12 +59,18 @@ const gravarRascunho = (fid, r) => localStorage.setItem(chaveRascunho(fid), JSON
 
 // ---------- dados ----------
 let tentativa;
+let ultimoTexto = '';
 async function carregar({ silencioso = false } = {}) {
   clearTimeout(tentativa);
   try {
-    estado.dados = await api.dados();
+    const novos = await api.dados();
+    const texto = JSON.stringify(novos);
+    const mudou = texto !== ultimoTexto;
+    ultimoTexto = texto;
+    estado.dados = novos;
     mostrarStatus();
-    if (!silencioso || !editando()) desenhar();
+    // Na atualização automática, só redesenha se algo mudou e ninguém está digitando.
+    if (!silencioso || (mudou && !editando())) desenhar();
   } catch {
     if (!estado.dados) tela.innerHTML = '<p class="aviso">Sem conexão. Tentando de novo…</p>';
     tentativa = setTimeout(() => carregar({ silencioso }), 10000);
@@ -320,7 +326,7 @@ function telaProdutos() {
     </div>
     <input class="busca" type="search" placeholder="Procurar em todos os fornecedores…" data-busca-produtos value="${esc(estado.buscaProdutos)}">
     ${b ? '' : `<strong>Dias de contar ${esc(f.nome)}:</strong>
-    <div class="dias">${[1, 2, 3, 4, 5].map(d => `<label><input type="checkbox" data-dia="${d}" ${f.dias.includes(d) ? 'checked' : ''}>${DIAS_CURTOS[d]}</label>`).join('')}</div>`}
+    <div class="dias">${[1, 2, 3, 4, 5].map(d => `<label class="${f.dias.includes(d) ? 'marcado' : ''}"><input type="checkbox" data-dia="${d}" ${f.dias.includes(d) ? 'checked' : ''}>${DIAS_CURTOS[d]}</label>`).join('')}</div>`}
     <div class="lista">
       <table class="tabela-produtos">
         <thead><tr><th>Nome</th><th>Unid.</th><th class="n">Ideal</th><th></th></tr></thead>
@@ -388,6 +394,7 @@ tela.addEventListener('click', async e => {
   }
 });
 
+let buscaTimer;
 tela.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.qtd) {
@@ -400,10 +407,13 @@ tela.addEventListener('input', e => {
     (estado.pedidos[c] ||= {})[t.dataset.pedir] = t.value.replace(/\D/g, '');
   } else if ('buscaProdutos' in t.dataset) {
     estado.buscaProdutos = t.value;
-    const pos = t.selectionStart;
-    telaProdutos();
-    const novo = tela.querySelector('[data-busca-produtos]');
-    novo.focus(); novo.setSelectionRange(pos, pos);
+    clearTimeout(buscaTimer);
+    buscaTimer = setTimeout(() => {
+      const pos = t.selectionStart;
+      telaProdutos();
+      const novo = tela.querySelector('[data-busca-produtos]');
+      novo.focus(); novo.setSelectionRange(pos, pos);
+    }, 250);
   }
 });
 
@@ -414,8 +424,9 @@ tela.addEventListener('change', async e => {
   else if (t.dataset.dia) {
     const f = porId(estado.dados.fornecedores, estado.produtosFornecedor);
     const dias = [...tela.querySelectorAll('[data-dia]:checked')].map(x => Number(x.dataset.dia));
+    t.parentElement.classList.toggle('marcado', t.checked);
     try { await api.salvarFornecedor(f.id, dias); f.dias = dias; avisar('Dias salvos'); }
-    catch { avisar('Não deu para salvar. Verifique a internet', true); t.checked = !t.checked; }
+    catch { avisar('Não deu para salvar. Verifique a internet', true); t.checked = !t.checked; t.parentElement.classList.toggle('marcado', t.checked); }
   } else if (t.dataset.campo) salvarCampoProduto(t.closest('tr'));
 });
 
