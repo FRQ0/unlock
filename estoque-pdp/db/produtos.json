@@ -1,0 +1,1312 @@
+[
+ {
+  "fornecedor": "Cotuba",
+  "dias": [
+   1
+  ],
+  "produtos": [
+   {
+    "nome": "Cotuba zero",
+    "unidade": "un"
+   },
+   {
+    "nome": "Cotuba 2 L",
+    "unidade": "un"
+   },
+   {
+    "nome": "Cotuba 600 ml",
+    "unidade": "un"
+   },
+   {
+    "nome": "Cotubinha",
+    "unidade": "un"
+   },
+   {
+    "nome": "Cotuba lata",
+    "unidade": "un"
+   },
+   {
+    "nome": "Água de coco pequena",
+    "unidade": "un"
+   },
+   {
+    "nome": "Água 1,5 L",
+    "unidade": "un"
+   },
+   {
+    "nome": "Água sem gás",
+    "unidade": "un"
+   },
+   {
+    "nome": "Água com gás",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Coca-Cola",
+  "dias": [
+   1
+  ],
+  "produtos": [
+   {
+    "nome": "Coca 2 L",
+    "unidade": "un"
+   },
+   {
+    "nome": "Coca 3 L",
+    "unidade": "un"
+   },
+   {
+    "nome": "Coca 1 L zero",
+    "unidade": "un"
+   },
+   {
+    "nome": "Coca 1 L",
+    "unidade": "un"
+   },
+   {
+    "nome": "Coca lata",
+    "unidade": "un"
+   },
+   {
+    "nome": "Coca 600 ml",
+    "unidade": "un"
+   },
+   {
+    "nome": "Coca mini lata",
+    "unidade": "un"
+   },
+   {
+    "nome": "Coca zero 2 L",
+    "unidade": "un"
+   },
+   {
+    "nome": "Coca zero lata",
+    "unidade": "un"
+   },
+   {
+    "nome": "Coca zero 600 ml",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fanta lata",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fanta 600 ml",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fanta 2 L",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fanta 1 L",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fanta uva 2 L",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fanta uva 600 ml",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fanta uva lata",
+    "unidade": "un"
+   },
+   {
+    "nome": "Água tônica",
+    "unidade": "un"
+   },
+   {
+    "nome": "Sprite 600 ml",
+    "unidade": "un"
+   },
+   {
+    "nome": "Sprite lata",
+    "unidade": "un"
+   },
+   {
+    "nome": "Sprite 2 L",
+    "unidade": "un"
+   },
+   {
+    "nome": "Schweppes 1,5 L",
+    "unidade": "un"
+   },
+   {
+    "nome": "Schweppes lata",
+    "unidade": "un"
+   },
+   {
+    "nome": "Aquarius",
+    "unidade": "un"
+   },
+   {
+    "nome": "Kapo uva",
+    "unidade": "un"
+   },
+   {
+    "nome": "Kapo morango",
+    "unidade": "un"
+   },
+   {
+    "nome": "Kapo abacaxi",
+    "unidade": "un"
+   },
+   {
+    "nome": "Kapo laranja",
+    "unidade": "un"
+   },
+   {
+    "nome": "Suco lata uva",
+    "unidade": "un"
+   },
+   {
+    "nome": "Suco lata goiaba",
+    "unidade": "un"
+   },
+   {
+    "nome": "Suco lata caju",
+    "unidade": "un"
+   },
+   {
+    "nome": "Suco lata maracujá",
+    "unidade": "un"
+   },
+   {
+    "nome": "Suco litro caju",
+    "unidade": "un"
+   },
+   {
+    "nome": "Suco litro uva",
+    "unidade": "un"
+   },
+   {
+    "nome": "Suco litro manga",
+    "unidade": "un"
+   },
+   {
+    "nome": "Suco litro maracujá",
+    "unidade": "un"
+   },
+   {
+    "nome": "Suco litro goiaba",
+    "unidade": "un"
+   },
+   {
+    "nome": "Suco litro pêssego",
+    "unidade": "un"
+   },
+   {
+    "nome": "Monster Green",
+    "unidade": "un"
+   },
+   {
+    "nome": "Reign",
+    "unidade": "un"
+   },
+   {
+    "nome": "Minizinha Coca 200 ml pet",
+    "unidade": "un"
+   },
+   {
+    "nome": "Coca zero mini lata",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fanta Guaraná mini",
+    "unidade": "un"
+   },
+   {
+    "nome": "I9 Mont Blast",
+    "unidade": "un"
+   },
+   {
+    "nome": "I9 limão",
+    "unidade": "un"
+   },
+   {
+    "nome": "I9 maracujá",
+    "unidade": "un"
+   },
+   {
+    "nome": "I9 tangerina",
+    "unidade": "un"
+   },
+   {
+    "nome": "I9 uva verde",
+    "unidade": "un"
+   },
+   {
+    "nome": "Água com gás",
+    "unidade": "un"
+   },
+   {
+    "nome": "Água sem gás",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Ravena Doces",
+  "dias": [
+   1
+  ],
+  "produtos": [
+   {
+    "nome": "Pirulito",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bala macia",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bala Butter Toffee",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bala de chocolate Erlan",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bala Chita",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bala Gells cereja",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bala Pipper menta",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bala caramelo Kraft",
+    "unidade": "un"
+   },
+   {
+    "nome": "Babaloo morango",
+    "unidade": "un"
+   },
+   {
+    "nome": "Buzzy",
+    "unidade": "un"
+   },
+   {
+    "nome": "Halls morango",
+    "unidade": "un"
+   },
+   {
+    "nome": "Halls extra forte",
+    "unidade": "un"
+   },
+   {
+    "nome": "Halls menta",
+    "unidade": "un"
+   },
+   {
+    "nome": "Halls eucalipto",
+    "unidade": "un"
+   },
+   {
+    "nome": "Trident Intense",
+    "unidade": "un"
+   },
+   {
+    "nome": "Trident canela",
+    "unidade": "un"
+   },
+   {
+    "nome": "Trident tutti frutti",
+    "unidade": "un"
+   },
+   {
+    "nome": "Trident hortelã",
+    "unidade": "un"
+   },
+   {
+    "nome": "Trident menta",
+    "unidade": "un"
+   },
+   {
+    "nome": "Trident morango",
+    "unidade": "un"
+   },
+   {
+    "nome": "Tic Tac menta",
+    "unidade": "un"
+   },
+   {
+    "nome": "Tic Tac laranja",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bolim Bola",
+    "unidade": "un"
+   },
+   {
+    "nome": "Huevitos",
+    "unidade": "un"
+   },
+   {
+    "nome": "Mentos",
+    "unidade": "un"
+   },
+   {
+    "nome": "Frutinha",
+    "unidade": "un"
+   },
+   {
+    "nome": "Laka",
+    "unidade": "un"
+   },
+   {
+    "nome": "Diamante Negro",
+    "unidade": "un"
+   },
+   {
+    "nome": "Sonho de Valsa",
+    "unidade": "un"
+   },
+   {
+    "nome": "Baton",
+    "unidade": "un"
+   },
+   {
+    "nome": "Guarda-chuva",
+    "unidade": "un"
+   },
+   {
+    "nome": "Prestígio",
+    "unidade": "un"
+   },
+   {
+    "nome": "Kit Kat",
+    "unidade": "un"
+   },
+   {
+    "nome": "Suflair",
+    "unidade": "un"
+   },
+   {
+    "nome": "Ouro Branco",
+    "unidade": "un"
+   },
+   {
+    "nome": "Michoquinha",
+    "unidade": "un"
+   },
+   {
+    "nome": "Gomets",
+    "unidade": "un"
+   },
+   {
+    "nome": "Delicat",
+    "unidade": "un"
+   },
+   {
+    "nome": "Pirakids litro",
+    "unidade": "un"
+   },
+   {
+    "nome": "Pirakids pequeno",
+    "unidade": "un"
+   },
+   {
+    "nome": "Todinho",
+    "unidade": "un"
+   },
+   {
+    "nome": "Nescauzinho",
+    "unidade": "un"
+   },
+   {
+    "nome": "Maionese",
+    "unidade": "un"
+   },
+   {
+    "nome": "Azeitona",
+    "unidade": "un"
+   },
+   {
+    "nome": "Extrato de tomate",
+    "unidade": "un"
+   },
+   {
+    "nome": "Milho",
+    "unidade": "un"
+   },
+   {
+    "nome": "Leite de coco",
+    "unidade": "un"
+   },
+   {
+    "nome": "Leite condensado",
+    "unidade": "cx"
+   },
+   {
+    "nome": "Granulado",
+    "unidade": "un"
+   },
+   {
+    "nome": "Diamante Negro confeitos",
+    "unidade": "un"
+   },
+   {
+    "nome": "Chocoball",
+    "unidade": "un"
+   },
+   {
+    "nome": "Harald ao leite",
+    "unidade": "un"
+   },
+   {
+    "nome": "Harald branco",
+    "unidade": "un"
+   },
+   {
+    "nome": "Harald meio amargo",
+    "unidade": "un"
+   },
+   {
+    "nome": "Nestlé Marfin",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bipak redondo 70",
+    "unidade": "un"
+   },
+   {
+    "nome": "Gotas de chocolate",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bipak redondo 80",
+    "unidade": "un"
+   },
+   {
+    "nome": "Leite em pó",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Itambé",
+  "dias": [
+   1
+  ],
+  "produtos": [
+   {
+    "nome": "Whey chocolate",
+    "unidade": "un"
+   },
+   {
+    "nome": "Whey morango",
+    "unidade": "un"
+   },
+   {
+    "nome": "Whey coco",
+    "unidade": "un"
+   },
+   {
+    "nome": "Itambé grande",
+    "unidade": "un"
+   },
+   {
+    "nome": "Itambé pequeno",
+    "unidade": "un"
+   },
+   {
+    "nome": "Natural",
+    "unidade": "un"
+   },
+   {
+    "nome": "Leite zero lactose",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fit 900",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fit pequeno",
+    "unidade": "un"
+   },
+   {
+    "nome": "Poços de Caldas",
+    "unidade": "un"
+   },
+   {
+    "nome": "Poços light",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Sadia",
+  "dias": [
+   1
+  ],
+  "produtos": [
+   {
+    "nome": "Qualy 500 sem sal",
+    "unidade": "un"
+   },
+   {
+    "nome": "Margarina 250",
+    "unidade": "un"
+   },
+   {
+    "nome": "Margarina 500",
+    "unidade": "un"
+   },
+   {
+    "nome": "Apresuntado",
+    "unidade": "un"
+   },
+   {
+    "nome": "Mortadela Perdigão",
+    "unidade": "un"
+   },
+   {
+    "nome": "Presunto",
+    "unidade": "un"
+   },
+   {
+    "nome": "Filezinho",
+    "unidade": "un"
+   },
+   {
+    "nome": "Mortadela defumada",
+    "unidade": "un"
+   },
+   {
+    "nome": "Salsicha",
+    "unidade": "un"
+   },
+   {
+    "nome": "Hambúrguer",
+    "unidade": "un"
+   },
+   {
+    "nome": "Peito de peru",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Sucos Pomares",
+  "dias": [
+   1
+  ],
+  "produtos": [
+   {
+    "nome": "Laranja 900 Pomares",
+    "unidade": "un"
+   },
+   {
+    "nome": "Laranja 900 Jacobinho",
+    "unidade": "un"
+   },
+   {
+    "nome": "Uva 900",
+    "unidade": "un"
+   },
+   {
+    "nome": "Caju 900",
+    "unidade": "un"
+   },
+   {
+    "nome": "Laranja 300 Jacobinho",
+    "unidade": "un"
+   },
+   {
+    "nome": "Laranja 300 Pomares",
+    "unidade": "un"
+   },
+   {
+    "nome": "Caju 300",
+    "unidade": "un"
+   },
+   {
+    "nome": "Goiaba 300",
+    "unidade": "un"
+   },
+   {
+    "nome": "Uva 300",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Império",
+  "dias": [
+   1
+  ],
+  "produtos": [
+   {
+    "nome": "Água com gás",
+    "unidade": "un"
+   },
+   {
+    "nome": "Água sem gás",
+    "unidade": "un"
+   },
+   {
+    "nome": "Dopamina preta grande",
+    "unidade": "un"
+   },
+   {
+    "nome": "Dopamina preta pequena",
+    "unidade": "un"
+   },
+   {
+    "nome": "Dopamina Black",
+    "unidade": "un"
+   },
+   {
+    "nome": "Isotonic azul",
+    "unidade": "un"
+   },
+   {
+    "nome": "Isotonic laranja",
+    "unidade": "un"
+   },
+   {
+    "nome": "Isotonic limão",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "CAF",
+  "dias": [
+   1
+  ],
+  "produtos": [
+   {
+    "nome": "Saco 20x30",
+    "unidade": "un"
+   },
+   {
+    "nome": "Saco 30x40",
+    "unidade": "un"
+   },
+   {
+    "nome": "Saco 40x60",
+    "unidade": "un"
+   },
+   {
+    "nome": "Saco 50x80",
+    "unidade": "un"
+   },
+   {
+    "nome": "Saco 15x40",
+    "unidade": "un"
+   },
+   {
+    "nome": "Saco 22x48",
+    "unidade": "un"
+   },
+   {
+    "nome": "Sacola pequena",
+    "unidade": "un"
+   },
+   {
+    "nome": "Sacola média",
+    "unidade": "un"
+   },
+   {
+    "nome": "Sacola grande",
+    "unidade": "un"
+   },
+   {
+    "nome": "Sacola preta",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bandeja isopor pequena",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bandeja isopor média",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bandeja isopor grande",
+    "unidade": "un"
+   },
+   {
+    "nome": "Disco isopor pequeno",
+    "unidade": "un"
+   },
+   {
+    "nome": "Disco isopor grande",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bandeja G78",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bandeja G70",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bandeja G88",
+    "unidade": "un"
+   },
+   {
+    "nome": "Colher",
+    "unidade": "un"
+   },
+   {
+    "nome": "Garfo",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bobina plástica",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bobina filme",
+    "unidade": "un"
+   },
+   {
+    "nome": "Feixe",
+    "unidade": "un"
+   },
+   {
+    "nome": "Etiqueta",
+    "unidade": "un"
+   },
+   {
+    "nome": "Galvanotek G32",
+    "unidade": "un"
+   },
+   {
+    "nome": "Galvanotek G32MB",
+    "unidade": "un"
+   },
+   {
+    "nome": "Galvanotek G50",
+    "unidade": "un"
+   },
+   {
+    "nome": "Galvanotek bolo inglês",
+    "unidade": "un"
+   },
+   {
+    "nome": "Manilha",
+    "unidade": "un"
+   },
+   {
+    "nome": "Prato pequeno",
+    "unidade": "un"
+   },
+   {
+    "nome": "Prato grande",
+    "unidade": "un"
+   },
+   {
+    "nome": "Touca",
+    "unidade": "un"
+   },
+   {
+    "nome": "Copo",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Casa Paulista",
+  "dias": [
+   4
+  ],
+  "produtos": [
+   {
+    "nome": "Essência de laranja",
+    "unidade": "un"
+   },
+   {
+    "nome": "Essência de abacaxi",
+    "unidade": "un"
+   },
+   {
+    "nome": "Essência de coco",
+    "unidade": "un"
+   },
+   {
+    "nome": "Essência de baunilha",
+    "unidade": "un"
+   },
+   {
+    "nome": "Chantilly",
+    "unidade": "un"
+   },
+   {
+    "nome": "Chocolate branco",
+    "unidade": "cx"
+   },
+   {
+    "nome": "Crat branco",
+    "unidade": "un"
+   },
+   {
+    "nome": "Crat ao leite",
+    "unidade": "un"
+   },
+   {
+    "nome": "Nozes",
+    "unidade": "un"
+   },
+   {
+    "nome": "Castanha de caju",
+    "unidade": "un"
+   },
+   {
+    "nome": "Goiabada",
+    "unidade": "un"
+   },
+   {
+    "nome": "Cereja",
+    "unidade": "un"
+   },
+   {
+    "nome": "Pó de milho verde",
+    "unidade": "un"
+   },
+   {
+    "nome": "Forminha nº 0",
+    "unidade": "un"
+   },
+   {
+    "nome": "Forminha nº 2",
+    "unidade": "un"
+   },
+   {
+    "nome": "Forminha nº 5",
+    "unidade": "un"
+   },
+   {
+    "nome": "Forma de bolo",
+    "unidade": "un"
+   },
+   {
+    "nome": "Frutas",
+    "unidade": "un"
+   },
+   {
+    "nome": "Farinha integral",
+    "unidade": "un"
+   },
+   {
+    "nome": "Gergelim",
+    "unidade": "un"
+   },
+   {
+    "nome": "Chocolate em pó",
+    "unidade": "un"
+   },
+   {
+    "nome": "Moedas de chocolate",
+    "unidade": "un"
+   },
+   {
+    "nome": "Açúcar mascavo",
+    "unidade": "un"
+   },
+   {
+    "nome": "Creme confeiteiro",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Cecotti",
+  "dias": [
+   4
+  ],
+  "produtos": [
+   {
+    "nome": "Óleo emulsificante",
+    "unidade": "un"
+   },
+   {
+    "nome": "Gradina folhada",
+    "unidade": "un"
+   },
+   {
+    "nome": "Gradina bolo",
+    "unidade": "un"
+   },
+   {
+    "nome": "Goiabada",
+    "unidade": "un"
+   },
+   {
+    "nome": "Ameixa seca",
+    "unidade": "un"
+   },
+   {
+    "nome": "Castanha",
+    "unidade": "un"
+   },
+   {
+    "nome": "Azeite",
+    "unidade": "un"
+   },
+   {
+    "nome": "Gordura vegetal Fry 600",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Líder",
+  "dias": [
+   5
+  ],
+  "produtos": [
+   {
+    "nome": "Açúcar cristal",
+    "unidade": "un"
+   },
+   {
+    "nome": "Açúcar refinado",
+    "unidade": "un"
+   },
+   {
+    "nome": "Álcool 70",
+    "unidade": "un"
+   },
+   {
+    "nome": "Amido",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bombril",
+    "unidade": "un"
+   },
+   {
+    "nome": "Bucha",
+    "unidade": "un"
+   },
+   {
+    "nome": "Cereja",
+    "unidade": "un"
+   },
+   {
+    "nome": "Coco",
+    "unidade": "un"
+   },
+   {
+    "nome": "Creme de leite",
+    "unidade": "un"
+   },
+   {
+    "nome": "Detergente",
+    "unidade": "un"
+   },
+   {
+    "nome": "Farinha",
+    "unidade": "un"
+   },
+   {
+    "nome": "Farinha mix",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fécula",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fermento em pó",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fermento pão",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fermento rosca",
+    "unidade": "un"
+   },
+   {
+    "nome": "Leite condensado",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fubá",
+    "unidade": "un"
+   },
+   {
+    "nome": "Knorr",
+    "unidade": "un"
+   },
+   {
+    "nome": "Margarina",
+    "unidade": "un"
+   },
+   {
+    "nome": "Nescau",
+    "unidade": "un"
+   },
+   {
+    "nome": "Óleo",
+    "unidade": "un"
+   },
+   {
+    "nome": "Papel higiênico",
+    "unidade": "un"
+   },
+   {
+    "nome": "Papel Melitta",
+    "unidade": "un"
+   },
+   {
+    "nome": "Papel toalha",
+    "unidade": "un"
+   },
+   {
+    "nome": "Polpa de ameixa",
+    "unidade": "un"
+   },
+   {
+    "nome": "Polpa de morango",
+    "unidade": "un"
+   },
+   {
+    "nome": "Polvilho azedo",
+    "unidade": "un"
+   },
+   {
+    "nome": "Polvilho doce",
+    "unidade": "un"
+   },
+   {
+    "nome": "Luva",
+    "unidade": "un"
+   },
+   {
+    "nome": "Qboa",
+    "unidade": "un"
+   },
+   {
+    "nome": "Sabão em barra",
+    "unidade": "un"
+   },
+   {
+    "nome": "Sabão em pó",
+    "unidade": "un"
+   },
+   {
+    "nome": "Sal",
+    "unidade": "un"
+   },
+   {
+    "nome": "Toddy",
+    "unidade": "un"
+   },
+   {
+    "nome": "Veja",
+    "unidade": "un"
+   },
+   {
+    "nome": "Saco plástico",
+    "unidade": "un"
+   },
+   {
+    "nome": "Extrato de tomate",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Nestlé",
+  "dias": [],
+  "produtos": [
+   {
+    "nome": "Nestlé pequeno",
+    "unidade": "un"
+   },
+   {
+    "nome": "Chamyto pequeno",
+    "unidade": "un"
+   },
+   {
+    "nome": "Natural mel",
+    "unidade": "un"
+   },
+   {
+    "nome": "Natural",
+    "unidade": "un"
+   },
+   {
+    "nome": "Nestlé polpa",
+    "unidade": "un"
+   },
+   {
+    "nome": "Requeijão light",
+    "unidade": "un"
+   },
+   {
+    "nome": "Requeijão normal",
+    "unidade": "un"
+   },
+   {
+    "nome": "Chambinho",
+    "unidade": "un"
+   },
+   {
+    "nome": "Manteiga Rádio pequena",
+    "unidade": "cx"
+   },
+   {
+    "nome": "Manteiga Rádio grande",
+    "unidade": "cx"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Coppa",
+  "dias": [],
+  "produtos": [
+   {
+    "nome": "Doce de leite 4T",
+    "unidade": "un"
+   },
+   {
+    "nome": "Gradina folhada",
+    "unidade": "un"
+   },
+   {
+    "nome": "Gradina bolo",
+    "unidade": "un"
+   },
+   {
+    "nome": "Goiabada",
+    "unidade": "un"
+   },
+   {
+    "nome": "Gordura vegetal",
+    "unidade": "un"
+   },
+   {
+    "nome": "Óleo",
+    "unidade": "un"
+   },
+   {
+    "nome": "Cacau 100%",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Souza Cruz",
+  "dias": [],
+  "produtos": [
+   {
+    "nome": "Kent Access azul maço",
+    "unidade": "un"
+   },
+   {
+    "nome": "Kent Access vermelho maço",
+    "unidade": "un"
+   },
+   {
+    "nome": "Kent Access prata maço",
+    "unidade": "un"
+   },
+   {
+    "nome": "Lucky Strike vermelho box",
+    "unidade": "un"
+   },
+   {
+    "nome": "Lucky Strike verde box",
+    "unidade": "un"
+   },
+   {
+    "nome": "Dunhill curto",
+    "unidade": "un"
+   },
+   {
+    "nome": "Dunhill longo",
+    "unidade": "un"
+   },
+   {
+    "nome": "Dunhill vermelho box",
+    "unidade": "un"
+   },
+   {
+    "nome": "Dunhill azul box",
+    "unidade": "un"
+   },
+   {
+    "nome": "Rothmans azul box",
+    "unidade": "un"
+   },
+   {
+    "nome": "Rothmans vermelho box",
+    "unidade": "un"
+   },
+   {
+    "nome": "Rothmans Internacional",
+    "unidade": "un"
+   },
+   {
+    "nome": "Isqueiro pequeno",
+    "unidade": "un"
+   },
+   {
+    "nome": "Isqueiro grande",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Pão de queijo",
+  "dias": [],
+  "produtos": [
+   {
+    "nome": "Pão de queijo 1 kg",
+    "unidade": "un"
+   },
+   {
+    "nome": "Pão de queijo 2 kg",
+    "unidade": "un"
+   },
+   {
+    "nome": "Broa temperada 2 kg",
+    "unidade": "un"
+   }
+  ]
+ },
+ {
+  "fornecedor": "Israel",
+  "dias": [],
+  "produtos": [
+   {
+    "nome": "Química",
+    "unidade": "un"
+   },
+   {
+    "nome": "Fermento",
+    "unidade": "un"
+   },
+   {
+    "nome": "Óleo",
+    "unidade": "un"
+   },
+   {
+    "nome": "Corante amarelo",
+    "unidade": "un"
+   }
+  ]
+ }
+]
