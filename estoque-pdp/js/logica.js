@@ -55,3 +55,20 @@ export function criarFila(storage, nome = 'estoque-fila') {
     },
   };
 }
+
+const escapar = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Cupom para impressora térmica (papel de 80 mm ou 58 mm).
+export function htmlCupom({ fornecedor, quando, linhas, papel }) {
+  const itens = linhas.filter(l => l.pedido > 0);
+  const corpo = itens.length
+    ? itens.map(l => `<tr><td class="q">${l.pedido} ${escapar(l.unidade)}</td><td>${escapar(l.nome)}</td></tr>`).join('')
+    : '<tr><td colspan="2">Nada para pedir.</td></tr>';
+  return `<div class="cupom" style="width: ${papel}mm">
+  <div class="c-loja">PÃO DOCE PÃO</div>
+  <div class="c-tit">PEDIDO · ${escapar(fornecedor)}</div>
+  <div class="c-data">${escapar(quando)}</div>
+  <table>${corpo}</table>
+  <div class="c-total">${itens.length} ${itens.length === 1 ? 'item' : 'itens'}</div>
+</div>`;
+}

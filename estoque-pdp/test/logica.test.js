@@ -61,3 +61,21 @@ test('fila sobrevive a recarregar a página (mesmo storage)', () => {
   criarFila(s).adicionar({ chave: 'k2', fornecedor_id: 1, itens: [] });
   assert.equal(criarFila(s).pendentes()[0].chave, 'k2');
 });
+
+import { htmlCupom } from '../js/logica.js';
+
+test('cupom: só itens com pedido, largura do papel e nome escapado', () => {
+  const h = htmlCupom({
+    fornecedor: 'Coca-Cola', quando: '07/12/2026 10:00', papel: 58,
+    linhas: [{ nome: 'Coca 2 L', unidade: 'un', pedido: 8 }, { nome: 'Fanta <lata>', unidade: 'cx', pedido: 2 }, { nome: 'Sprite', unidade: 'un', pedido: 0 }],
+  });
+  assert.match(h, /width:\s*58mm/);
+  assert.match(h, /Coca-Cola/);
+  assert.match(h, /Coca 2 L/);
+  assert.match(h, /Fanta &lt;lata&gt;/);
+  assert.doesNotMatch(h, /Sprite/);
+  assert.match(h, /2 itens/);
+});
+
+test('cupom sem nenhum item avisa', () =>
+  assert.match(htmlCupom({ fornecedor: 'X', quando: '', papel: 80, linhas: [] }), /Nada para pedir/));

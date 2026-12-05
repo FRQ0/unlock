@@ -7,6 +7,8 @@ const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY, bypas
 const browser = await chromium.launch({ proxy });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
 const page = await ctx.newPage();
+  // Contagens do teste ganham chave 'teste-…' para a limpeza apagar só elas.
+  await page.addInitScript(() => { const o = crypto.randomUUID.bind(crypto); crypto.randomUUID = () => 'teste-' + o(); });
 page.on('dialog', d => d.accept());
 await page.goto(URL + '#contar');
 await page.getByRole('heading', { name: /Hoje é/ }).waitFor({ timeout: 20000 });

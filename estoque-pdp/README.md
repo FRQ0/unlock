@@ -23,5 +23,5 @@ Dica: no celular, use "Adicionar à tela inicial" para abrir como um aplicativo.
   produtos iniciais em `db/produtos.json` (gera `db/seed.sql` com `python3 db/gerar_seed.py`).
   Aplicar SQL: `./db/aplicar.sh arquivo.sql`.
 - Testes: `npm test` (regras) e `node test/tela.spec.mjs <url>` / `node test/offline.spec.mjs <url>`
-  (navegador; criam contagens de teste reais, então apague depois com `delete from estoque_contagens`).
+  (navegador; criam contagens marcadas como teste — limpe com `./db/aplicar.sh db/limpar-testes.sql`, que apaga só essas).
 - Publicar: `python3 publicar.py`.

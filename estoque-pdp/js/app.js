@@ -1,6 +1,6 @@
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { criarApi, contagemEmAberto, clienteRest } from './api.js';
-import { idealDoProduto, sugestao, fornecedoresDoDia, itensDaContagem, textoPedido, novaChave, criarFila } from './logica.js';
+import { idealDoProduto, sugestao, fornecedoresDoDia, itensDaContagem, textoPedido, novaChave, criarFila, htmlCupom } from './logica.js';
 
 const api = criarApi(clienteRest(SUPABASE_URL, SUPABASE_KEY));
 const fila = criarFila(localStorage);
@@ -236,7 +236,12 @@ function telaPedidos() {
     tela.innerHTML = `<h1>Pedidos</h1><p class="aviso">Nenhuma contagem esperando pedido.<br>Quando alguém enviar uma contagem, ela aparece aqui.</p>`;
     return;
   }
-  tela.innerHTML = `<h1>Pedidos</h1><p class="sub">Confira o "Pedir", ajuste se precisar e copie para mandar ao fornecedor.</p>` +
+  const papel = lerPapel();
+  tela.innerHTML = `<div class="cabeca"><h1>Pedidos</h1>
+      <label class="papel">Impressora
+        <select data-papel aria-label="Largura do papel"><option value="80" ${papel === 80 ? 'selected' : ''}>80 mm</option><option value="58" ${papel === 58 ? 'selected' : ''}>58 mm</option></select>
+      </label></div>
+    <p class="sub">Confira o "Pedir", ajuste se precisar e copie ou imprima para mandar ao fornecedor.</p>` +
     abertos.map(({ f, c }) => `
       <section class="pedido" data-pedido="${c.id}">
         <div class="pedido-topo"><h2>${esc(f.nome)}</h2><span class="pedido-quando">Contado ${quando(c.criado_em)}</span></div>
@@ -253,6 +258,7 @@ function telaPedidos() {
         </table>
         <div class="pedido-acoes">
           <button class="botao amarelo" data-copiar="${c.id}">Copiar pedido</button>
+          <button class="botao claro" data-imprimir="${c.id}">Imprimir</button>
           <button class="botao claro" data-salvar="${c.id}">Salvar</button>
           <button class="botao" data-feito="${c.id}">Marcar como pedido</button>
         </div>
@@ -270,6 +276,20 @@ async function copiarPedido(contagemId) {
   const texto = textoPedido(f.nome, itensDoPedido(contagemId).map(({ l, pedido }) => ({ nome: l.p.nome, unidade: l.p.unidade, pedido })));
   try { await navigator.clipboard.writeText(texto); avisar('Pedido copiado. É só colar no WhatsApp'); }
   catch { prompt('Copie o pedido:', texto); }
+}
+
+// ----- Impressão (impressora térmica de 80 mm ou 58 mm) -----
+const lerPapel = () => (localStorage.getItem('estoque-papel') === '58' ? 58 : 80);
+
+function imprimirPedido(contagemId) {
+  const c = estado.dados.contagens.find(x => x.id === contagemId);
+  const f = porId(estado.dados.fornecedores, c.fornecedor_id);
+  const papel = lerPapel();
+  const agora = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const linhas = itensDoPedido(contagemId).map(({ l, pedido }) => ({ nome: l.p.nome, unidade: l.p.unidade, pedido }));
+  document.getElementById('impressao').innerHTML = htmlCupom({ fornecedor: f.nome, quando: agora, linhas, papel });
+  document.getElementById('pagina-impressao').textContent = `@page { size: ${papel}mm auto; margin: 0; }`;
+  window.print();
 }
 
 async function salvarPedido(contagemId, feito) {
@@ -348,6 +368,7 @@ tela.addEventListener('click', async e => {
     if (v !== undefined) mudarQuantidade(d.menos, Math.max(0, Number(v) - 1));
   } else if ('enviar' in d) enviarContagem();
   else if (d.copiar) copiarPedido(Number(d.copiar));
+  else if (d.imprimir) imprimirPedido(Number(d.imprimir));
   else if (d.salvar) salvarPedido(Number(d.salvar), false);
   else if (d.feito) salvarPedido(Number(d.feito), true);
   else if ('novo' in d) {
@@ -388,7 +409,8 @@ tela.addEventListener('input', e => {
 
 tela.addEventListener('change', async e => {
   const t = e.target;
-  if ('fornecedor' in t.dataset) { estado.produtosFornecedor = Number(t.value); telaProdutos(); }
+  if ('papel' in t.dataset) { localStorage.setItem('estoque-papel', t.value); avisar(`Papel de ${t.value} mm`); }
+  else if ('fornecedor' in t.dataset) { estado.produtosFornecedor = Number(t.value); telaProdutos(); }
   else if (t.dataset.dia) {
     const f = porId(estado.dados.fornecedores, estado.produtosFornecedor);
     const dias = [...tela.querySelectorAll('[data-dia]:checked')].map(x => Number(x.dataset.dia));
@@ -396,6 +418,13 @@ tela.addEventListener('change', async e => {
     catch { avisar('Não deu para salvar. Verifique a internet', true); t.checked = !t.checked; }
   } else if (t.dataset.campo) salvarCampoProduto(t.closest('tr'));
 });
+
+// Com o teclado aberto no celular, a barra de baixo some para não cobrir os campos.
+const digitavel = el => el && (el.tagName === 'SELECT' || (el.tagName === 'INPUT' && !['checkbox', 'radio', 'button'].includes(el.type)));
+document.addEventListener('focusin', e => { if (digitavel(e.target)) document.body.classList.add('teclado'); });
+document.addEventListener('focusout', () => setTimeout(() => {
+  if (!digitavel(document.activeElement)) document.body.classList.remove('teclado');
+}, 50));
 
 window.addEventListener('hashchange', () => { estado.contando = null; desenhar(); scrollTo(0, 0); });
 window.addEventListener('online', () => { mostrarStatus(); enviarFila(); });
