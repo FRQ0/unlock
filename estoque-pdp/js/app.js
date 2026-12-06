@@ -1,6 +1,6 @@
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 import { criarApi, contagemEmAberto, clienteRest } from './api.js';
-import { idealDoProduto, sugestao, fornecedoresDoDia, itensDaContagem, textoPedido, novaChave, criarFila, htmlCupom } from './logica.js';
+import { idealDoProduto, sugestao, fornecedoresDoDia, itensDaContagem, textoPedido, novaChave, criarFila, htmlCupom, periodo, totaisPorProduto } from './logica.js';
 
 const api = criarApi(clienteRest(SUPABASE_URL, SUPABASE_KEY));
 const fila = criarFila(localStorage);
@@ -16,6 +16,7 @@ const estado = {
   pedidos: {},            // { [contagemId]: { [produtoId]: 'valor digitado' } }
   produtosFornecedor: null,
   buscaProdutos: '',
+  historico: { periodo: 'semana', fornecedor: '', lista: null, carregando: false },
 };
 
 // ---------- utilidades ----------
@@ -94,7 +95,7 @@ async function enviarFila() {
 // ---------- telas ----------
 function abaAtual() {
   const h = location.hash.replace('#', '');
-  return ['contar', 'pedidos', 'produtos'].includes(h) ? h : 'contar';
+  return ['contar', 'pedidos', 'historico', 'produtos'].includes(h) ? h : 'contar';
 }
 
 function desenhar() {
@@ -104,6 +105,7 @@ function desenhar() {
   if (aba === 'contar') estado.contando ? telaContagem() : telaContar();
   if (aba === 'pedidos') telaPedidos();
   if (aba === 'produtos') telaProdutos();
+  if (aba === 'historico') telaHistorico();
 }
 
 function cartaoFornecedor(f, comDias = false) {
@@ -262,6 +264,7 @@ function telaPedidos() {
             </tr>`).join('')}
           </tbody>
         </table>
+        <p class="gravado" data-gravado="${c.id}">O "Pedir" é salvo sozinho.</p>
         <div class="pedido-acoes">
           <button class="botao amarelo" data-copiar="${c.id}">Copiar pedido</button>
           <button class="botao claro" data-imprimir="${c.id}">Imprimir</button>
@@ -276,9 +279,37 @@ function itensDoPedido(contagemId) {
   return linhasPedido(c).map(l => ({ l, pedido: /^\d+$/.test(l.valor.trim()) ? Number(l.valor) : null }));
 }
 
+// Grava sozinho o que foi digitado no "Pedir" (sem marcar como pedido).
+const timersPedido = {};
+function agendarGravacao(contagemId) {
+  clearTimeout(timersPedido[contagemId]);
+  timersPedido[contagemId] = setTimeout(() => gravarPedido(contagemId), 800);
+}
+async function gravarPedido(contagemId) {
+  clearTimeout(timersPedido[contagemId]);
+  const c = estado.dados.contagens.find(x => x.id === contagemId);
+  if (!c) return false;
+  const itens = itensDoPedido(contagemId).filter(x => x.pedido != null || x.l.contado != null)
+    .map(({ l, pedido }) => ({ produto_id: l.p.id, pedido }));
+  const aviso = tela.querySelector(`[data-gravado="${contagemId}"]`);
+  try {
+    await api.salvarPedido(contagemId, itens, false);
+    for (const { produto_id, pedido } of itens) {
+      const item = c.itens.find(i => i.produto_id === produto_id);
+      if (item) item.pedido = pedido; else c.itens.push({ produto_id, contado: null, pedido });
+    }
+    if (aviso) aviso.textContent = 'Salvo ✓';
+    return true;
+  } catch {
+    if (aviso) aviso.textContent = 'Não salvou (sem internet?)';
+    return false;
+  }
+}
+
 async function copiarPedido(contagemId) {
   const c = estado.dados.contagens.find(x => x.id === contagemId);
   const f = porId(estado.dados.fornecedores, c.fornecedor_id);
+  gravarPedido(contagemId);
   const texto = textoPedido(f.nome, itensDoPedido(contagemId).map(({ l, pedido }) => ({ nome: l.p.nome, unidade: l.p.unidade, pedido })));
   try { await navigator.clipboard.writeText(texto); avisar('Pedido copiado. É só colar no WhatsApp'); }
   catch { prompt('Copie o pedido:', texto); }
@@ -289,11 +320,15 @@ const lerPapel = () => (localStorage.getItem('estoque-papel') === '58' ? 58 : 80
 
 function imprimirPedido(contagemId) {
   const c = estado.dados.contagens.find(x => x.id === contagemId);
-  const f = porId(estado.dados.fornecedores, c.fornecedor_id);
-  const papel = lerPapel();
-  const agora = new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  gravarPedido(contagemId);
   const linhas = itensDoPedido(contagemId).map(({ l, pedido }) => ({ nome: l.p.nome, unidade: l.p.unidade, pedido }));
-  document.getElementById('impressao').innerHTML = htmlCupom({ fornecedor: f.nome, quando: agora, linhas, papel });
+  imprimirCupom(porId(estado.dados.fornecedores, c.fornecedor_id).nome, new Date(), linhas);
+}
+
+function imprimirCupom(fornecedor, data, linhas) {
+  const papel = lerPapel();
+  const quando = data.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  document.getElementById('impressao').innerHTML = htmlCupom({ fornecedor, quando, linhas, papel });
   document.getElementById('pagina-impressao').textContent = `@page { size: ${papel}mm auto; margin: 0; }`;
   window.print();
 }
@@ -308,6 +343,65 @@ async function salvarPedido(contagemId, feito) {
     avisar(feito ? 'Pedido marcado como feito' : 'Pedido salvo');
     await carregar();
   } catch { avisar('Não deu para salvar. Verifique a internet', true); }
+}
+
+// ----- Histórico -----
+const PERIODOS = [['semana', 'Esta semana'], ['mes', 'Este mês'], ['mes-passado', 'Mês passado'], ['tudo', 'Tudo']];
+const dataCurta = iso => new Date(iso).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+
+let pedidoHistorico = 0;
+async function carregarHistorico() {
+  const h = estado.historico;
+  const meu = ++pedidoHistorico; // só a resposta do último pedido vale
+  h.carregando = true;
+  const { desde, ate } = periodo(h.periodo);
+  const ateFim = h.periodo === 'mes-passado' ? ate : new Date(Date.now() + 60000);
+  let lista = null, erro = false;
+  try { lista = await api.historico(desde, ateFim); } catch { erro = true; }
+  if (meu !== pedidoHistorico) return;
+  Object.assign(h, { lista, erro, carregando: false });
+  if (abaAtual() === 'historico') telaHistorico();
+}
+
+function telaHistorico() {
+  const h = estado.historico;
+  const fs = estado.dados.fornecedores;
+  if (h.lista == null && !h.carregando && !h.erro) carregarHistorico();
+  const lista = (h.lista || []).filter(p => !h.fornecedor || p.fornecedor_id === Number(h.fornecedor));
+  const totais = totaisPorProduto(lista);
+  const nomeF = id => porId(fs, id)?.nome ?? '';
+  let corpo;
+  if (h.erro) corpo = '<p class="aviso">Sem conexão. Tente de novo.</p>';
+  else if (h.lista == null) corpo = '<p class="aviso">Carregando…</p>';
+  else if (!lista.length) corpo = '<p class="aviso">Nenhum pedido neste período.</p>';
+  else corpo = `
+    <p class="resumo"><strong>${lista.length}</strong> ${lista.length === 1 ? 'pedido' : 'pedidos'} · <strong>${totais.reduce((t, x) => t + x.total, 0)}</strong> unidades/caixas no total</p>
+    <details class="secao" open>
+      <summary>Total por produto</summary>
+      <div class="lista"><table>
+        <thead><tr><th>Produto</th>${h.fornecedor ? '' : '<th>Fornecedor</th>'}<th class="n">Total</th></tr></thead>
+        <tbody>${totais.sort((a, b) => nomeF(a.fornecedor_id).localeCompare(nomeF(b.fornecedor_id)) || b.total - a.total).map(t => `
+          <tr><td>${esc(t.nome)}<span class="un">${t.unidade}</span></td>${h.fornecedor ? '' : `<td class="vazio">${esc(nomeF(t.fornecedor_id))}</td>`}<td class="n"><strong>${t.total}</strong></td></tr>`).join('')}
+        </tbody></table></div>
+    </details>
+    <details class="secao" open>
+      <summary>Pedidos</summary>
+      ${lista.map(p => `
+        <section class="pedido">
+          <div class="pedido-topo"><h2>${esc(nomeF(p.fornecedor_id))}</h2>
+            <span class="pedido-quando">${dataCurta(p.data)}${p.pedido_em ? ' · pedido feito' : ' · em aberto'}</span></div>
+          <table><tbody>${p.itens.map(i => `<tr><td class="n"><strong>${i.pedido}</strong> ${i.unidade}</td><td>${esc(i.nome)}</td></tr>`).join('')}</tbody></table>
+          <div class="pedido-acoes"><button class="botao claro" data-reimprimir="${p.id}">Imprimir de novo</button></div>
+        </section>`).join('')}
+    </details>`;
+  tela.innerHTML = `
+    <h1>Histórico</h1>
+    <p class="sub">Tudo o que foi pedido, para conferir a semana ou o mês.</p>
+    <div class="filtros">
+      <div class="chips">${PERIODOS.map(([v, t]) => `<button class="chip ${h.periodo === v ? 'ativo' : ''}" data-periodo="${v}">${t}</button>`).join('')}</div>
+      <select data-hist-fornecedor aria-label="Fornecedor"><option value="">Todos os fornecedores</option>${fs.map(f => `<option value="${f.id}" ${String(f.id) === h.fornecedor ? 'selected' : ''}>${esc(f.nome)}</option>`).join('')}</select>
+    </div>
+    ${corpo}`;
 }
 
 // ----- Produtos -----
@@ -375,6 +469,11 @@ tela.addEventListener('click', async e => {
   } else if ('enviar' in d) enviarContagem();
   else if (d.copiar) copiarPedido(Number(d.copiar));
   else if (d.imprimir) imprimirPedido(Number(d.imprimir));
+  else if (d.periodo) { Object.assign(estado.historico, { periodo: d.periodo, lista: null, erro: false }); carregarHistorico(); telaHistorico(); }
+  else if (d.reimprimir) {
+    const p = estado.historico.lista.find(x => x.id === Number(d.reimprimir));
+    imprimirCupom(porId(estado.dados.fornecedores, p.fornecedor_id).nome, new Date(p.data), p.itens);
+  }
   else if (d.salvar) salvarPedido(Number(d.salvar), false);
   else if (d.feito) salvarPedido(Number(d.feito), true);
   else if ('novo' in d) {
@@ -404,7 +503,12 @@ tela.addEventListener('input', e => {
   } else if ('busca' in t.dataset) { estado.busca = t.value; filtrarLinhas(); }
   else if (t.dataset.pedir) {
     const c = t.dataset.contagem;
-    (estado.pedidos[c] ||= {})[t.dataset.pedir] = t.value.replace(/\D/g, '');
+    const limpo = t.value.replace(/\D/g, '');
+    if (limpo !== t.value) t.value = limpo;
+    (estado.pedidos[c] ||= {})[t.dataset.pedir] = limpo;
+    const aviso = tela.querySelector(`[data-gravado="${c}"]`);
+    if (aviso) aviso.textContent = 'Salvando…';
+    agendarGravacao(Number(c));
   } else if ('buscaProdutos' in t.dataset) {
     estado.buscaProdutos = t.value;
     clearTimeout(buscaTimer);
@@ -419,7 +523,8 @@ tela.addEventListener('input', e => {
 
 tela.addEventListener('change', async e => {
   const t = e.target;
-  if ('papel' in t.dataset) { localStorage.setItem('estoque-papel', t.value); avisar(`Papel de ${t.value} mm`); }
+  if ('histFornecedor' in t.dataset) { estado.historico.fornecedor = t.value; telaHistorico(); }
+  else if ('papel' in t.dataset) { localStorage.setItem('estoque-papel', t.value); avisar(`Papel de ${t.value} mm`); }
   else if ('fornecedor' in t.dataset) { estado.produtosFornecedor = Number(t.value); telaProdutos(); }
   else if (t.dataset.dia) {
     const f = porId(estado.dados.fornecedores, estado.produtosFornecedor);
@@ -437,7 +542,11 @@ document.addEventListener('focusout', () => setTimeout(() => {
   if (!digitavel(document.activeElement)) document.body.classList.remove('teclado');
 }, 50));
 
-window.addEventListener('hashchange', () => { estado.contando = null; desenhar(); scrollTo(0, 0); });
+window.addEventListener('hashchange', () => {
+  estado.contando = null;
+  if (abaAtual() === 'historico') estado.historico.lista = null; // sempre busca o mais novo
+  desenhar(); scrollTo(0, 0);
+});
 window.addEventListener('online', () => { mostrarStatus(); enviarFila(); });
 window.addEventListener('offline', mostrarStatus);
 document.addEventListener('visibilitychange', () => {

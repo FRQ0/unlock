@@ -42,6 +42,11 @@ for (const [nome, viewport] of [['celular', { width: 390, height: 844 }], ['comp
   await page.goto(URL + '#pedidos');
   const cotuba = page.locator('section.pedido', { hasText: 'Cotuba' });
   await cotuba.waitFor({ timeout: 20000 });
+  // Espera a contagem do teste (Cotuba zero = 2) aparecer; pode haver uma contagem real mais antiga.
+  await page.waitForFunction(() => {
+    const sec = [...document.querySelectorAll('section.pedido')].find(s => s.textContent.includes('Cotuba'));
+    return sec?.querySelector('tbody tr')?.cells[1]?.textContent.trim() === '2';
+  }, null, { timeout: 20000 });
   const linhas = await cotuba.locator('tbody tr').evaluateAll(trs => trs.map(tr => [...tr.cells].slice(0, 2).map(td => td.textContent.trim())));
   assert.deepEqual(linhas[0], ['Cotuba zeroun', '2']);
   assert.deepEqual(linhas[1], ['Cotuba 2 Lun', '0']);
@@ -55,9 +60,14 @@ for (const [nome, viewport] of [['celular', { width: 390, height: 844 }], ['comp
     await page.emulateMedia({ media: 'print' });
     const cupom = page.locator('.cupom');
     assert.match(await cupom.innerText(), /5 un\s+Cotuba zero/);
-    assert.match(await cupom.innerText(), /2 itens/);
+    assert.match(await cupom.innerText(), /2 un\s+Cotuba 600 ml/);
     await cupom.screenshot({ path: `${FOTOS}/cupom-80mm.png` });
     await page.emulateMedia({ media: 'screen' });
+    await cotuba.getByText('Salvo ✓').waitFor({ timeout: 10000 }); // o "Pedir" grava sozinho
+    await page.goto(URL + '#historico');
+    await page.getByRole('button', { name: 'Tudo' }).click();
+    await page.getByText('Total por produto').waitFor({ timeout: 20000 });
+    await page.screenshot({ path: `${FOTOS}/historico.png`, fullPage: true });
   }
 
   await page.goto(URL + '#produtos');

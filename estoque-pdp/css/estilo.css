@@ -196,3 +196,12 @@ td input.campo.ideal { width: 80px; text-align: center; }
   .cupom td.q { white-space: nowrap; padding-right: 2mm; width: 1%; }
   .cupom .c-total { border-top: 1px dashed #000; margin-top: 2mm; padding-top: 2mm; text-align: right; }
 }
+
+/* Histórico */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--borda); background: #fff; font-weight: 700; }
+.chip.ativo { background: var(--amarelo); border-color: var(--amarelo); }
+.filtros select[data-hist-fornecedor] { min-height: 44px; }
+.resumo { margin: 4px 0 0; font-size: 1.05rem; }
+.gravado { margin: 0; padding: 8px 16px 0; font-size: .85rem; color: var(--cinza); background: var(--papel); }
+@media (max-width: 759px) { .abas a { font-size: .78rem; } }

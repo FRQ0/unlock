@@ -124,3 +124,24 @@ grant execute on function estoque_dados(), estoque_enviar_contagem(int, json, te
   estoque_remover_produto(int), estoque_salvar_fornecedor(int, int[]) to anon, authenticated;
 
 alter table estoque_itens alter column contado drop not null;
+
+-- Histórico: pedidos (contagens com algum "pedir" > 0) no intervalo [p_desde, p_ate).
+-- A data do pedido é pedido_em (quando marcado como pedido) ou, se ainda não marcado, criado_em.
+create or replace function estoque_historico(p_desde timestamptz, p_ate timestamptz)
+returns json language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(x order by x.data desc), '[]') from (
+    select c.id, c.fornecedor_id, c.criado_em, c.pedido_em,
+           coalesce(c.pedido_em, c.criado_em) as data,
+           (select json_agg(json_build_object('produto_id', i.produto_id, 'nome', p.nome,
+                     'unidade', p.unidade, 'contado', i.contado, 'pedido', i.pedido) order by p.ordem)
+              from estoque_itens i join estoque_produtos p on p.id = i.produto_id
+             where i.contagem_id = c.id and i.pedido > 0) as itens
+      from estoque_contagens c
+     where coalesce(c.pedido_em, c.criado_em) >= p_desde
+       and coalesce(c.pedido_em, c.criado_em) < p_ate
+       and exists (select 1 from estoque_itens i where i.contagem_id = c.id and i.pedido > 0)
+       and (c.chave is null or c.chave not like 'teste-%')
+  ) x;
+$$;
+revoke all on function estoque_historico(timestamptz, timestamptz) from public;
+grant execute on function estoque_historico(timestamptz, timestamptz) to anon, authenticated;

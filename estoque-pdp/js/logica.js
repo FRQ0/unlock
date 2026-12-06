@@ -72,3 +72,30 @@ export function htmlCupom({ fornecedor, quando, linhas, papel }) {
   <div class="c-total">${itens.length} ${itens.length === 1 ? 'item' : 'itens'}</div>
 </div>`;
 }
+
+// Intervalo [desde, ate) do histórico. A semana começa na segunda-feira.
+export function periodo(nome, agora = new Date()) {
+  const dia = (a, m, d) => new Date(a, m, d);
+  const a = agora.getFullYear(), m = agora.getMonth();
+  if (nome === 'semana') {
+    const voltar = (agora.getDay() + 6) % 7; // segunda = 0
+    return { desde: dia(a, m, agora.getDate() - voltar), ate: agora };
+  }
+  if (nome === 'mes') return { desde: dia(a, m, 1), ate: agora };
+  if (nome === 'mes-passado') return { desde: dia(a, m - 1, 1), ate: dia(a, m, 1) };
+  return { desde: dia(a - 1, m, agora.getDate()), ate: agora }; // tudo: último ano
+}
+
+// Total pedido de cada produto num conjunto de pedidos, na ordem em que aparecem.
+export function totaisPorProduto(pedidos) {
+  const mapa = new Map();
+  for (const p of pedidos) {
+    for (const i of p.itens) {
+      if (!(i.pedido > 0)) continue;
+      const t = mapa.get(i.produto_id) ?? { fornecedor_id: p.fornecedor_id, produto_id: i.produto_id, nome: i.nome, unidade: i.unidade, total: 0, vezes: 0 };
+      t.total += i.pedido; t.vezes += 1;
+      mapa.set(i.produto_id, t);
+    }
+  }
+  return [...mapa.values()];
+}

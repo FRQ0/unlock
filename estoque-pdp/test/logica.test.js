@@ -79,3 +79,35 @@ test('cupom: só itens com pedido, largura do papel e nome escapado', () => {
 
 test('cupom sem nenhum item avisa', () =>
   assert.match(htmlCupom({ fornecedor: 'X', quando: '', papel: 80, linhas: [] }), /Nada para pedir/));
+
+import { periodo, totaisPorProduto } from '../js/logica.js';
+
+test('periodo: esta semana vai de segunda 00:00 até agora', () => {
+  const agora = new Date(2026, 11, 9, 15, 0); // quarta 09/12
+  const p = periodo('semana', agora);
+  assert.equal(p.desde.getDay(), 1);
+  assert.equal(p.desde.getDate(), 7);
+  assert.equal(p.desde.getHours(), 0);
+  assert.equal(p.ate, agora);
+});
+test('periodo: domingo pertence à semana que começou na segunda anterior', () =>
+  assert.equal(periodo('semana', new Date(2026, 11, 13, 10)).desde.getDate(), 7));
+test('periodo: este mês começa no dia 1', () => {
+  const p = periodo('mes', new Date(2026, 11, 9));
+  assert.equal(p.desde.getDate(), 1); assert.equal(p.desde.getMonth(), 11);
+});
+test('periodo: mês passado vai do dia 1 ao último dia do mês anterior', () => {
+  const p = periodo('mes-passado', new Date(2026, 0, 15));
+  assert.equal(p.desde.getFullYear(), 2025); assert.equal(p.desde.getMonth(), 11); assert.equal(p.desde.getDate(), 1);
+  assert.equal(p.ate.getMonth(), 0); assert.equal(p.ate.getDate(), 1); // exclusivo: 01/01 00:00
+});
+
+test('totaisPorProduto soma o pedido do mesmo produto em vários pedidos e ignora zero/vazio', () => {
+  const pedidos = [
+    { fornecedor_id: 1, itens: [{ produto_id: 10, nome: 'Coca 2 L', unidade: 'un', pedido: 8 }, { produto_id: 11, nome: 'Fanta', unidade: 'cx', pedido: 0 }] },
+    { fornecedor_id: 1, itens: [{ produto_id: 10, nome: 'Coca 2 L', unidade: 'un', pedido: 4 }, { produto_id: 12, nome: 'Sprite', unidade: 'un', pedido: null }] },
+    { fornecedor_id: 2, itens: [{ produto_id: 20, nome: 'Presunto', unidade: 'un', pedido: 6 }] }];
+  assert.deepEqual(totaisPorProduto(pedidos), [
+    { fornecedor_id: 1, produto_id: 10, nome: 'Coca 2 L', unidade: 'un', total: 12, vezes: 2 },
+    { fornecedor_id: 2, produto_id: 20, nome: 'Presunto', unidade: 'un', total: 6, vezes: 1 }]);
+});

@@ -46,3 +46,9 @@ test('clienteRest chama /rest/v1/rpc/<nome> e devolve {data, error}', async () =
   const vazio = clienteRest('u', 'k', async () => ({ ok: true, status: 204, text: async () => '' }));
   assert.deepEqual(await vazio.rpc('f'), { data: null, error: null });
 });
+
+test('historico manda o intervalo em ISO', async () => {
+  const c = { chamadas: [], rpc: async (n, a) => { c.chamadas.push([n, a]); return { data: [], error: null }; } };
+  await criarApi(c).historico(new Date('2026-12-01T03:00:00Z'), new Date('2026-12-08T03:00:00Z'));
+  assert.deepEqual(c.chamadas[0], ['estoque_historico', { p_desde: '2026-12-01T03:00:00.000Z', p_ate: '2026-12-08T03:00:00.000Z' }]);
+});

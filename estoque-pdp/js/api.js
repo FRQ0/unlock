@@ -14,6 +14,7 @@ export function criarApi(cliente) {
     salvarProduto: p => chamar('estoque_salvar_produto', { p_produto: p }),
     removerProduto: id => chamar('estoque_remover_produto', { p_id: id }),
     salvarFornecedor: (id, dias) => chamar('estoque_salvar_fornecedor', { p_id: id, p_dias: dias }),
+    historico: (desde, ate) => chamar('estoque_historico', { p_desde: desde.toISOString(), p_ate: ate.toISOString() }),
   };
 }
 
