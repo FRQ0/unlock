@@ -67,7 +67,7 @@ function moldura() {
     + `<a href="#" data-a="mais" class="${NAV_M.includes(s) ? '' : 'on'}">${ic('lista')}Mais${SECOES.filter(x => !NAV_M.includes(x[0])).some(x => contagem(x[0])) ? '<span class="cont"></span>' : ''}</a>`;
   raiz.innerHTML = `<div class="app">
     <aside class="lado"><a class="marca" href="#inicio"><img class="selo" src="img/selo.svg" alt=""><span><b>Queiroz</b><small>GESTÃO</small></span></a>${nav}
-      <div class="rodape"><span class="av lar">${esc(iniciais(S.config.nome))}</span><div><b>${esc(S.config.nome)}</b><br><span class="mut">${esc(S.config.dentista)}</span></div></div></aside>
+      <div class="rodape"><span class="av lar">${esc(iniciais(S.config.nome))}</span><div><b>${esc(S.config.nome)}</b><br><span class="mut">${esc(S.config.dentista || 'Painel da clínica')}</span></div></div></aside>
     <main class="corpo" id="corpo"></main></div><nav class="nav-m" aria-label="Menu">${navm}</nav>`;
   render();
 }
@@ -78,11 +78,11 @@ function render() {
   $('corpo').innerHTML = `<div class="topo"><div class="m-marca"><a class="marca" href="#inicio"><img class="selo" src="img/selo.svg" alt=""><span><b>Queiroz</b><small>GESTÃO</small></span></a><span class="av lar">${esc(iniciais(S.config.nome))}</span></div>
     <div><h1>${s === 'inicio' ? saudacao() : titulo}</h1><div class="data">${fmtDiaLongo(H())}</div></div>
     <div class="acoes">${s === 'pacientes' ? `<button class="btn btn-con btn-pq" data-a="novo-pac">${ic('mais')}Paciente</button>` : ''}${['inicio', 'agenda', 'pacientes'].includes(s) ? `<button class="btn btn-pri btn-pq" data-a="nova-cons">${ic('mais')}Consulta</button>` : ''}</div></div>
-    ${DB.modo === 'demo' && s === 'inicio' ? `<div class="demo-faixa">${ic('alvo')}<span>Modo demonstração com pacientes de exemplo. Os dados ficam só neste navegador. Teste o <a href="index.html" target="_blank">site da clínica</a>: o pedido cai aqui em "Para fazer agora".</span></div>` : ''}
+    ${s === 'inicio' && !S.config.whatsapp ? `<div class="aviso a-aviso">${ic('ajustes')}<div><b>Comece pelos Ajustes</b>Coloque o nome, o WhatsApp e o endereço da clínica. <a href="#ajustes" style="color:var(--laranja);font-weight:700">Abrir Ajustes</a></div></div>` : ''}
     ${html}`;
   document.querySelectorAll('.lado a, .nav-m a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + s || (a.dataset.a === 'mais' && !NAV_M.includes(s))));
 }
-const saudacao = () => { const h = new Date().getHours(); return `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}, ${esc(S.config.dentista)}`; };
+const saudacao = () => { const h = new Date().getHours(); return `${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${S.config.dentista ? ', ' + esc(S.config.dentista) : ''}`; };
 const vazio = (icone, titulo, texto) => `<div class="vazio"><div class="bola">${ic(icone)}</div><b>${titulo}</b><p>${texto}</p></div>`;
 const tagsSaude = p => alertasSaude(p.saude).map(a => `<span class="tag ${a.c}">${esc(a.t)}</span>`).join('');
 const btn = (a, texto, cls = 'btn-con', id = '', icone = '') => `<button class="btn ${cls} btn-pq" data-a="${a}" data-id="${id}">${icone ? ic(icone) : ''}${texto}</button>`;
@@ -268,7 +268,7 @@ function telaAjustes() {
   const campo = (k, t, extra = '', dica = '') => `<label class="campo">${t}<input data-cfg="${k}" value="${esc(c[k])}" ${extra}>${dica ? `<small>${dica}</small>` : ''}</label>`;
   const NOMES_MSG = { boasvindas: 'Resposta ao pedido do site', marcado: 'Consulta marcada', lembrete: 'Lembrete de véspera', guia: 'Envio do guia de cuidados', orc1: 'Orçamento: mensagem 1 (3º dia)', orc2: 'Orçamento: mensagem 2 (10º dia)', orc3: 'Orçamento: mensagem 3 (30º dia)', retorno: 'Retorno de 6 meses', reativacao: 'Paciente sumido há +1 ano', estrelas: 'Pedido de avaliação', nota_baixa: 'Resposta à nota baixa', indicacao: 'Link de indicação', encaixe: 'Oferta de horário de encaixe', plano_oferta: 'Oferta do plano mensal', plano_cobranca: 'Lembrete do Pix do plano' };
   return `<section class="painel"><div class="cab"><h2>Clínica</h2></div><div class="g2">
-    ${campo('nome', 'Nome da clínica')}${campo('dentista', 'Como o dentista assina', '', 'Ex.: Dra. Ana')}
+    ${campo('nome', 'Nome da clínica')}${campo('dentista', 'Como o dentista assina', '', 'Como aparece nas mensagens.')}
     ${campo('whatsapp', 'WhatsApp da clínica', 'inputmode="tel"')}${campo('endereco', 'Endereço')}
     ${campo('link_google', 'Link para avaliar no Google', 'placeholder="https://g.page/r/..."', 'No Perfil da Empresa no Google: "Pedir avaliações" e copie o link.')}${campo('pix', 'Chave Pix (para o plano)')}
     ${campo('plano', 'Nome do plano mensal')}${campo('plano_valor', 'Valor do plano por mês (R$)', 'inputmode="decimal"')}
@@ -285,7 +285,7 @@ function telaAjustes() {
     <button class="btn btn-pri" data-a="salvar-msgs">${ic('ok')}Salvar mensagens</button></section>
   <section class="painel"><div class="cab"><h2>Dados</h2></div>
     <p class="expl">Lei Geral de Proteção de Dados: o sistema guarda só nome, WhatsApp e respostas de saúde, com autorização do paciente. Para apagar um paciente, abra a ficha dele e toque em "Apagar dados".</p>
-    <div class="linha">${btn('backup', 'Copiar cópia de segurança', 'btn-con', '', 'copiar')}${DB.modo === 'demo' ? btn('demo-reset', 'Recomeçar demonstração', 'btn-con') + btn('demo-zerar', 'Começar sem dados de exemplo', 'btn-perigo') : btn('sair', 'Sair', 'btn-con', '', 'sair')}</div></section>`;
+    <div class="linha">${btn('backup', 'Copiar cópia de segurança', 'btn-con', '', 'copiar')}${DB.modo === 'local' ? btn('zerar', 'Apagar todos os dados deste navegador', 'btn-perigo', '', 'lixo') : btn('sair', 'Sair', 'btn-con', '', 'sair')}</div></section>`;
 }
 
 /* ---------- MODAIS ---------- */
@@ -496,8 +496,7 @@ const ACOES = {
   'salvar-guias': async () => { document.querySelectorAll('[data-guia]').forEach(t => { const v = t.value.trim(); if (v) S.config.guias[t.dataset.guia] = v; else delete S.config.guias[t.dataset.guia]; }); await salvarConfig(); },
   'salvar-msgs': async () => { document.querySelectorAll('[data-msg]').forEach(t => S.config.mensagens[t.dataset.msg] = t.value); await salvarConfig(); },
   backup: () => copiar(JSON.stringify({ config: S.config, tabelas: S.d })),
-  'demo-reset': () => confirmar('Recomeçar a demonstração?', 'Volta para os pacientes de exemplo.', async () => { await DB.recomecar(); await iniciar(); toast('Demonstração recomeçada'); }),
-  'demo-zerar': () => confirmar('Começar sem dados de exemplo?', 'Apaga todos os pacientes deste navegador. Os ajustes ficam.', async () => { await DB.zerar(); await iniciar(); toast('Pronto para usar'); }, 'Apagar e começar', true),
+  zerar: () => confirmar('Apagar todos os dados?', 'Apaga pacientes, agenda, orçamentos e avaliações deste navegador. Os ajustes ficam. Não pode ser desfeito.', async () => { await DB.zerar(); await iniciar(); toast('Dados apagados'); }, 'Apagar tudo', true),
   sair: async () => { await DB.sair(); location.reload(); }
 };
 async function salvarConfig() { try { await DB.salvarConfig(S.config); toast('Salvo'); } catch (e) { erro(e); } }

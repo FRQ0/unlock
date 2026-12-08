@@ -49,14 +49,11 @@ legend{font-size:13px;font-weight:600;margin-bottom:8px;padding:0}
 .rodape{border-top:1px solid var(--g700);padding:28px max(5vw,16px);display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between;color:var(--g400);font-size:14px;max-width:1240px;margin:0 auto}
 .rodape .feito{display:flex;align-items:center;gap:10px}
 .rodape .feito img{width:26px;border-radius:27%}
-.demo{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--areia);background:var(--g800);border-bottom:1px solid var(--g700);padding:8px 16px;text-align:center}
-.demo:not([hidden]){display:flex}.demo[hidden]{display:none}
 @media(max-width:860px){.hero{grid-template-columns:1fr}.hero h1{max-width:none}.passos{display:none}}
 @media(max-width:480px){.topo a.btn .txt{display:none}.topo a.btn{padding:10px 12px}}
 </style>
 </head>
 <body>
-<div class="demo" id="demo" hidden><span>Demonstração. O pedido feito aqui aparece no painel do dentista, neste mesmo navegador.</span><a class="btn btn-pri btn-pq" href="painel.html">Abrir painel do dentista</a></div>
 <header class="topo">
   <div class="clin"><i id="icDente"></i><div><b id="nomeClinica">Clínica</b><small id="endClinica">Frutal-MG</small></div></div>
   <a class="btn btn-zap btn-pq" id="zapTopo" href="#" target="_blank" rel="noopener"><span id="icZap"></span><span class="txt">WhatsApp</span></a>
@@ -80,7 +77,7 @@ legend{font-size:13px;font-weight:600;margin-bottom:8px;padding:0}
       <div class="aviso a-info ind" id="avisoInd"><span id="icPres"></span><div><b>Você veio por indicação</b>Quem te indicou ganha um presente quando você vier.</div></div>
       <form id="f" novalidate>
         <label class="campo" id="cNome">Seu nome
-          <input id="nome" autocomplete="name" placeholder="Ex.: Maria da Silva" required>
+          <input id="nome" autocomplete="name" placeholder="Nome completo" required>
           <small hidden>Escreva seu nome.</small>
         </label>
         <label class="campo" id="cZap">Seu WhatsApp
@@ -144,7 +141,7 @@ legend{font-size:13px;font-weight:600;margin-bottom:8px;padding:0}
   const indicado = qs.get('indica') || (location.hash.match(/^#indica-(.+)$/) || [])[1] || null;
   if (indicado) $('avisoInd').style.display = 'flex';
 
-  let clinica = { nome: 'Clínica', whatsapp: '' };
+  let clinica = { nome: 'Sua clínica', whatsapp: '' };
   DB.clinicaPublica().then(c => {
     if (!c) return; clinica = c;
     $('nomeClinica').textContent = c.nome; $('endClinica').textContent = c.endereco || 'Frutal-MG';
@@ -152,7 +149,6 @@ legend{font-size:13px;font-weight:600;margin-bottom:8px;padding:0}
     $('zapTopo').href = linkZap(c.whatsapp, `Oi! Vim pelo site da ${c.nome}.`);
     document.title = `Marque sua consulta · ${c.nome}`;
   }).catch(() => {});
-  if (DB.modo === 'demo') $('demo').hidden = false;
 
   const marcar = (id, erro) => { $(id).classList.toggle('err', erro); $(id).querySelector('small').hidden = !erro; };
   $('f').addEventListener('submit', async e => {

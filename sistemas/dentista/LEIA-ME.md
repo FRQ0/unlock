@@ -32,12 +32,10 @@ Só entram valores ligados a uma ação do sistema:
 
 Consultas comuns da agenda não contam.
 
-## Mostrar para o dentista (modo demonstração)
-Abra `painel.html`. Ele já vem com pacientes de exemplo, e os dados ficam só naquele navegador. Para mostrar o caminho completo:
-1. Faça um pedido em `index.html`.
-2. Ele aparece no painel em "Para fazer agora".
+## Começar a usar
+O sistema começa **vazio**, sem nenhum paciente de exemplo. Abra `painel.html`, entre em **Ajustes** e preencha nome, WhatsApp, endereço, link do Google e Pix da clínica.
 
-Em **Ajustes** dá para recomeçar a demonstração ou começar sem os dados de exemplo.
+No modo `local` (padrão em `js/config.js`), os dados ficam só no navegador onde foram lançados. Para várias pessoas e aparelhos usarem o mesmo cadastro, ligue no Supabase:
 
 ## Colocar uma clínica de verdade no ar
 1. **Supabase:** crie um projeto grátis. Em *SQL Editor*, cole `supabase/schema.sql` e rode.
