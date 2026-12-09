@@ -58,14 +58,14 @@ export type DadosPedido = {
 export async function previa(slug: string, d: Pick<DadosPedido, 'carrinho' | 'tipo' | 'bairroId' | 'cupom' | 'telefone' | 'tokenCliente' | 'usarCashback'>): Promise<Resp<{ subtotal: number; taxa: number; desconto: number; cashback: number; total: number; cupomMsg?: string }>> {
   try {
     const loja = await lojaPorSlug(slug);
-    const { data: prods } = await db().from('pd_produtos').select('*').eq('loja_id', loja.id);
+    // consultas independentes vão juntas (uma ida ao banco em vez de três)
+    const [{ data: prods }, bairro, { cliente, tokenOk }] = await Promise.all([
+      db().from('pd_produtos').select('*').eq('loja_id', loja.id),
+      d.tipo === 'entrega' && d.bairroId ? db().from('pd_bairros').select('taxa').eq('loja_id', loja.id).eq('id', d.bairroId).eq('ativo', true).maybeSingle() : Promise.resolve({ data: null }),
+      acharCliente(loja.id, d.telefone, d.tokenCliente),
+    ]);
     const { subtotal } = montarItens(d.carrinho, (prods || []) as Produto[]);
-    let taxa = 0;
-    if (d.tipo === 'entrega' && d.bairroId) {
-      const { data: b } = await db().from('pd_bairros').select('taxa').eq('loja_id', loja.id).eq('id', d.bairroId).eq('ativo', true).maybeSingle();
-      taxa = Number(b?.taxa || 0);
-    }
-    const { cliente, tokenOk } = await acharCliente(loja.id, d.telefone, d.tokenCliente);
+    const taxa = Number((bairro.data as { taxa?: number } | null)?.taxa || 0);
     let desconto = 0, cupomMsg: string | undefined;
     if (d.cupom?.trim()) {
       try { desconto = descontoCupom(await validarCupom(loja, d.cupom, cliente, tokenOk), subtotal, taxa); }

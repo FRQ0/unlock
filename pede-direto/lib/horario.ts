@@ -4,8 +4,10 @@ const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sáb
 export const NOMES_DIAS = DIAS;
 
 /** Agora no fuso de Brasília: dia da semana (0=dom) e minutos desde 00:00. */
+// Criar o formatador é caro: fica um só, reaproveitado.
+const FMT = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
 export function agoraBR(data = new Date()) {
-  const partes = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(data);
+  const partes = FMT.formatToParts(data);
   const wd = partes.find((p) => p.type === 'weekday')!.value;
   const h = Number(partes.find((p) => p.type === 'hour')!.value) % 24;
   const m = Number(partes.find((p) => p.type === 'minute')!.value);

@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function Inicio() {
   const { loja, sessao } = await exigirLoja();
-  const n = sessao.papel === 'atendente' ? null : await numerosLoja(loja);
+  const n = sessao.papel === 'atendente' ? null : await numerosLoja(loja, { leve: true });
   const meta = loja.meta_direto || 50;
   return (
     <>

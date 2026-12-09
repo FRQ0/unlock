@@ -126,7 +126,8 @@ h3,.h3{font-size:20px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
 .brilho::before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle,rgba(254,105,59,.3),transparent 60%);z-index:-1;pointer-events:none}
 .vazio{text-align:center;padding:32px 12px;color:var(--mudo)}
 .vazio b{display:block;color:var(--tinta);font-family:var(--fd);font-size:18px;margin-bottom:4px}
-.esqueleto{height:12px;border-radius:6px;background:var(--bg3)}
+.esqueleto{height:12px;border-radius:6px;background:var(--bg3);animation:pulsa 1.2s ease-in-out infinite}
+@keyframes pulsa{50%{opacity:.5}}
 @keyframes sobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @keyframes surge{from{opacity:0}to{opacity:1}}
 .entra{animation:sobe var(--entrada) both}

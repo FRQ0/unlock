@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { Ic } from '@/lib/icones';
 
 export const LINKS = [
@@ -11,11 +12,17 @@ export const LINKS = [
 
 export default function Nav({ atendente }: { atendente: boolean }) {
   const p = usePathname();
+  const router = useRouter();
   const links = atendente ? LINKS.filter(([h]) => h === '/painel' || h === '/painel/cardapio') : LINKS;
+  // Deixa todas as abas prontas logo depois de abrir o painel (no celular, várias ficam escondidas no menu rolável)
+  useEffect(() => {
+    const t = setTimeout(() => links.forEach(([h]) => router.prefetch(h)), 600);
+    return () => clearTimeout(t);
+  }, [links, router]);
   return (
     <>
       {links.map(([href, ic, nome]) => (
-        <Link key={href} href={href} className={`pn-link ${p === href ? 'on' : ''}`}><Ic n={ic} />{nome}</Link>
+        <Link key={href} href={href} prefetch className={`pn-link ${p === href ? 'on' : ''}`}><Ic n={ic} />{nome}</Link>
       ))}
     </>
   );
