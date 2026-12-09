@@ -106,6 +106,7 @@ export interface ScheduleInput {
   unavailability: Unavailability[];
   custom: CustomRule[];
   closedDays?: number[]; // dias em que a loja fica fechada
+  noOffDays?: number[]; // dias em que ninguém da CLT pode folgar
   extraNeeds?: ExtraNeed[];
   prev?: {
     lastEnd: Record<string, number | null>; // fim do último turno, em minutos relativos à segunda 00:00 (negativo)
@@ -131,7 +132,8 @@ export interface Violation {
     | 'TURNO_DIA'
     | 'INTERVALO'
     | 'FOLGA_JUNTOS'
-    | 'LOJA_FECHADA';
+    | 'LOJA_FECHADA'
+    | 'FOLGA_PROIBIDA';
   severity: Severity;
   message: string;
   day?: number;

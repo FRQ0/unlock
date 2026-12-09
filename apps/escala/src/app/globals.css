@@ -78,6 +78,11 @@ h1, h2, h3 { font-family: var(--wide); letter-spacing: -0.03em; line-height: 1.0
 .confere ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; }
 .confere p { margin: 2px 0 0; color: var(--muted); font-size: 14.5px; }
 .confere .btn { margin-left: auto; flex: none; }
+.confere.falta { border-color: rgba(254, 105, 59, 0.55); background: #fff7f3; }
+.confere.falta .ic { background: var(--laranja); color: var(--grafite); }
+.confere ul strong { color: var(--ink); }
+.confere details { margin-top: 8px; font-size: 14px; color: var(--muted); }
+.confere summary { cursor: pointer; font-weight: 600; color: var(--ink); }
 
 /* ---------- a folha (A4 deitado) ---------- */
 .folha-wrap { overflow-x: auto; padding-bottom: 8px; }

@@ -88,6 +88,13 @@ export default function Horarios() {
               ))}
             </div>
           </div>
+          <div style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', marginTop: 14 }}>
+            <b>Dias em que ninguém folga</b>
+            <Dias value={data.noOffDays ?? []} onChange={(v) => set((d) => void (d.noOffDays = v))} />
+            <span className="muted" style={{ fontSize: 14 }}>
+              {(data.noOffDays ?? []).length ? 'As 2 folgas de cada um caem nos outros dias.' : 'Nenhum: a folga pode cair em qualquer dia.'}
+            </span>
+          </div>
         </section>
 
         <section className="cartao">

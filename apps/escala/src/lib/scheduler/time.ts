@@ -8,6 +8,7 @@ export const SLOT = 30;
 export const SLOTS = (24 * 60) / SLOT;
 
 export function hm(min: number): string {
+  if (min >= 1440) min = min % 1440; // turno que passa da meia-noite
   const h = Math.floor(min / 60);
   const m = min % 60;
   return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
@@ -34,7 +35,18 @@ export function longLabel(t: Pick<ShiftTemplate, 'start' | 'end'>): string {
 }
 
 export function workHours(t: Pick<ShiftTemplate, 'start' | 'end' | 'breakMin'>): number {
-  return (t.end - t.start - t.breakMin) / 60;
+  return (span(t) - t.breakMin) / 60;
+}
+
+/** Duração em minutos; se termina antes de começar, passa da meia-noite (ex.: 20h às 5h). */
+export function span(t: Pick<ShiftTemplate, 'start' | 'end'>): number {
+  return t.end > t.start ? t.end - t.start : t.end + 1440 - t.start;
+}
+
+/** Percorre as meias horas de um horário; o que passa da meia-noite cai no dia seguinte. */
+export function eachSlot(d: number, start: number, end: number, fn: (day: number, s: number) => void) {
+  const e = end > start ? end : end + 1440;
+  for (let s = Math.floor(start / SLOT); s < Math.ceil(e / SLOT); s++) fn(s >= SLOTS ? (d + 1) % 7 : d, s % SLOTS);
 }
 
 export function fmtHours(h: number): string {

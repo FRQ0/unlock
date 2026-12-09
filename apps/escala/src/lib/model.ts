@@ -116,6 +116,8 @@ export interface CompanyData {
   notices: Notice[];
   audit: AuditEntry[];
   dismissedSuggestions: string[];
+  /** dias em que ninguém folga (ex.: sábado) */
+  noOffDays?: number[];
 }
 
 export interface AppState {

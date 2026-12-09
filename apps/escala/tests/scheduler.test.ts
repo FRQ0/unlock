@@ -133,3 +133,42 @@ describe('Queiroz Gestão (5x2)', () => {
     for (const e of data.employees) expect(res.grid[e.id].filter((c) => !c.t).length).toBe(2);
   });
 });
+
+describe('turno da noite e dias sem folga', () => {
+  const base = () => {
+    const d = seedQueiroz();
+    d.roles = [{ id: 'noite', name: 'Padeiros noturnos' }];
+    d.employees = ['A', 'B', 'C'].map((n) => ({ ...d.employees[0], id: n, name: n, roles: ['noite'] }));
+    d.templates = [{ id: 'n', start: 20 * 60, end: 5 * 60, breakMin: 60, color: 'lilas', days: [0, 1, 2, 3, 4, 5, 6] }];
+    d.opening = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: 0, close: 1440, closed: false }));
+    d.coverage = [{ id: 'c', role: 'noite', days: [0, 1, 2, 3, 4, 5, 6], start: 20 * 60, end: 5 * 60, min: 1 }];
+    return d;
+  };
+  it('cobre a noite inteira (20h às 5h) com 8h de trabalho por turno', () => {
+    const d = base();
+    const input = buildInput(d, WEEK);
+    const res = generateSchedule(input, { seed: 1 });
+    expect(validateSchedule(input, res.grid).filter((v) => v.severity === 'erro')).toEqual([]);
+  });
+  it('sábado: ninguém folga', () => {
+    const d = base();
+    d.noOffDays = [5];
+    const input = buildInput(d, WEEK);
+    const res = generateSchedule(input, { seed: 1 });
+    expect(validateSchedule(input, res.grid).filter((v) => v.severity === 'erro')).toEqual([]);
+    for (const e of d.employees) expect(res.grid[e.id][5].t).toBe('n');
+  });
+  it('sem gente suficiente: não quebra a lei, deixa o buraco e diz quanto falta', async () => {
+    const d = base();
+    d.employees = d.employees.slice(0, 1);
+    const input = buildInput(d, WEEK);
+    const res = generateSchedule(input, { seed: 1 });
+    const v = validateSchedule(input, res.grid);
+    expect(v.some((x) => x.code === 'FOLGAS' && x.severity === 'erro')).toBe(false);
+    expect(v.some((x) => x.code === 'COBERTURA')).toBe(true);
+    const { faltaGente } = await import('@/lib/diagnostico');
+    const f = faltaGente(input);
+    expect(f[0].turnosPrecisa).toBe(7);
+    expect(f[0].falta).toBe(1);
+  });
+});

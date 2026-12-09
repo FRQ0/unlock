@@ -1,6 +1,7 @@
 import { addDays, weekDates } from './dates';
 import type { CompanyData, Schedule } from './model';
 import { generateSchedule, normalize, validateSchedule } from './scheduler';
+import { span } from './scheduler/time';
 import type { Grid, LawProfile, ScheduleInput } from './scheduler/types';
 
 /** Perfil legal que vale para a semana: o programado mais recente já em vigor, senão o ativo. */
@@ -32,7 +33,7 @@ export function buildInput(data: CompanyData, weekStart: string, law?: LawProfil
         for (let d = 6; d >= 0; d--) {
           const t = row[d]?.t ? data.templates.find((x) => x.id === row[d].t) : undefined;
           if (t) {
-            lastEnd[e.id] = (d - 7) * 1440 + t.end;
+            lastEnd[e.id] = (d - 7) * 1440 + t.start + span(t);
             break;
           }
         }
@@ -52,6 +53,7 @@ export function buildInput(data: CompanyData, weekStart: string, law?: LawProfil
     unavailability: data.unavailability,
     custom: data.custom,
     closedDays,
+    noOffDays: (data.noOffDays ?? []).filter((d) => !closedDays.includes(d)),
     prev,
   };
 }

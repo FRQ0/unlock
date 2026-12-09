@@ -1,5 +1,7 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { faltaGente } from '@/lib/diagnostico';
 import { Janela, Topo } from '@/components/ui';
 import { addDays, dayMonth, longDate, parse, today, weekDates, weekStartOf } from '@/lib/dates';
 import { holidayOn, hoursOf, tplMap, tplOptions } from '@/lib/derive';
@@ -54,6 +56,7 @@ export default function Escala() {
   const input = useMemo(() => buildInput(data, ws), [data, ws]);
   const grid = useMemo(() => (s ? normalize(input, s.grid) : null), [input, s]);
   const viol = useMemo(() => (grid ? validateSchedule(input, grid) : []), [input, grid]);
+  const falta = useMemo(() => faltaGente(input), [input]);
   if (!s || !grid) return <Topo />;
 
   const law = input.law;
@@ -65,6 +68,9 @@ export default function Escala() {
   const semFuncao = emps.filter((e) => !data.roles.some((r) => r.id === e.roles[0]));
   if (semFuncao.length) grupos.push({ r: { id: '-', name: 'Equipe' }, emps: semFuncao });
   const erros = viol.filter((v) => v.severity === 'erro');
+  const semGente = new Set(falta.map((f) => f.role));
+  const descobertos = erros.filter((v) => v.code === 'COBERTURA' && v.role && semGente.has(v.role)).map((v) => v.message);
+  const corrigiveis = erros.filter((v) => !(v.code === 'COBERTURA' && v.role && semGente.has(v.role)));
   const alertas = viol.filter((v) => v.severity === 'alerta');
   const errCell = new Set(erros.filter((v) => v.employeeId && v.day !== undefined).map((v) => `${v.employeeId}:${v.day}`));
   const ausencia = (emp: string, day: number): Unavailability | undefined => data.unavailability.find((u) => u.employeeId === emp && u.date === dates[day]);
@@ -134,15 +140,49 @@ export default function Escala() {
           </div>
         </div>
 
-        {erros.length ? (
+        {falta.length > 0 && (
+          <div className="confere falta">
+            <span className="ic">!</span>
+            <div>
+              <b>Falta gente para o mínimo que está em Horários e regras</b>
+              <p>Isso nenhuma escala resolve sozinha: dá para contratar, diminuir o mínimo ou aceitar os horários descobertos.</p>
+              <ul>
+                {falta.map((f) => (
+                  <li key={f.role}>
+                    <strong>{f.nome}:</strong>{' '}
+                    {f.semTurno && f.turnosPrecisa <= f.turnosCabem
+                      ? 'tem horário no mínimo que nenhum turno cobre. Confira os turnos e o mínimo.'
+                      : `o mínimo pede ${f.turnosPrecisa} turnos na semana e ${f.pessoas === 1 ? '1 pessoa faz' : `${f.pessoas} pessoas fazem`} até ${f.turnosCabem} (5x2 e até ${law.maxWeek}h). ${
+                          f.falta ? `Falta${f.falta > 1 ? 'm' : ''} ${f.falta} pessoa${f.falta > 1 ? 's' : ''}.` : ''
+                        }`}
+                  </li>
+                ))}
+              </ul>
+              {descobertos.length > 0 && (
+                <details>
+                  <summary>Ver os {descobertos.length} horários que ficam descobertos</summary>
+                  <ul>
+                    {descobertos.map((m) => (
+                      <li key={m}>{m}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
+            <Link className="btn" href="/horarios/">
+              Mudar o mínimo
+            </Link>
+          </div>
+        )}
+        {corrigiveis.length > 0 && (
           <div className="confere ruim">
             <span className="ic">!</span>
             <div>
               <b>
-                A escala tem {erros.length} problema{erros.length > 1 ? 's' : ''}
+                {corrigiveis.length} problema{corrigiveis.length > 1 ? 's' : ''} na escala
               </b>
               <ul>
-                {[...new Set(erros.map((v) => v.message))].slice(0, 5).map((m) => (
+                {[...new Set(corrigiveis.map((v) => v.message))].slice(0, 6).map((m) => (
                   <li key={m}>{m}</li>
                 ))}
               </ul>
@@ -151,19 +191,21 @@ export default function Escala() {
               Corrigir sozinho
             </button>
           </div>
-        ) : alertas.length ? (
+        )}
+        {alertas.length > 0 && (
           <div className="confere aviso">
             <span className="ic">i</span>
             <div>
-              <b>Escala certa, com {alertas.length === 1 ? 'uma observação' : `${alertas.length} observações`}</b>
+              <b>{alertas.length === 1 ? 'Uma observação' : `${alertas.length} observações`}</b>
               <ul>
-                {[...new Set(alertas.map((v) => v.message))].slice(0, 4).map((m) => (
+                {[...new Set(alertas.map((v) => v.message))].slice(0, 5).map((m) => (
                   <li key={m}>{m}</li>
                 ))}
               </ul>
             </div>
           </div>
-        ) : (
+        )}
+        {!erros.length && !alertas.length && (
           <div className="confere ok">
             <span className="ic">✓</span>
             <div>

@@ -1,5 +1,5 @@
 import { cellProblems, evaluate, isLawEmployee, prepare, weekLimit, type Ctx } from './evaluate';
-import { SLOT, workHours } from './time';
+import { SLOT, eachSlot, hm, span, workHours } from './time';
 import type { Cell, Grid, ScheduleInput, ScheduleResult, Violation } from './types';
 
 export function mulberry32(seed: number) {
@@ -28,6 +28,19 @@ export function validateSchedule(input: ScheduleInput, grid: Grid): Violation[] 
   const ctx = prepare(input);
   const out: Violation[] = [];
   evaluate(ctx, normalize(input, grid), out);
+  // intervalo: aviso uma vez por turno (pela CLT, mais de 6h pede 1h; 4 a 6h pede 15 min)
+  const law = input.law;
+  for (const t of input.templates) {
+    const sp = span(t);
+    const need = sp > 360 ? law.breakOver6 : sp > 240 ? law.break4to6 : 0;
+    const usado = Object.values(grid).some((row) => row.some((c) => c?.t === t.id));
+    if (usado && t.breakMin < need)
+      out.push({
+        code: 'INTERVALO',
+        severity: 'alerta',
+        message: `O turno ${hm(t.start)} às ${hm(t.end)} tem ${t.breakMin} min de intervalo. Pela CLT, turno de mais de ${sp > 360 ? '6h' : '4h'} pede ${need >= 60 ? `${need / 60}h` : `${need} min`}${sp > 360 ? ' (30 min com acordo coletivo)' : ''}.`,
+      });
+  }
   return dedupe(out);
 }
 
@@ -106,6 +119,7 @@ export function generateSchedule(input: ScheduleInput, opts: GenerateOptions = {
       for (let d = 0; d < 7; d++) if (mutable[i][d]) grid[e.id][d] = { t: null };
     });
     greedy(ctx, grid, mutable, cands, rand);
+    fillNoOff(ctx, grid, mutable, cands);
   }
 
   const set = (i: number, d: number, c: Cand) => {
@@ -217,15 +231,20 @@ function greedy(ctx: Ctx, grid: Grid, mutable: boolean[][], cands: Cand[][][], r
   // ordem dos dias: os com mais demanda primeiro
   const order = [0, 1, 2, 3, 4, 5, 6].sort((a, b) => sum(ctx.minNeed[b]) - sum(ctx.minNeed[a]) || a - b);
   for (const d of order) {
-    for (let guard = 0; guard < 60; guard++) {
-      // cobertura atual do dia
+    const semSaida = new Set<number>(); // faixas que ninguém pode cobrir: pula e segue para as outras
+    for (let guard = 0; guard < 200; guard++) {
+      // cobertura atual do dia (inclui o turno da noite anterior que passa da meia-noite)
       const cov = Array.from({ length: R }, () => new Float32Array(48));
       emps.forEach((e) => {
-        const c = grid[e.id][d];
-        if (!c.t || !c.r) return;
-        const t = ctx.tpl.get(c.t)!;
-        const ri = ctx.roleIdx.get(c.r)!;
-        for (let s = Math.floor(t.start / SLOT); s < Math.ceil(t.end / SLOT); s++) cov[ri][s]++;
+        for (const dd of [d, (d + 6) % 7]) {
+          const c = grid[e.id][dd];
+          if (!c.t || !c.r) continue;
+          const t = ctx.tpl.get(c.t)!;
+          const ri = ctx.roleIdx.get(c.r)!;
+          eachSlot(dd, t.start, t.end, (day, s) => {
+            if (day === d) cov[ri][s]++;
+          });
+        }
       });
       // maior falta
       let bestRi = -1;
@@ -233,6 +252,7 @@ function greedy(ctx: Ctx, grid: Grid, mutable: boolean[][], cands: Cand[][][], r
       let bestGap = 0;
       for (let ri = 0; ri < R; ri++)
         for (let s = 0; s < 48; s++) {
+          if (semSaida.has(ri * 48 + s)) continue;
           const gap = ctx.minNeed[d][ri][s] - cov[ri][s];
           if (gap > bestGap) {
             bestGap = gap;
@@ -251,12 +271,12 @@ function greedy(ctx: Ctx, grid: Grid, mutable: boolean[][], cands: Cand[][][], r
         for (const c of cands[i][d]) {
           if (!c.t || c.r !== roleId) continue;
           const t = ctx.tpl.get(c.t)!;
-          if (t.start > bestS * SLOT || t.end <= bestS * SLOT) continue;
+          if (t.start > bestS * SLOT || t.start + span(t) <= bestS * SLOT) continue;
           const h = workHours(t);
           if (isLawEmployee(e) && hours[i] + h > weekLimit(e, ctx) + 1e-6) continue;
           // quanto do turno cai em faixas com falta
           let useful = 0;
-          for (let s = Math.floor(t.start / SLOT); s < Math.ceil(t.end / SLOT); s++)
+          for (let s = Math.floor(t.start / SLOT); s < Math.min(48, Math.ceil((t.start + span(t)) / SLOT)); s++)
             if (ctx.minNeed[d][bestRi][s] > cov[bestRi][s]) useful++;
           let score = useful * 10 - worked[i] * 3 + rand();
           if (e.kind === 'dono') score -= 200;
@@ -265,7 +285,10 @@ function greedy(ctx: Ctx, grid: Grid, mutable: boolean[][], cands: Cand[][][], r
           if (!pick || score > pick.score) pick = { i, c, score };
         }
       });
-      if (!pick) break;
+      if (!pick) {
+        semSaida.add(bestRi * 48 + bestS);
+        continue;
+      }
       const p = pick as { i: number; c: Cand; score: number };
       const t = ctx.tpl.get(p.c.t!)!;
       grid[emps[p.i].id][d] = { t: p.c.t, r: p.c.r, o: 'auto' };
@@ -279,4 +302,28 @@ function sum(arrs: Float32Array[]): number {
   let s = 0;
   for (const a of arrs) for (let i = 0; i < a.length; i++) s += a[i];
   return s;
+}
+
+/** Dias em que ninguém folga: coloca cada um que ainda está livre no turno que mais ajuda nesse dia. */
+function fillNoOff(ctx: Ctx, grid: Grid, mutable: boolean[][], cands: Cand[][][]) {
+  const days = ctx.input.noOffDays ?? [];
+  if (!days.length) return;
+  ctx.emps.forEach((e, i) => {
+    if (!isLawEmployee(e)) return;
+    for (const d of days) {
+      if (!mutable[i][d] || grid[e.id][d].t) continue;
+      const opts = cands[i][d].filter((c) => c.t);
+      if (!opts.length) continue;
+      // abre espaço: tira o dia trabalhado com mais gente sobrando (vira a folga da semana)
+      const worked = grid[e.id].filter((c) => c.t).length;
+      if (worked >= 7 - ctx.input.law.daysOff) {
+        let drop = -1;
+        for (let x = 0; x < 7; x++) if (x !== d && !days.includes(x) && mutable[i][x] && grid[e.id][x].t) drop = drop < 0 || x === 6 ? x : drop;
+        if (drop < 0) continue;
+        grid[e.id][drop] = { t: null };
+      }
+      const c = opts.sort((a, b) => workHours(ctx.tpl.get(b.t!)!) - workHours(ctx.tpl.get(a.t!)!))[0];
+      grid[e.id][d] = { t: c.t, r: c.r, o: 'auto' };
+    }
+  });
 }
