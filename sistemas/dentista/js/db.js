@@ -20,7 +20,7 @@ const GUIAS_PADRAO = {
 };
 
 const MENSAGENS_PADRAO = {
-  boasvindas: 'Oi, {nome}! Aqui é da {clinica}. Recebemos seu pedido de horário ({motivo}, de {periodo}). Tenho estes horários: ___. Qual fica melhor para você?',
+  boasvindas: 'Oi, {nome}! Aqui é da {clinica}. Recebemos seu pedido de horário ({motivo}, {quando}). Tenho estes horários: ___. Qual fica melhor para você?',
   marcado: 'Oi, {nome}! Sua consulta na {clinica} ficou marcada para {data} às {hora}. Endereço: {endereco}. Qualquer coisa é só chamar aqui.',
   lembrete: 'Oi, {nome}! Passando para lembrar da sua consulta amanhã, {data}, às {hora}, na {clinica}. Responda 1 para confirmar ou 2 se precisar remarcar. Até amanhã!',
   guia: 'Oi, {nome}! Seguem os cuidados depois do seu atendimento de hoje ({procedimento}):\n\n{guia}\n\nQualquer dúvida, chama aqui. {dentista}',
@@ -42,6 +42,12 @@ const CONFIG_PADRAO = {
   dentista: '',
   whatsapp: '',
   endereco: '',
+  cro: '',            // número do CRO do responsável técnico (o CFO pede na divulgação)
+  horario: '',        // ex.: Seg a sex, 8h às 18h · Sáb, 8h às 12h
+  dias: [1, 2, 3, 4, 5, 6], // dias de atendimento (0 = domingo)
+  sobre: '',
+  nota_google: '',    // só mostrar se for a nota real do Google
+  total_google: '',
   link_google: '',
   pix: '',
   mensalidade: 300,
@@ -80,13 +86,13 @@ const LocalDB = {
   async zerar() { const T = {}; TABELAS.forEach(t => T[t] = []); const d = ler(); gravar({ config: comPadrao(d && d.config), tabelas: T }); },
   precisaLogin: () => false,
   // Páginas públicas
-  async clinicaPublica() { const d = ler() || dadosVazios(); if (!ler()) gravar(d); const c = comPadrao(d.config); return { nome: c.nome, whatsapp: c.whatsapp, endereco: c.endereco, link_google: c.link_google, dentista: c.dentista }; },
+  async clinicaPublica() { const d = ler() || dadosVazios(); if (!ler()) gravar(d); const c = comPadrao(d.config); return { nome: c.nome, whatsapp: c.whatsapp, endereco: c.endereco, link_google: c.link_google, dentista: c.dentista, cro: c.cro, horario: c.horario, dias: c.dias, sobre: c.sobre, nota_google: c.nota_google, total_google: c.total_google, tratamentos: Object.keys(c.procedimentos) }; },
   async preAgendar(p) {
     let resultado;
     this._mexer(d => {
       const num = zapNumero(p.whatsapp);
       let pac = d.tabelas.pacientes.find(x => zapNumero(x.whatsapp) === num);
-      const pedido = { motivo: p.motivo, periodo: p.periodo, em: agoraISO() };
+      const pedido = { motivo: p.motivo, periodo: p.periodo, dia: p.dia || null, urgente: !!p.urgente, em: agoraISO() };
       if (pac) { Object.assign(pac, { nome: p.nome, saude: p.saude, pedido, status: 'novo', consentimento_em: agoraISO() }); }
       else { pac = { id: novoId(), nome: p.nome, whatsapp: num, saude: p.saude, pedido, status: 'novo', origem: 'site', indicado_por: d.tabelas.pacientes.some(x => x.id === p.indicado_por) ? p.indicado_por : null, consentimento_em: agoraISO(), proximo_retorno: null, ultima_visita: null, obs: '', criado_em: agoraISO() }; d.tabelas.pacientes.push(pac); }
       resultado = { ok: true };
@@ -126,7 +132,7 @@ const SupaDB = {
   async del(t, id) { const sb = await this._cliente(); this._ok(await sb.from(t).delete().eq('id', id)); },
   async salvarConfig(cfg) { const sb = await this._cliente(); this._ok(await sb.from('clinicas').update({ dados: cfg }).eq('id', this.clinicaId)); },
   async clinicaPublica() { const sb = await this._cliente(); const r = this._ok(await sb.rpc('clinica_publica', { cid: window.QZ_CONFIG.CLINICA_ID })); return r && { ...r }; },
-  async preAgendar(p) { const sb = await this._cliente(); this._ok(await sb.rpc('pre_agendar', { cid: window.QZ_CONFIG.CLINICA_ID, p_nome: p.nome, p_whatsapp: zapNumero(p.whatsapp), p_motivo: p.motivo, p_periodo: p.periodo, p_saude: p.saude, p_indicado_por: p.indicado_por || null })); return { ok: true }; },
+  async preAgendar(p) { const sb = await this._cliente(); this._ok(await sb.rpc('pre_agendar', { cid: window.QZ_CONFIG.CLINICA_ID, p_nome: p.nome, p_whatsapp: zapNumero(p.whatsapp), p_motivo: p.motivo, p_periodo: p.periodo, p_saude: p.saude, p_indicado_por: p.indicado_por || null, p_dia: p.dia || null, p_urgente: !!p.urgente })); return { ok: true }; },
   async avaliacaoPublica(token) { const sb = await this._cliente(); return this._ok(await sb.rpc('avaliacao_publica', { p_token: token })); },
   async avaliar(token, estrelas, comentario) { const sb = await this._cliente(); this._ok(await sb.rpc('avaliar', { p_token: token, p_estrelas: estrelas, p_comentario: comentario })); return { ok: true }; }
 };

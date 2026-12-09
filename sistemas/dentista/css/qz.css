@@ -15,6 +15,7 @@ LAYOUT: lateral no computador, barra de baixo no celular. Botões grandes.
 --sombra:0 12px 32px rgba(0,0,0,.35);--brilho:0 14px 40px rgba(255,106,61,.28);
 --f:"Plus Jakarta Sans",Arial,sans-serif}
 *{box-sizing:border-box;margin:0;min-width:0}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{font-family:var(--f);background:var(--grafite);color:var(--creme);font-size:16px;line-height:1.55;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 a{color:inherit}

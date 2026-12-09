@@ -4,117 +4,284 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Marque sua consulta</title>
-<meta name="claude:search" content="Site de uma clínica odontológica com pré-agendamento em um minuto: o paciente informa nome, WhatsApp, motivo, melhor período e responde seis perguntas rápidas de saúde. Tema escuro grafite com laranja, no estilo de um sistema de gestão para comércio local. Também chamado de agendamento online ou formulário de consulta.">
+<meta name="claude:search" content="Site de clínica odontológica com agendamento em três passos: o paciente escolhe o que precisa em cartões, o dia e o período, e informa nome, WhatsApp e alertas de saúde. Faixa grafite no topo com o agendamento em um cartão claro, seções creme com tratamentos, como funciona, quem atende, dúvidas e endereço. Também chamado de site de dentista ou agendamento online.">
 <link rel="icon" href="img/selo.svg">
 <link rel="stylesheet" href="css/qz.css">
 <style>
-.topo{display:flex;align-items:center;gap:14px;padding:16px max(5vw,16px);border-bottom:1px solid var(--g700)}
-.topo .clin{display:flex;align-items:center;gap:12px}
-.topo .clin i{width:40px;height:40px;border-radius:12px;background:var(--laranja);color:var(--grafite);display:grid;place-items:center}
-.topo .clin b{display:block;font-size:17px;letter-spacing:-.02em;line-height:1.1}
-.topo .clin small{color:var(--g400);font-size:13px}
-.topo a.btn{margin-left:auto}
-.hero{position:relative;overflow:hidden;padding:clamp(28px,5vw,64px) max(5vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:clamp(24px,5vw,72px);align-items:start;max-width:1240px;margin:0 auto}
-.hero::before{content:"";position:absolute;width:640px;height:640px;left:-260px;top:-200px;background:radial-gradient(circle,rgba(255,106,61,.22),transparent 62%);pointer-events:none}
-.hero h1{font-size:clamp(34px,5vw,56px);line-height:1.05;letter-spacing:-.04em;font-weight:800;text-wrap:balance;max-width:13ch}
-.hero .lead{font-size:18px;color:var(--areia);margin-top:16px;max-width:44ch}
-.passos{list-style:none;padding:0;margin-top:32px;display:grid;gap:14px}
-.passos li{display:flex;gap:14px;align-items:flex-start}
-.passos i{width:40px;height:40px;border-radius:12px;background:var(--laranja-vidro);color:var(--laranja);display:grid;place-items:center;flex:none}
-.passos b{display:block}
-.passos span{color:var(--g400);font-size:15px}
-.form{background:var(--g800);border:1px solid var(--g700);border-radius:var(--r-xl);padding:clamp(20px,3vw,32px);box-shadow:var(--sombra);position:relative}
-.form h2{font-size:24px;letter-spacing:-.02em;font-weight:800}
-.form .sub{color:var(--g400);font-size:14px;margin:4px 0 20px}
-fieldset{border:0;padding:0;margin:0 0 16px}
-legend{font-size:13px;font-weight:600;margin-bottom:8px;padding:0}
-.saude{display:grid;gap:8px}
-.perg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border-radius:12px;background:var(--grafite);border:1px solid var(--g700);flex-wrap:wrap}
-.perg>span{font-size:14px;font-weight:500}
-.perg .opcoes span{min-height:38px;padding:6px 14px}
-.perg .qual{flex-basis:100%;display:none}
-.perg.sim .qual{display:block}
-.perg .qual input{font-size:16px;width:100%;padding:10px 12px;border-radius:8px;border:1.5px solid var(--g600);background:var(--g800);color:var(--creme);font-family:inherit}
-.lgpd{display:flex;gap:12px;align-items:flex-start;font-size:13px;color:var(--areia);margin:6px 0 18px;cursor:pointer}
-.lgpd input{width:22px;height:22px;accent-color:var(--laranja);flex:none;margin-top:1px}
-.form .btn-pri{width:100%}
-.erro-geral{color:var(--erro);font-size:14px;font-weight:600;margin-top:10px;display:none}
-.pronto{text-align:center;padding:18px 4px}
-.pronto .bola{width:72px;height:72px;border-radius:22px;background:var(--ok);color:#06210f;display:grid;place-items:center;margin:0 auto 18px}
-.pronto .bola svg{width:36px;height:36px;stroke-width:3}
-.pronto h2{margin-bottom:8px}
-.pronto p{color:var(--areia);margin-bottom:22px}
+/*
+VOICE: recepção boa de clínica: calma, direta, sem jargão. O paciente decide em 1 minuto.
+IDEA: a ficha da recepção virou 3 toques; o site trabalha como a melhor recepcionista.
+PICTURE: o cartão de agendamento aberto no topo, claro sobre a faixa grafite.
+COLOUR and TYPE: manual Queiroz. Faixa grafite no topo, seções creme, laranja só no que é ação. Plus Jakarta Sans.
+LAYOUT: título à esquerda e agendamento à direita; no celular, título curto e o agendamento logo abaixo.
+*/
+body{background:var(--creme);color:var(--grafite)}
+.w{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+
+/* topo */
+.topo{background:var(--grafite);color:var(--creme);position:sticky;top:0;z-index:30;border-bottom:1px solid var(--g700)}
+.topo .w{display:flex;align-items:center;gap:18px;height:64px}
+.clin{display:flex;align-items:center;gap:11px;text-decoration:none;min-width:0}
+.clin i{width:38px;height:38px;border-radius:11px;background:var(--laranja);color:var(--grafite);display:grid;place-items:center;flex:none}
+.clin b{font-size:17px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topo nav{display:flex;gap:4px;margin-left:auto}
+.topo nav a{color:var(--g400);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px}
+.topo nav a:hover{color:var(--creme);background:var(--g700)}
+.topo .btn-zap{flex:none}
+
+/* faixa principal */
+.hero{background:var(--grafite);color:var(--creme);position:relative;overflow:clip;padding:clamp(28px,5vw,64px) 0 clamp(36px,6vw,80px)}
+.hero::before{content:"";position:absolute;width:760px;height:760px;right:-200px;top:-260px;background:radial-gradient(circle,rgba(255,106,61,.24),transparent 62%);pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(244,239,230,.07) 1px,transparent 1px);background-size:22px 22px;pointer-events:none;mask-image:linear-gradient(90deg,#000,transparent 60%)}
+.hero .w{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);gap:clamp(28px,5vw,72px);align-items:center}
+.hero h1{font-size:clamp(36px,5.2vw,58px);line-height:1.03;letter-spacing:-.04em;font-weight:800;text-wrap:balance;max-width:12ch}
+.hero h1 em{font-style:normal;color:var(--laranja)}
+.hero .lead{font-size:18px;color:var(--areia);margin-top:18px;max-width:42ch}
+.selos{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.selos span{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:9px 14px;border-radius:99px;background:var(--g800);border:1px solid var(--g700);color:var(--areia2)}
+.selos svg{color:var(--laranja);width:18px;height:18px}
+.nota{display:flex;align-items:center;gap:12px;margin-top:22px;color:var(--areia)}
+.nota b{font-size:28px;font-weight:800;color:var(--creme);letter-spacing:-.02em}
+.nota .est{color:var(--laranja);letter-spacing:2px;font-size:18px}
+
+/* cartão de agendamento */
+.agenda{background:var(--branco);color:var(--grafite);border-radius:var(--r-xl);box-shadow:0 30px 70px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.04);padding:clamp(20px,3vw,30px);scroll-margin-top:84px}
+.passo-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.passo-cab .rot{color:var(--g500)}
+.voltar{background:none;border:0;font:inherit;font-size:14px;font-weight:700;color:var(--g500);cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:40px;padding:0 6px;border-radius:8px}
+.voltar:hover{color:var(--grafite);background:var(--areia2)}
+.voltar svg{transform:rotate(180deg);width:16px;height:16px}
+.prog{height:6px;border-radius:99px;background:var(--areia2);overflow:hidden;margin-bottom:20px}
+.prog div{height:100%;background:var(--laranja);border-radius:99px;transition:width .4s cubic-bezier(.2,.8,.2,1)}
+.agenda h2{font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.15}
+.agenda .sub{color:var(--g500);font-size:14px;margin:4px 0 18px}
+.passo{animation:entra .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes entra{from{opacity:0;transform:translateX(14px)}}
+
+.motivos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mot{display:flex;gap:12px;align-items:center;text-align:left;background:var(--creme);border:1.5px solid transparent;border-radius:14px;padding:12px;cursor:pointer;font:inherit;color:var(--grafite);min-height:64px;transition:border-color .18s,transform .18s,background .18s}
+.mot:hover{border-color:var(--laranja);transform:translateY(-2px)}
+.mot:focus-visible{outline:3px solid var(--laranja-claro);outline-offset:2px}
+.mot i{width:38px;height:38px;border-radius:11px;background:var(--branco);display:grid;place-items:center;flex:none;color:var(--laranja-fundo)}
+.mot b{display:block;font-size:15px;line-height:1.2}
+.mot small{display:block;font-size:12px;color:var(--g500);margin-top:2px}
+.mot.dor{grid-column:1/-1;background:#FFF1EA;border-color:rgba(217,83,31,.35)}
+.mot.dor i{background:var(--laranja);color:var(--grafite)}
+.mot.on{border-color:var(--laranja);background:#FFF1EA}
+
+.rotulo{font-size:13px;font-weight:700;margin:4px 0 10px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.chip{font:inherit;font-size:14px;font-weight:700;min-height:48px;padding:6px 14px;border-radius:12px;border:1.5px solid var(--areia2);background:var(--branco);color:var(--grafite);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;transition:border-color .18s}
+.chip small{font-size:11px;font-weight:600;color:var(--g500)}
+.chip:hover{border-color:var(--g400)}
+.chip.on{background:var(--grafite);border-color:var(--grafite);color:var(--creme)}
+.chip.on small{color:var(--areia)}
+.chip:focus-visible{outline:3px solid var(--laranja-claro);outline-offset:2px}
+
+.resumo{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 18px}
+.resumo button{font:inherit;font-size:13px;font-weight:700;background:var(--creme);border:0;border-radius:99px;padding:6px 12px;color:var(--grafite);cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:34px}
+.resumo button:hover{background:var(--areia2)}
+.resumo button span{color:var(--laranja-fundo);font-weight:600}
+
+.agenda .campo input{background:var(--branco);color:var(--grafite);border-color:var(--areia2)}
+.agenda .campo input::placeholder{color:var(--g400)}
+.agenda .campo small{color:var(--erro)}
+.agenda .campo{margin-bottom:12px}
+.saude{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.saude .chip{min-height:42px;flex-direction:row;gap:6px}
+.qual{margin-bottom:12px}
+.lgpd{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--g500);margin:12px 0 16px;cursor:pointer;line-height:1.45}
+.lgpd input{width:22px;height:22px;accent-color:var(--laranja-fundo);flex:none;margin-top:1px}
+.agenda .btn-pri{width:100%;min-height:52px;font-size:16px}
+.erro-geral{color:var(--erro);font-size:14px;font-weight:600;margin-top:10px}
+
+.pronto{text-align:center;padding:6px 0}
+.pronto .ok{width:76px;height:76px;border-radius:24px;background:var(--ok);color:#fff;display:grid;place-items:center;margin:4px auto 18px;animation:pula .5s cubic-bezier(.2,.8,.2,1.4)}
+.pronto .ok svg{width:38px;height:38px;stroke-width:3}
+@keyframes pula{from{transform:scale(.4);opacity:0}}
+.ficha{background:var(--creme);border-radius:14px;padding:14px 16px;text-align:left;margin:18px 0;font-size:14px}
+.ficha div{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+.ficha span{color:var(--g500)}
 .pronto .btn{width:100%;margin-bottom:10px}
-.ind{display:none;margin-bottom:16px}
-.rodape{border-top:1px solid var(--g700);padding:28px max(5vw,16px);display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between;color:var(--g400);font-size:14px;max-width:1240px;margin:0 auto}
-.rodape .feito{display:flex;align-items:center;gap:10px}
-.rodape .feito img{width:26px;border-radius:27%}
-@media(max-width:860px){.hero{grid-template-columns:1fr}.hero h1{max-width:none}.passos{display:none}}
-@media(max-width:480px){.topo a.btn .txt{display:none}.topo a.btn{padding:10px 12px}}
+.pronto .btn-con{color:var(--grafite);box-shadow:inset 0 0 0 1.5px var(--areia2)}
+
+/* seções claras */
+section.sec{padding:clamp(48px,7vw,96px) 0}
+.sec h2{font-size:clamp(28px,3.6vw,42px);line-height:1.08;letter-spacing:-.03em;font-weight:800;text-wrap:balance;max-width:20ch}
+.sec .lead{color:var(--g500);font-size:17px;margin-top:12px;max-width:56ch}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-top:32px}
+.trat{background:var(--branco);border:1px solid var(--areia2);border-radius:var(--r-l);padding:22px;display:flex;flex-direction:column;transition:transform .18s,border-color .18s}
+.trat:hover{transform:translateY(-4px);border-color:var(--laranja)}
+.trat i{width:46px;height:46px;border-radius:14px;background:var(--laranja);color:var(--grafite);display:grid;place-items:center;margin-bottom:16px}
+.trat b{font-size:18px;letter-spacing:-.01em}
+.trat p{color:var(--g500);font-size:15px;margin:6px 0 16px;flex:1}
+.trat button{align-self:flex-start;background:none;border:0;font:inherit;font-weight:700;font-size:14px;color:var(--grafite);cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:6px 0;text-decoration:underline;text-decoration-color:var(--laranja);text-underline-offset:4px;text-decoration-thickness:2px}
+
+.passos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:32px;counter-reset:p}
+.passos div{background:var(--grafite);color:var(--creme);border-radius:var(--r-l);padding:24px;position:relative;overflow:clip}
+.passos div::before{counter-increment:p;content:counter(p);position:absolute;right:16px;top:4px;font-size:84px;font-weight:800;color:rgba(255,106,61,.16);line-height:1}
+.passos b{display:block;font-size:18px;margin:14px 0 6px;position:relative}
+.passos p{color:var(--g400);font-size:15px;position:relative}
+.passos i{width:42px;height:42px;border-radius:12px;background:var(--laranja-vidro);color:var(--laranja);display:grid;place-items:center;position:relative}
+
+.quem{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:start;background:var(--branco);border:1px solid var(--areia2);border-radius:var(--r-xl);padding:clamp(22px,4vw,40px);margin-top:32px}
+.quem .foto{width:112px;height:112px;border-radius:30px;background:var(--grafite);color:var(--laranja);display:grid;place-items:center;font-size:36px;font-weight:800;letter-spacing:-.03em}
+.quem h3{font-size:24px;letter-spacing:-.02em}
+.quem .cro{color:var(--g500);font-weight:600;font-size:14px;margin-top:2px}
+.quem p{margin-top:14px;color:#3a3f48;white-space:pre-line}
+
+.duv{margin-top:28px;max-width:780px}
+details{border-bottom:1px solid var(--areia);padding:18px 0}
+summary{font-weight:700;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--laranja-fundo);font-size:26px;line-height:1;flex:none}
+details[open] summary::after{content:"–"}
+details p{color:var(--g500);margin-top:10px}
+
+.onde{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:32px}
+.onde div{background:var(--branco);border:1px solid var(--areia2);border-radius:var(--r-l);padding:22px}
+.onde svg{color:var(--laranja-fundo)}
+.onde b{display:block;margin:12px 0 4px}
+.onde span{color:var(--g500);font-size:15px}
+.onde a{color:var(--grafite);font-weight:700;text-decoration:underline;text-decoration-color:var(--laranja);text-underline-offset:4px;text-decoration-thickness:2px}
+
+.final{background:var(--grafite);color:var(--creme);border-radius:var(--r-xl);padding:clamp(28px,5vw,52px);display:flex;justify-content:space-between;align-items:center;gap:22px;flex-wrap:wrap;position:relative;overflow:clip}
+.final::before{content:"";position:absolute;width:420px;height:420px;right:-120px;bottom:-220px;background:radial-gradient(circle,rgba(255,106,61,.35),transparent 65%)}
+.final h2{color:var(--creme);position:relative;max-width:16ch}
+.final .linha{position:relative}
+
+.rodape{background:var(--grafite);color:var(--g400);font-size:14px;padding:28px 0 calc(28px + env(safe-area-inset-bottom))}
+.rodape .w{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;align-items:center}
+.rodape .feito{display:flex;align-items:center;gap:8px}
+.rodape .feito img{width:24px;border-radius:27%}
+
+/* barra fixa do celular */
+.barra{display:none}
+@media(max-width:900px){
+  .hero .w{grid-template-columns:1fr}
+  .hero h1{max-width:none;font-size:clamp(32px,8vw,44px)}
+  .hero .lead{font-size:16px;margin-top:10px}
+  .selos,.nota{display:none}
+  .topo nav{display:none}.topo .btn-zap{margin-left:auto}
+  .passos{grid-template-columns:1fr}
+  .barra{display:flex;gap:10px;position:fixed;left:0;right:0;bottom:0;z-index:40;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(14,17,22,.94);backdrop-filter:blur(10px);transform:translateY(110%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+  .barra.on{transform:none}
+  .barra .btn-pri{flex:1}
+  .rodape{padding-bottom:96px}
+}
+@media(max-width:520px){
+  .topo .btn-zap .txt{display:none}.topo .btn-zap{padding:8px 12px}
+  .motivos{grid-template-columns:1fr 1fr;gap:8px}
+  .mot{flex-direction:column;align-items:flex-start;gap:8px;padding:12px;min-height:0}
+  .mot.dor{flex-direction:row;align-items:center}
+  .grade{grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+  .trat{padding:14px}.trat i{width:38px;height:38px;border-radius:11px;margin-bottom:10px}.trat b{font-size:15px}.trat p{font-size:13px;margin:4px 0 10px}.trat button{font-size:13px}
+  .quem{grid-template-columns:1fr}.quem .foto{width:80px;height:80px;border-radius:22px;font-size:26px}
+}
 </style>
 </head>
 <body>
-<header class="topo">
-  <div class="clin"><i id="icDente"></i><div><b id="nomeClinica">Clínica</b><small id="endClinica">Frutal-MG</small></div></div>
-  <a class="btn btn-zap btn-pq" id="zapTopo" href="#" target="_blank" rel="noopener"><span id="icZap"></span><span class="txt">WhatsApp</span></a>
-</header>
+<header class="topo"><div class="w">
+  <a class="clin" href="#"><i data-i="dente"></i><b id="nomeClinica">Sua clínica</b></a>
+  <nav aria-label="Seções"><a href="#tratamentos">Tratamentos</a><a href="#como">Como funciona</a><a href="#duvidas">Dúvidas</a><a href="#onde">Onde fica</a></nav>
+  <a class="btn btn-zap btn-pq" id="zapTopo" href="#" target="_blank" rel="noopener"><span data-i="zap"></span><span class="txt">WhatsApp</span></a>
+</div></header>
 
-<main class="hero">
+<main>
+<section class="hero"><div class="w">
   <div>
-    <h1>Marque sua consulta em 1 minuto.</h1>
-    <p class="lead">Preencha aqui e a clínica te chama no WhatsApp com os horários livres. Sem ligação, sem fila, sem cadastro grande.</p>
-    <ul class="passos">
-      <li><i data-i="lista"></i><div><b>Você preenche</b><span>Nome, WhatsApp, motivo e 6 perguntinhas de saúde.</span></div></li>
-      <li><i data-i="zap"></i><div><b>A clínica te chama</b><span>Com os horários livres no período que você prefere.</span></div></li>
-      <li><i data-i="dente"></i><div><b>Você chega e é atendido</b><span>Sua ficha já está pronta. Nada de prancheta na recepção.</span></div></li>
-    </ul>
+    <h1>Marque sua consulta em <em>1 minuto</em>.</h1>
+    <p class="lead" id="lead">Escolha o que precisa e o melhor dia. A clínica te chama no WhatsApp para confirmar o horário.</p>
+    <div class="selos"><span data-i="relogio">Sem ligação e sem fila</span><span data-i="zap">Confirmação pelo WhatsApp</span><span data-i="escudo">Seus dados protegidos</span></div>
+    <div class="nota" id="nota" hidden><b id="notaN"></b><div><div class="est">★★★★★</div><span id="notaT"></span></div></div>
   </div>
 
-  <section class="form" aria-labelledby="tituloForm">
-    <div id="etapaForm">
-      <h2 id="tituloForm">Pedir horário</h2>
-      <p class="sub">Leva menos de 1 minuto.</p>
-      <div class="aviso a-info ind" id="avisoInd"><span id="icPres"></span><div><b>Você veio por indicação</b>Quem te indicou ganha um presente quando você vier.</div></div>
-      <form id="f" novalidate>
-        <label class="campo" id="cNome">Seu nome
-          <input id="nome" autocomplete="name" placeholder="Nome completo" required>
-          <small hidden>Escreva seu nome.</small>
-        </label>
-        <label class="campo" id="cZap">Seu WhatsApp
-          <input id="zap" inputmode="tel" autocomplete="tel" placeholder="(34) 99999-9999" required>
-          <small hidden>Confira o número, com DDD.</small>
-        </label>
-        <fieldset>
-          <legend>O que você precisa?</legend>
-          <div class="opcoes" id="motivos"></div>
-        </fieldset>
-        <fieldset>
-          <legend>Melhor período</legend>
-          <div class="opcoes" id="periodos"></div>
-        </fieldset>
-        <fieldset>
-          <legend>Sobre sua saúde (para o dentista se preparar)</legend>
-          <div class="saude" id="saude"></div>
-        </fieldset>
-        <label class="lgpd"><input type="checkbox" id="lgpd"><span>Autorizo a clínica a guardar meu nome, WhatsApp e estas respostas de saúde só para o meu atendimento. Posso pedir para apagar quando quiser.</span></label>
-        <button class="btn btn-pri" id="enviar" type="submit">Pedir meu horário <span data-i="seta"></span></button>
-        <p class="erro-geral" id="erroGeral" role="alert"></p>
-      </form>
+  <div class="agenda" id="agendar" aria-live="polite">
+    <div class="passo-cab"><span class="rot" id="passoN">Passo 1 de 3</span><button class="voltar" id="voltar" type="button" hidden><span data-i="seta"></span>Voltar</button></div>
+    <div class="prog" aria-hidden="true"><div id="prog" style="width:33%"></div></div>
+
+    <div class="passo" id="p1">
+      <h2>O que você precisa?</h2>
+      <p class="sub">Toque em uma opção.</p>
+      <div class="motivos" id="motivos"></div>
     </div>
-    <div id="etapaPronto" class="pronto" hidden>
-      <div class="bola" data-i="ok"></div>
-      <h2>Pedido recebido!</h2>
-      <p>A clínica vai te chamar no WhatsApp com os horários livres. Se quiser adiantar, mande uma mensagem agora.</p>
-      <a class="btn btn-zap" id="zapPronto" href="#" target="_blank" rel="noopener"><span data-i="zap"></span>Avisar a clínica no WhatsApp</a>
-      <button class="btn btn-con" id="outro" type="button">Pedir para outra pessoa</button>
+
+    <div class="passo" id="p2" hidden>
+      <h2>Qual dia fica melhor?</h2>
+      <p class="sub">A clínica confirma o horário exato com você.</p>
+      <span class="rotulo">Dia</span><div class="chips" id="dias"></div>
+      <span class="rotulo">Período</span><div class="chips" id="periodos"></div>
+      <button class="btn btn-pri" id="ir3" type="button" disabled>Continuar <span data-i="seta"></span></button>
     </div>
-  </section>
+
+    <form class="passo" id="p3" hidden novalidate>
+      <h2>Para quem é a consulta?</h2>
+      <div class="resumo" id="resumo"></div>
+      <label class="campo" id="cNome">Nome<input id="nome" autocomplete="name" placeholder="Nome completo"><small hidden>Escreva o nome.</small></label>
+      <label class="campo" id="cZap">WhatsApp<input id="zap" inputmode="tel" autocomplete="tel" placeholder="(34) 99999-9999"><small hidden>Confira o número com DDD.</small></label>
+      <span class="rotulo">Tem alguma destas? <span style="font-weight:500;color:var(--g500)">(para o dentista se preparar)</span></span>
+      <div class="saude" id="saude"></div>
+      <div id="quais"></div>
+      <label class="lgpd"><input type="checkbox" id="lgpd"><span>Autorizo a clínica a guardar meu nome, WhatsApp e estas respostas só para o meu atendimento. Posso pedir para apagar quando quiser.</span></label>
+      <button class="btn btn-pri" id="enviar" type="submit">Pedir meu horário <span data-i="seta"></span></button>
+      <p class="erro-geral" id="erroGeral" role="alert" hidden></p>
+    </form>
+
+    <div class="passo pronto" id="p4" hidden>
+      <div class="ok" data-i="ok"></div>
+      <h2 id="prontoT">Pedido enviado!</h2>
+      <p class="sub" style="margin-bottom:0">A clínica vai te chamar no WhatsApp para confirmar o horário.</p>
+      <div class="ficha" id="ficha"></div>
+      <a class="btn btn-zap" id="zapPronto" href="#" target="_blank" rel="noopener"><span data-i="zap"></span>Adiantar pelo WhatsApp</a>
+      <button class="btn btn-con" id="outro" type="button">Marcar para outra pessoa</button>
+    </div>
+  </div>
+</div></section>
+
+<section class="sec" id="tratamentos"><div class="w">
+  <h2>O que a clínica faz</h2>
+  <p class="lead">Escolha um tratamento e o pedido de horário já abre com ele marcado.</p>
+  <div class="grade" id="grade"></div>
+</div></section>
+
+<section class="sec" id="como" style="padding-top:0"><div class="w">
+  <h2>Como funciona</h2>
+  <div class="passos">
+    <div><i data-i="lista"></i><b>Você pede o horário</b><p>Escolhe o que precisa, o dia e o período. Leva 1 minuto.</p></div>
+    <div><i data-i="zap"></i><b>A clínica te chama</b><p>Pelo WhatsApp, com o horário livre mais perto do que você pediu.</p></div>
+    <div><i data-i="dente"></i><b>Você chega e é atendido</b><p>Sua ficha já está pronta. Nada de prancheta na recepção.</p></div>
+  </div>
+</div></section>
+
+<section class="sec" id="quem" style="padding-top:0" hidden><div class="w">
+  <h2>Quem cuida de você</h2>
+  <div class="quem"><div class="foto" id="quemFoto"></div><div><h3 id="quemNome"></h3><div class="cro" id="quemCro"></div><p id="quemSobre"></p></div></div>
+</div></section>
+
+<section class="sec" id="duvidas" style="padding-top:0"><div class="w">
+  <h2>Dúvidas</h2>
+  <div class="duv">
+    <details><summary>Preciso pagar para pedir horário?</summary><p>Não. O pedido é grátis e não obriga a nada. A clínica te chama para combinar.</p></details>
+    <details><summary>Em quanto tempo a clínica responde?</summary><p id="respHorario">No horário de atendimento, pelo WhatsApp que você informou.</p></details>
+    <details><summary>Estou com dor. O que faço?</summary><p>Escolha "Estou com dor" no primeiro passo. Seu pedido aparece primeiro para a clínica. Se a dor for muito forte, chame também no WhatsApp.</p></details>
+    <details><summary>Para que servem as perguntas de saúde?</summary><p>Alergia, gravidez, pressão e remédios mudam o que o dentista pode usar no atendimento. Com isso ele já se prepara antes de você chegar.</p></details>
+    <details><summary>Meus dados ficam seguros?</summary><p>A clínica guarda só nome, WhatsApp e as respostas de saúde, para o seu atendimento. Não pedimos e-mail nem documento. Você pode pedir para apagar quando quiser.</p></details>
+  </div>
+</div></section>
+
+<section class="sec" id="onde" style="padding-top:0"><div class="w">
+  <h2>Onde fica</h2>
+  <div class="onde">
+    <div id="ondeEnd"><span data-i="casa"></span><b>Endereço</b><span id="endTxt">Frutal-MG</span><br><a id="mapa" href="#" target="_blank" rel="noopener" hidden>Abrir no mapa</a></div>
+    <div id="ondeHor" hidden><span data-i="relogio"></span><b>Horário</b><span id="horTxt"></span></div>
+    <div><span data-i="zap"></span><b>WhatsApp</b><span id="zapTxt"></span><br><a id="zapLink" href="#" target="_blank" rel="noopener">Chamar agora</a></div>
+  </div>
+  <div class="final" style="margin-top:48px"><h2>Seu horário em 1 minuto.</h2><div class="linha"><a class="btn btn-pri" href="#agendar">Pedir meu horário <span data-i="seta"></span></a></div></div>
+</div></section>
 </main>
 
-<footer class="rodape">
-  <span id="rodClinica"></span>
-  <span class="feito"><img src="img/selo.svg" alt="">Sistema feito pela Queiroz Gestão</span>
-</footer>
+<footer class="rodape"><div class="w"><span id="rodTxt"></span><span class="feito"><img src="img/selo.svg" alt="">Sistema da Queiroz Gestão</span></div></footer>
+<div class="barra" id="barra"><a class="btn btn-pri" href="#agendar">Pedir horário</a><a class="btn btn-zap" id="zapBarra" href="#" target="_blank" rel="noopener" aria-label="WhatsApp da clínica"><span data-i="zap"></span></a></div>
 
 <script src="js/config.js"></script>
 <script src="js/comum.js"></script>
@@ -122,59 +289,154 @@ legend{font-size:13px;font-weight:600;margin-bottom:8px;padding:0}
 <script>
 {
   const $ = id => document.getElementById(id);
-  document.querySelectorAll('[data-i]').forEach(e => e.insertAdjacentHTML('afterbegin', ic(e.dataset.i)));
-  $('icDente').innerHTML = ic('dente'); $('icZap').innerHTML = ic('zap'); $('icPres').innerHTML = ic('presente');
+  const pintarIcones = el => el.querySelectorAll('[data-i]').forEach(e => { if (!e.dataset.ok) { e.insertAdjacentHTML('afterbegin', ic(e.dataset.i)); e.dataset.ok = 1; } });
+  pintarIcones(document);
 
-  const MOTIVOS = ['Avaliação','Limpeza','Dor de dente','Clareamento','Aparelho','Implante','Outro'];
-  const PERIODOS = ['manhã','tarde','noite'];
-  $('motivos').innerHTML = MOTIVOS.map((m, i) => `<label><input type="radio" name="motivo" value="${m}" ${i ? '' : 'checked'}><span>${m}</span></label>`).join('');
-  $('periodos').innerHTML = PERIODOS.map((p, i) => `<label><input type="radio" name="periodo" value="${p}" ${i ? '' : 'checked'}><span>${p[0].toUpperCase() + p.slice(1)}</span></label>`).join('');
-  const QUAL = { alergia: 'Qual remédio?', remedio: 'Qual?' };
-  $('saude').innerHTML = PERGUNTAS_SAUDE.map(([k, t]) => `<div class="perg" data-k="${k}"><span>${t}</span><div class="opcoes"><label><input type="radio" name="s_${k}" value="0" checked><span>Não</span></label><label><input type="radio" name="s_${k}" value="1"><span>Sim</span></label></div>${QUAL[k] ? `<label class="qual"><input id="q_${k}" placeholder="${QUAL[k]}" aria-label="${QUAL[k]}"></label>` : ''}</div>`).join('');
-  $('saude').addEventListener('change', e => { const p = e.target.closest('.perg'); if (p) p.classList.toggle('sim', p.querySelector('input:checked').value === '1'); });
+  // O que o paciente pode pedir. "Estou com dor" vai primeiro para a clínica.
+  const MOTIVOS = [
+    { m: 'Dor de dente', t: 'Estou com dor', s: 'Seu pedido aparece primeiro para a clínica', i: 'sino', dor: true },
+    { m: 'Avaliação', t: 'Avaliação', s: 'Primeira consulta ou revisão', i: 'busca' },
+    { m: 'Limpeza', t: 'Limpeza', s: 'Limpeza e prevenção', i: 'dente' },
+    { m: 'Clareamento', t: 'Clareamento', s: 'Dentes mais brancos', i: 'estrela' },
+    { m: 'Aparelho', t: 'Aparelho', s: 'Alinhar os dentes', i: 'ajustes' },
+    { m: 'Implante', t: 'Implante ou prótese', s: 'Repor dente perdido', i: 'escudo' },
+    { m: 'Lente de contato', t: 'Lente de contato', s: 'Estética do sorriso', i: 'alvo' },
+    { m: 'Outro', t: 'Outro motivo', s: 'Conte depois no WhatsApp', i: 'zap' }
+  ];
+  // Cartões de tratamento. Só aparecem os que a clínica tem em Ajustes.
+  const TRATAMENTOS = [
+    ['Avaliação', 'busca', 'Exame completo da boca para saber o que precisa, sem susto.', 'Avaliação'],
+    ['Limpeza', 'dente', 'Remove tártaro e placa. O ideal é a cada 6 meses.', 'Limpeza'],
+    ['Restauração', 'ok', 'Trata cárie e dente quebrado, na cor do dente.', 'Avaliação'],
+    ['Canal', 'alvo', 'Salva o dente quando a cárie chega no nervo.', 'Dor de dente'],
+    ['Extração', 'x', 'Quando o dente não tem como ser salvo, ou o siso incomoda.', 'Avaliação'],
+    ['Clareamento', 'estrela', 'Dentes mais brancos, no consultório ou em casa com moldeira.', 'Clareamento'],
+    ['Aparelho (instalação)', 'ajustes', 'Alinha os dentes e acerta a mordida.', 'Aparelho'],
+    ['Implante', 'escudo', 'Repõe o dente perdido com raiz fixa no osso.', 'Implante'],
+    ['Prótese', 'sobe', 'Devolve dentes, mastigação e sorriso.', 'Implante'],
+    ['Lente de contato', 'alvo', 'Lâminas finas que mudam cor e formato dos dentes.', 'Lente de contato']
+  ];
+  const PERIODOS = [['manhã', 'Manhã', 'até 12h'], ['tarde', 'Tarde', '12h às 18h'], ['noite', 'Noite', 'depois das 18h']];
+  const SAUDE = [['alergia', 'Alergia a remédio', 'Qual remédio?'], ['remedio', 'Toma remédio todo dia', 'Qual remédio?'], ['gestante', 'Gestante'], ['pressao', 'Pressão alta'], ['diabetes', 'Diabetes']];
 
-  // Máscara do WhatsApp
-  $('zap').addEventListener('input', e => { const d = soDigitos(e.target.value).slice(0, 11); e.target.value = d.length > 7 ? `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}` : d.length > 2 ? `(${d.slice(0,2)}) ${d.slice(2)}` : d; });
+  const st = { passo: 1, motivo: null, dia: undefined, periodo: null, saude: {} };
+  let clinica = { nome: 'Sua clínica', whatsapp: '', dias: [1, 2, 3, 4, 5, 6] };
 
-  // Indicação: ?indica=ID ou #indica-ID
-  const qs = new URLSearchParams(location.search);
-  const indicado = qs.get('indica') || (location.hash.match(/^#indica-(.+)$/) || [])[1] || null;
-  if (indicado) $('avisoInd').style.display = 'flex';
+  // Passo 1
+  $('motivos').innerHTML = MOTIVOS.map((x, k) => `<button type="button" class="mot ${x.dor ? 'dor' : ''}" data-k="${k}"><i>${ic(x.i)}</i><span><b>${x.t}</b><small>${x.s}</small></span></button>`).join('');
+  $('motivos').addEventListener('click', e => { const b = e.target.closest('.mot'); if (!b) return; escolherMotivo(+b.dataset.k); });
+  function escolherMotivo(k) { st.motivo = MOTIVOS[k]; document.querySelectorAll('.mot').forEach(b => b.classList.toggle('on', +b.dataset.k === k)); ir(2); }
 
-  let clinica = { nome: 'Sua clínica', whatsapp: '' };
-  DB.clinicaPublica().then(c => {
-    if (!c) return; clinica = c;
-    $('nomeClinica').textContent = c.nome; $('endClinica').textContent = c.endereco || 'Frutal-MG';
-    $('rodClinica').textContent = `${c.nome} · ${c.endereco || ''} · ${fmtZap(c.whatsapp)}`;
-    $('zapTopo').href = linkZap(c.whatsapp, `Oi! Vim pelo site da ${c.nome}.`);
-    document.title = `Marque sua consulta · ${c.nome}`;
-  }).catch(() => {});
+  // Passo 2
+  function montarDias() {
+    const dias = [], h = hoje(), aceita = (clinica.dias && clinica.dias.length) ? clinica.dias : [1, 2, 3, 4, 5, 6];
+    for (let i = 0; dias.length < 6 && i < 21; i++) { const d = somaDias(h, i); if (aceita.includes(paraData(d).getDay())) dias.push(d); }
+    $('dias').innerHTML = dias.map(d => `<button type="button" class="chip" data-d="${d}">${d === h ? 'Hoje' : d === somaDias(h, 1) ? 'Amanhã' : SEMANA[paraData(d).getDay()].slice(0, 3)}<small>${fmtDia(d)}</small></button>`).join('') + `<button type="button" class="chip" data-d="">Qualquer dia<small>o mais cedo</small></button>`;
+  }
+  $('periodos').innerHTML = PERIODOS.map(([v, t, s]) => `<button type="button" class="chip" data-p="${v}">${t}<small>${s}</small></button>`).join('');
+  const marcar = (box, attr, val) => box.querySelectorAll('.chip').forEach(c => { const on = c.dataset[attr] === val; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); });
+  $('dias').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; st.dia = c.dataset.d; marcar($('dias'), 'd', st.dia); pronto2(); });
+  $('periodos').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; st.periodo = c.dataset.p; marcar($('periodos'), 'p', st.periodo); pronto2(); });
+  const pronto2 = () => { $('ir3').disabled = st.dia === undefined || !st.periodo; };
+  $('ir3').onclick = () => ir(3);
 
-  const marcar = (id, erro) => { $(id).classList.toggle('err', erro); $(id).querySelector('small').hidden = !erro; };
-  $('f').addEventListener('submit', async e => {
+  // Passo 3
+  $('saude').innerHTML = SAUDE.map(([k, t]) => `<button type="button" class="chip" data-s="${k}" aria-pressed="false">${t}</button>`).join('') + `<button type="button" class="chip" data-s="nenhuma" aria-pressed="false">Nenhuma</button>`;
+  $('saude').addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (!c) return; const k = c.dataset.s;
+    if (k === 'nenhuma') st.saude = { nenhuma: true }; else { delete st.saude.nenhuma; st.saude[k] = !st.saude[k]; }
+    $('saude').querySelectorAll('.chip').forEach(x => { const on = !!st.saude[x.dataset.s]; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+    $('quais').innerHTML = SAUDE.filter(([k2, , q]) => q && st.saude[k2]).map(([k2, t, q]) => `<label class="campo qual">${t}: ${q}<input id="q_${k2}" value="${esc(st[k2 + '_qual'] || '')}" placeholder="Ex.: dipirona"></label>`).join('');
+  });
+  $('quais').addEventListener('input', e => { st[e.target.id.slice(2) + '_qual'] = e.target.value; });
+  $('zap').addEventListener('input', e => { const d = soDigitos(e.target.value).slice(0, 11); e.target.value = d.length > 7 ? `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}` : d.length > 2 ? `(${d.slice(0, 2)}) ${d.slice(2)}` : d; });
+  const quando = () => quandoTexto({ dia: st.dia || null, periodo: st.periodo });
+  function montarResumo() {
+    $('resumo').innerHTML = `<button type="button" data-volta="1">${esc(st.motivo.t)} <span>alterar</span></button><button type="button" data-volta="2">${esc(quando())} <span>alterar</span></button>`;
+  }
+  $('resumo').addEventListener('click', e => { const b = e.target.closest('[data-volta]'); if (b) ir(+b.dataset.volta); });
+
+  // Navegação entre passos
+  function ir(n) {
+    st.passo = n;
+    [1, 2, 3, 4].forEach(i => $('p' + i).hidden = i !== n);
+    $('passoN').textContent = n < 4 ? `Passo ${n} de 3` : 'Pronto';
+    $('prog').style.width = [0, 33, 66, 92, 100][n] + '%';
+    $('voltar').hidden = n === 1 || n === 4;
+    if (n === 3) { montarResumo(); if (innerWidth > 900) setTimeout(() => $('nome').focus(), 50); }
+    const a = $('agendar').getBoundingClientRect(); if (a.top < 64) scrollTo({ top: scrollY + a.top - 80, behavior: 'smooth' });
+  }
+  $('voltar').onclick = () => ir(st.passo - 1);
+
+  // Indicação: ?indica=ID
+  const indicado = new URLSearchParams(location.search).get('indica') || (location.hash.match(/^#indica-(.+)$/) || [])[1] || null;
+
+  const campoErro = (id, erro) => { $(id).classList.toggle('err', erro); $(id).querySelector('small').hidden = !erro; };
+  $('p3').addEventListener('submit', async e => {
     e.preventDefault();
     const nome = $('nome').value.trim(), zap = $('zap').value;
-    marcar('cNome', nome.length < 2); marcar('cZap', !zapValido(zap));
-    $('erroGeral').style.display = 'none';
-    if (nome.length < 2 || !zapValido(zap)) { (nome.length < 2 ? $('nome') : $('zap')).focus(); return; }
-    if (!$('lgpd').checked) { $('erroGeral').textContent = 'Marque a autorização para a clínica guardar seus dados.'; $('erroGeral').style.display = 'block'; return; }
-    const saude = {};
-    PERGUNTAS_SAUDE.forEach(([k]) => { saude[k] = document.querySelector(`input[name=s_${k}]:checked`).value === '1'; });
-    if (saude.alergia) saude.alergia_qual = $('q_alergia').value.trim();
-    if (saude.remedio) saude.remedio_qual = $('q_remedio').value.trim();
-    const motivo = document.querySelector('input[name=motivo]:checked').value;
-    const periodo = document.querySelector('input[name=periodo]:checked').value;
+    campoErro('cNome', nome.length < 2); campoErro('cZap', !zapValido(zap)); $('erroGeral').hidden = true;
+    if (nome.length < 2) return $('nome').focus();
+    if (!zapValido(zap)) return $('zap').focus();
+    if (!$('lgpd').checked) { $('erroGeral').textContent = 'Marque a autorização para a clínica guardar seus dados.'; $('erroGeral').hidden = false; return; }
+    const saude = { dor: !!st.motivo.dor };
+    SAUDE.forEach(([k]) => { saude[k] = !!st.saude[k]; });
+    if (saude.alergia) saude.alergia_qual = (st.alergia_qual || '').trim();
+    if (saude.remedio) saude.remedio_qual = (st.remedio_qual || '').trim();
     $('enviar').disabled = true;
     try {
-      await DB.preAgendar({ nome, whatsapp: zap, motivo, periodo, saude, indicado_por: indicado });
+      await DB.preAgendar({ nome, whatsapp: zap, motivo: st.motivo.m, periodo: st.periodo, dia: st.dia || null, urgente: !!st.motivo.dor, saude, indicado_por: indicado });
       const alertas = alertasSaude(saude).map(a => a.t).join(', ');
-      $('zapPronto').href = linkZap(clinica.whatsapp, `Oi! Sou ${nome} e acabei de pedir horário pelo site.\nMotivo: ${motivo}\nMelhor período: ${periodo}` + (alertas ? `\nSaúde: ${alertas}` : ''));
-      $('etapaForm').hidden = true; $('etapaPronto').hidden = false;
+      $('prontoT').textContent = `Pedido enviado, ${primeiroNome(nome)}!`;
+      $('ficha').innerHTML = `<div><span>Motivo</span><b>${esc(st.motivo.t)}</b></div><div><span>Quando</span><b>${esc(quando())}</b></div><div><span>WhatsApp</span><b>${esc(fmtZap(zap))}</b></div>` + (clinica.horario ? `<div><span>Atendimento</span><b>${esc(clinica.horario)}</b></div>` : '');
+      $('zapPronto').href = linkZap(clinica.whatsapp, `Oi! Sou ${nome} e acabei de pedir horário pelo site.\nMotivo: ${st.motivo.t}\nQuando: ${quando()}` + (alertas ? `\nSaúde: ${alertas}` : ''));
+      $('zapPronto').hidden = !clinica.whatsapp;
+      ir(4);
     } catch (err) {
-      $('erroGeral').textContent = 'Não foi possível enviar. Confira a internet e tente de novo.'; $('erroGeral').style.display = 'block';
+      $('erroGeral').textContent = 'Não foi possível enviar. Confira a internet e tente de novo.'; $('erroGeral').hidden = false;
     } finally { $('enviar').disabled = false; }
   });
-  $('outro').onclick = () => { $('f').reset(); document.querySelectorAll('.perg').forEach(p => p.classList.remove('sim')); $('etapaPronto').hidden = true; $('etapaForm').hidden = false; $('nome').focus(); };
+  $('outro').onclick = () => {
+    $('p3').reset(); Object.assign(st, { motivo: null, dia: undefined, periodo: null, saude: {}, alergia_qual: '', remedio_qual: '' });
+    document.querySelectorAll('.chip.on,.mot.on').forEach(c => c.classList.remove('on')); $('quais').innerHTML = ''; pronto2(); ir(1);
+  };
+
+  // Cartões de tratamento
+  function montarTratamentos() {
+    const tem = clinica.tratamentos && clinica.tratamentos.length ? clinica.tratamentos : TRATAMENTOS.map(t => t[0]);
+    const lista = TRATAMENTOS.filter(t => tem.includes(t[0]));
+    $('grade').innerHTML = lista.map(([n, i, d, m]) => `<div class="trat"><i>${ic(i)}</i><b>${esc(n.replace(' (instalação)', ''))}</b><p>${d}</p><button type="button" data-m="${esc(m)}">Quero marcar ${ic('seta')}</button></div>`).join('');
+    $('tratamentos').hidden = !lista.length;
+  }
+  $('grade').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; const k = MOTIVOS.findIndex(x => x.m === b.dataset.m); scrollTo({ top: scrollY + $('agendar').getBoundingClientRect().top - 80, behavior: 'smooth' }); escolherMotivo(k < 0 ? 1 : k); });
+
+  // Dados da clínica (só o que estiver preenchido aparece)
+  function aplicarClinica(c) {
+    clinica = { ...clinica, ...c };
+    const nome = c.nome || 'Sua clínica';
+    $('nomeClinica').textContent = nome; document.title = `Marque sua consulta · ${nome}`;
+    $('lead').textContent = `Escolha o que precisa e o melhor dia. A ${nome} te chama no WhatsApp para confirmar o horário.`;
+    const zl = linkZap(c.whatsapp, `Oi! Vim pelo site da ${nome}.`);
+    ['zapTopo', 'zapLink', 'zapBarra'].forEach(id => $(id).href = zl);
+    ['zapTopo', 'zapBarra'].forEach(id => $(id).hidden = !c.whatsapp);
+    $('zapTxt').textContent = c.whatsapp ? fmtZap(c.whatsapp) : 'A clínica ainda vai informar.'; $('zapLink').hidden = !c.whatsapp;
+    if (c.endereco) { $('endTxt').textContent = c.endereco; $('mapa').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.endereco); $('mapa').hidden = false; }
+    if (c.horario) { $('horTxt').textContent = c.horario; $('ondeHor').hidden = false; $('respHorario').textContent = `A clínica responde pelo WhatsApp no horário de atendimento (${c.horario}).`; }
+    const nota = parseFloat(String(c.nota_google || '').replace(',', '.'));
+    if (nota > 0) { $('notaN').textContent = nota.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); $('notaT').textContent = `no Google${c.total_google ? ' · ' + c.total_google + ' avaliações' : ''}`; $('nota').hidden = false; }
+    if (c.dentista || c.sobre) {
+      $('quem').hidden = false; $('quemNome').textContent = c.dentista || nome; $('quemFoto').textContent = iniciais(c.dentista || nome);
+      $('quemCro').textContent = c.cro || ''; $('quemSobre').textContent = c.sobre || '';
+    }
+    $('rodTxt').textContent = [nome, c.endereco, c.cro ? 'Responsável técnico: ' + (c.dentista ? c.dentista + ', ' : '') + c.cro : ''].filter(Boolean).join(' · ');
+    montarDias(); montarTratamentos();
+  }
+  montarDias(); montarTratamentos();
+  DB.clinicaPublica().then(c => c && aplicarClinica(c)).catch(() => {});
+
+  // Barra fixa no celular depois que o agendamento sai da tela
+  const barra = new IntersectionObserver(([en]) => $('barra').classList.toggle('on', !en.isIntersecting && st.passo !== 4), { threshold: 0 });
+  barra.observe($('agendar'));
 }
 </script>
 </body>

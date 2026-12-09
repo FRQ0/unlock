@@ -27,7 +27,8 @@ const orcInfo = o => {
 const orcAbertos = () => S.d.orcamentos.filter(o => o.status === 'aberto');
 const retornosVencidos = () => S.d.pacientes.filter(p => p.status !== 'novo' && p.proximo_retorno && p.proximo_retorno <= H() && p.ultima_visita && diasEntre(p.ultima_visita, H()) <= 365 && !temFutura(p.id));
 const parados = () => S.d.pacientes.filter(p => p.status !== 'novo' && p.ultima_visita && diasEntre(p.ultima_visita, H()) > 365 && !temFutura(p.id));
-const novos = () => S.d.pacientes.filter(p => p.status === 'novo').sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+const urg = p => !!(p.pedido && p.pedido.urgente);
+const novos = () => S.d.pacientes.filter(p => p.status === 'novo').sort((a, b) => (urg(b) - urg(a)) || b.criado_em.localeCompare(a.criado_em));
 const pedirEstrela = () => S.d.atendimentos.filter(a => a.data <= somaDias(H(), -2) && a.data >= somaDias(H(), -30) && !S.d.avaliacoes.some(v => v.paciente_id === a.paciente_id && v.pedido_em.slice(0, 10) >= a.data))
   .filter((a, i, arr) => arr.findIndex(b => b.paciente_id === a.paciente_id) === i);
 const notasBaixas = () => S.d.avaliacoes.filter(v => v.estrelas && v.estrelas <= 3 && !v.tratada);
@@ -92,7 +93,7 @@ const abas = (chave, lista, padrao) => { const at = S.aba[chave] || padrao; retu
 /* ---------- INÍCIO ---------- */
 function tarefas() {
   const T = [];
-  novos().forEach(p => { const c = ultimoContato(p.id, 'boasvindas'); T.push({ ico: 'pessoa', cor: 'lar', t: `${esc(p.nome)} pediu horário pelo site`, s: `${esc(p.pedido ? p.pedido.motivo : '')} · prefere ${esc(p.pedido ? p.pedido.periodo : '')}${p.indicado_por ? ' · indicado por ' + esc(primeiroNome(pac(p.indicado_por).nome)) : ''}${c ? ' · chamado às ' + fmtHora(c.em) : ''}`, tags: tagsSaude(p), b: (c ? '' : zapBtn('chamar-novo', 'Chamar', p.id)) + btn('marcar-novo', 'Marcar horário', c ? 'btn-pri' : 'btn-con', p.id) }); });
+  novos().forEach(p => { const c = ultimoContato(p.id, 'boasvindas'); T.push({ ico: 'pessoa', cor: 'lar', t: `${esc(p.nome)} pediu horário pelo site`, s: `${esc(p.pedido ? p.pedido.motivo : '')} · ${esc(quandoTexto(p.pedido))}${p.indicado_por ? ' · indicado por ' + esc(primeiroNome(pac(p.indicado_por).nome)) : ''}${c ? ' · chamado às ' + fmtHora(c.em) : ''}`, tags: (urg(p) ? '<span class="tag t-erro">Com dor: chamar primeiro</span>' : '') + tagsSaude(p), b: (c ? '' : zapBtn('chamar-novo', 'Chamar', p.id)) + btn('marcar-novo', 'Marcar horário', c ? 'btn-pri' : 'btn-con', p.id) }); });
   const am = S.d.consultas.filter(c => c.data === AMANHA() && c.status === 'agendada' && !c.lembrado_em);
   if (am.length) T.push({ ico: 'sino', cor: 'lar', t: `${am.length} paciente${am.length > 1 ? 's' : ''} de amanhã sem lembrete`, s: 'Lembrar evita falta. Cada falta é um horário perdido.', b: btn('ir', 'Lembrar agora', 'btn-pri', 'agenda:amanha') });
   orcAbertos().map(o => [o, orcInfo(o)]).filter(([, i]) => i.devida).sort((a, b) => b[0].valor - a[0].valor).forEach(([o, i]) => T.push({ ico: 'dinheiro', cor: 'lar', t: `${esc(pac(o.paciente_id).nome)}: ${esc(o.tratamento)} de ${reais(o.valor)}`, s: `Orçamento parado há ${i.parado} dia${i.parado === 1 ? '' : 's'} · ${['tirar dúvida', 'oferecer parcelamento', 'última chamada'][i.n]}`, b: zapBtn('orc-msg', `Mandar mensagem ${i.etapa}`, o.id) }));
@@ -274,6 +275,12 @@ function telaAjustes() {
     ${campo('plano', 'Nome do plano mensal')}${campo('plano_valor', 'Valor do plano por mês (R$)', 'inputmode="decimal"')}
     ${campo('premio', 'Prêmio por indicação')}${campo('mensalidade', 'Valor do sistema por mês (R$)', 'inputmode="decimal"', 'Usado na tela "Dinheiro trazido".')}
     </div><button class="btn btn-pri" data-a="salvar-cfg">${ic('ok')}Salvar</button></section>
+  <section class="painel"><div class="cab"><h2>Site da clínica</h2><a href="index.html" target="_blank">Ver o site</a></div><p class="expl">O que o paciente vê no site. Campo vazio não aparece.</p><div class="g2">
+    ${campo('cro', 'CRO do responsável técnico', 'placeholder="CRO-MG 00000"', 'O Código de Ética do CFO pede nome e CRO na divulgação.')}${campo('horario', 'Horário de atendimento', 'placeholder="Seg a sex, 8h às 18h · Sáb, 8h às 12h"')}
+    ${campo('nota_google', 'Nota no Google', 'inputmode="decimal" placeholder="Ex.: 4,9"', 'Só a nota real do perfil no Google.')}${campo('total_google', 'Quantas avaliações no Google', 'inputmode="numeric"')}
+    </div><div class="campo">Dias de atendimento<div class="opcoes">${SEMANA.map((d, i) => `<label><input type="checkbox" data-dia="${i}" ${(c.dias || []).includes(i) ? 'checked' : ''}><span>${d[0].toUpperCase() + d.slice(1, 3)}</span></label>`).join('')}</div></div>
+    <label class="campo">Sobre a clínica e o dentista<textarea data-cfg="sobre" placeholder="Quem atende, há quanto tempo, o que a clínica faz de melhor.">${esc(c.sobre)}</textarea></label>
+    <button class="btn btn-pri" data-a="salvar-cfg">${ic('ok')}Salvar</button></section>
   <section class="painel"><div class="cab"><h2>Procedimentos e valores</h2>${btn('proc-add', 'Adicionar', 'btn-con', '', 'mais')}</div><p class="expl">Valor médio de cada procedimento. Usado para somar o dinheiro trazido. Valores de exemplo: ajuste para os da clínica.</p>
     <div id="procs">${Object.entries(c.procedimentos).map(([n, v]) => `<div class="linha proc" style="margin-bottom:8px"><input class="pn" value="${esc(n)}" aria-label="Procedimento" style="flex:2 1 160px;font:inherit;font-size:16px;padding:10px 12px;border-radius:8px;border:1.5px solid var(--g600);background:var(--grafite);color:var(--creme)"><input class="pv" value="${esc(v)}" inputmode="decimal" aria-label="Valor" style="flex:1 1 90px;font:inherit;font-size:16px;padding:10px 12px;border-radius:8px;border:1.5px solid var(--g600);background:var(--grafite);color:var(--creme)"><button class="btn btn-con btn-pq" data-a="proc-del" aria-label="Remover">${ic('x')}</button></div>`).join('')}</div>
     <button class="btn btn-pri" data-a="salvar-procs">${ic('ok')}Salvar valores</button></section>
@@ -325,7 +332,7 @@ function modalConsulta(pid, origem, motivo) {
   const p = pid ? pac(pid) : null;
   abrirModal(`<h3>Marcar consulta</h3><p class="sub">${origem && ORIGEM_CONSULTA[origem] ? 'Origem: ' + ORIGEM_CONSULTA[origem] + '. Quando o paciente for atendido, o valor entra em "Dinheiro trazido".' : 'Escolha o paciente, o dia e a hora.'}</p>
     ${seletorPaciente(pid)}
-    <div class="g2"><label class="campo">Dia<input type="date" id="mDia" value="${AMANHA()}" min="${H()}"></label><label class="campo">Hora<input type="time" id="mHora" value="09:00" step="900"></label></div>
+    <div class="g2"><label class="campo">Dia<input type="date" id="mDia" value="${p && p.pedido && p.pedido.dia && p.pedido.dia >= H() ? p.pedido.dia : AMANHA()}" min="${H()}"></label><label class="campo">Hora<input type="time" id="mHora" value="09:00" step="900"></label></div>
     <label class="campo">Motivo<select id="mMotivo">${opcoesProc(motivo && S.config.procedimentos[motivo] !== undefined ? motivo : (p && p.pedido && Object.keys(S.config.procedimentos).find(n => n.startsWith(p.pedido.motivo.split(' ')[0]))) || 'Avaliação')}</select></label>
     <label class="chave-l"><input type="checkbox" id="mAvisar" checked>Mandar a confirmação no WhatsApp agora</label>
     <div class="rodape-m">${btn('fechar', 'Cancelar')}<button class="btn btn-pri" id="mOk">${ic('ok')}Marcar</button></div>`, m => {
@@ -382,7 +389,7 @@ function modalPaciente(id) {
   const s = p.saude || {};
   abrirModal(`<div class="linha" style="margin-bottom:14px"><span class="av lar" style="width:48px;height:48px;font-size:16px">${esc(iniciais(p.nome))}</span><div><h3 style="margin:0">${esc(p.nome)}</h3><span class="mut">${fmtZap(p.whatsapp)}${p.status === 'novo' ? ' · novo pelo site' : ''}</span></div></div>
     <div class="linha" style="margin-bottom:16px">${zapBtn('zap-livre', 'WhatsApp', id)}${btn('marcar-pac', 'Marcar consulta', 'btn-pri', id, 'calendario')}</div>
-    ${p.pedido && p.status === 'novo' ? `<div class="aviso a-info">${ic('pessoa')}<div><b>Pedido pelo site em ${fmtDia(p.pedido.em)}</b>${esc(p.pedido.motivo)} · prefere ${esc(p.pedido.periodo)}</div></div>` : ''}
+    ${p.pedido && p.status === 'novo' ? `<div class="aviso a-info">${ic('pessoa')}<div><b>Pedido pelo site em ${fmtDia(p.pedido.em)}${urg(p) ? ' · com dor' : ''}</b>${esc(p.pedido.motivo)} · ${esc(quandoTexto(p.pedido))}</div></div>` : ''}
     <div class="bloco"><span class="rot">Saúde</span>${PERGUNTAS_SAUDE.map(([k, t]) => `<div class="linha" style="justify-content:space-between;font-size:14px;padding:3px 0"><span class="mut">${t}</span><b style="color:${s[k] ? 'var(--aviso)' : 'var(--g400)'}">${s[k] ? 'Sim' + (s[k + '_qual'] ? ': ' + esc(s[k + '_qual']) : '') : 'Não'}</b></div>`).join('')}</div>
     ${cons.length ? `<div class="bloco"><span class="rot">Próximas consultas</span>${cons.map(c => `<div>${fmtDiaLongo(c.data)} às ${esc(c.hora)} · ${esc(c.motivo)}</div>`).join('')}</div>` : ''}
     <div class="bloco"><span class="rot">Histórico</span>${at.length ? at.map(a => `<div style="font-size:14px;padding:3px 0">${fmtDia(a.data)} · <b>${esc(a.procedimento)}</b>${a.observacao ? ' · ' + esc(a.observacao) : ''}</div>`).join('') : '<span class="mut">Ainda não foi atendido.</span>'}
@@ -440,7 +447,7 @@ const ACOES = {
   'ver-pac': id => modalPaciente(id),
   'marcar-pac': id => modalConsulta(id),
   'zap-livre': id => abrirZap(pac(id).whatsapp, `Oi, ${primeiroNome(pac(id).nome)}! `),
-  'chamar-novo': async id => { const p = pac(id); await contato(id, 'boasvindas'); abrirZap(p.whatsapp, msg('boasvindas', p, { motivo: p.pedido ? p.pedido.motivo.toLowerCase() : 'consulta', periodo: p.pedido ? p.pedido.periodo : '' })); render(); },
+  'chamar-novo': async id => { const p = pac(id); await contato(id, 'boasvindas'); abrirZap(p.whatsapp, msg('boasvindas', p, { motivo: p.pedido ? p.pedido.motivo.toLowerCase() : 'consulta', periodo: p.pedido ? p.pedido.periodo : '', quando: quandoTexto(p.pedido) || 'consulta' })); render(); },
   'marcar-novo': id => modalConsulta(id, pac(id).indicado_por ? 'indicacao' : 'site'),
   lembrar: async id => { const c = S.d.consultas.find(x => x.id === id), p = pac(c.paciente_id); abrirZap(p.whatsapp, msg('lembrete', p, { data: fmtDiaLongo(c.data), hora: c.hora })); await upd('consultas', id, { lembrado_em: agoraISO() }); moldura(); },
   'zap-marcado': id => { const c = S.d.consultas.find(x => x.id === id), p = pac(c.paciente_id); abrirZap(p.whatsapp, msg('marcado', p, { data: fmtDiaLongo(c.data), hora: c.hora })); },
@@ -489,7 +496,7 @@ const ACOES = {
     for (const x of S.d.pacientes.filter(x => x.indicado_por === id)) await upd('pacientes', x.id, { indicado_por: null });
     await del('pacientes', id); moldura(); toast('Dados apagados'); }, 'Apagar dados', true),
   mes: d => { const [a, m] = S.mes.split('-').map(Number), x = new Date(a, m - 1 + Number(d), 1); S.mes = `${x.getFullYear()}-${pad(x.getMonth() + 1)}`; render(); },
-  'salvar-cfg': async () => { document.querySelectorAll('[data-cfg]').forEach(i => { const k = i.dataset.cfg; S.config[k] = ['plano_valor', 'mensalidade'].includes(k) ? Number(String(i.value).replace(',', '.')) || 0 : i.value.trim(); }); await salvarConfig(); moldura(); },
+  'salvar-cfg': async () => { document.querySelectorAll('[data-cfg]').forEach(i => { const k = i.dataset.cfg; S.config[k] = ['plano_valor', 'mensalidade'].includes(k) ? Number(String(i.value).replace(',', '.')) || 0 : i.value.trim(); }); if (document.querySelector('[data-dia]')) S.config.dias = [...document.querySelectorAll('[data-dia]:checked')].map(i => +i.dataset.dia); await salvarConfig(); moldura(); },
   'proc-add': () => { $('procs').insertAdjacentHTML('beforeend', document.querySelector('#procs .proc').outerHTML); const l = $('procs').lastElementChild; l.querySelector('.pn').value = ''; l.querySelector('.pv').value = ''; l.querySelector('.pn').focus(); },
   'proc-del': (id, el) => { if (document.querySelectorAll('#procs .proc').length > 1) el.closest('.proc').remove(); },
   'salvar-procs': async () => { const n = {}; document.querySelectorAll('#procs .proc').forEach(r => { const k = r.querySelector('.pn').value.trim(); if (k) n[k] = Number(String(r.querySelector('.pv').value).replace(/\./g, '').replace(',', '.')) || 0; }); S.config.procedimentos = n; await salvarConfig(); render(); },

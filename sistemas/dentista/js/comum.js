@@ -42,6 +42,9 @@ const SEMANA = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'
 const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const fmtDia = dia => { const d = paraData(dia); return `${pad(d.getDate())}/${pad(d.getMonth()+1)}`; };
 const fmtDiaLongo = dia => { const d = paraData(dia); return `${SEMANA[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`; };
+const fmtDiaCurto = dia => { const d = paraData(dia); return `${SEMANA[d.getDay()].slice(0,3)}, ${pad(d.getDate())}/${pad(d.getMonth()+1)}`; };
+const nomeDia = dia => dia === hoje() ? 'hoje' : dia === somaDias(hoje(), 1) ? 'amanhã' : fmtDiaCurto(dia);
+const quandoTexto = ped => !ped ? '' : `${ped.dia ? nomeDia(ped.dia) : 'qualquer dia'}, de ${ped.periodo || 'qualquer horário'}`;
 const agoraISO = () => new Date().toISOString();
 const fmtHora = iso => { const d = new Date(iso); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 

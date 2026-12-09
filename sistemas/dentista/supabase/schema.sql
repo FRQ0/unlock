@@ -149,11 +149,15 @@ create or replace function clinica_publica(cid uuid)
 returns json language sql security definer set search_path = public stable as $$
   select json_build_object(
     'nome', coalesce(dados->>'nome', nome), 'whatsapp', dados->>'whatsapp', 'endereco', dados->>'endereco',
-    'link_google', dados->>'link_google', 'dentista', dados->>'dentista')
+    'link_google', dados->>'link_google', 'dentista', dados->>'dentista', 'cro', dados->>'cro',
+    'horario', dados->>'horario', 'dias', dados->'dias', 'sobre', dados->>'sobre',
+    'nota_google', dados->>'nota_google', 'total_google', dados->>'total_google',
+    'tratamentos', (select coalesce(json_agg(k), '[]'::json) from jsonb_object_keys(coalesce(dados->'procedimentos', '{}'::jsonb)) k))
   from clinicas where id = cid;
 $$;
 
-create or replace function pre_agendar(cid uuid, p_nome text, p_whatsapp text, p_motivo text, p_periodo text, p_saude jsonb, p_indicado_por uuid default null)
+drop function if exists pre_agendar(uuid, text, text, text, text, jsonb, uuid);
+create or replace function pre_agendar(cid uuid, p_nome text, p_whatsapp text, p_motivo text, p_periodo text, p_saude jsonb, p_indicado_por uuid default null, p_dia date default null, p_urgente boolean default false)
 returns void language plpgsql security definer set search_path = public as $$
 declare num text := regexp_replace(coalesce(p_whatsapp, ''), '\D', '', 'g');
         ind uuid;
@@ -164,7 +168,7 @@ begin
   select id into ind from pacientes where id = p_indicado_por and clinica_id = cid;
   insert into pacientes (clinica_id, nome, whatsapp, saude, pedido, status, origem, indicado_por, consentimento_em)
   values (cid, trim(p_nome), num, coalesce(p_saude, '{}'),
-          jsonb_build_object('motivo', left(p_motivo, 60), 'periodo', left(p_periodo, 20), 'em', now()),
+          jsonb_build_object('motivo', left(p_motivo, 60), 'periodo', left(p_periodo, 20), 'dia', p_dia, 'urgente', coalesce(p_urgente, false), 'em', now()),
           'novo', 'site', ind, now())
   on conflict (clinica_id, whatsapp) do update
     set nome = excluded.nome, saude = excluded.saude, pedido = excluded.pedido,
@@ -189,5 +193,5 @@ begin
   where token = p_token and respondida_em is null;
 end $$;
 
-revoke all on function clinica_publica(uuid), pre_agendar(uuid, text, text, text, text, jsonb, uuid), avaliacao_publica(text), avaliar(text, int, text) from public;
-grant execute on function clinica_publica(uuid), pre_agendar(uuid, text, text, text, text, jsonb, uuid), avaliacao_publica(text), avaliar(text, int, text) to anon, authenticated;
+revoke all on function clinica_publica(uuid), pre_agendar(uuid, text, text, text, text, jsonb, uuid, date, boolean), avaliacao_publica(text), avaliar(text, int, text) from public;
+grant execute on function clinica_publica(uuid), pre_agendar(uuid, text, text, text, text, jsonb, uuid, date, boolean), avaliacao_publica(text), avaliar(text, int, text) to anon, authenticated;
