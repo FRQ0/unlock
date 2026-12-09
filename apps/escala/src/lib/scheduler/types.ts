@@ -33,6 +33,8 @@ export interface Employee {
   phone?: string;
   /** folgas combinadas: 'F' = folga fixa, 'T' = trabalha (não folga), '' = o sistema decide. b = semana B (se diferente da A) */
   padrao?: { a: Marca[]; b?: Marca[] };
+  /** turno fixo da pessoa (id do modelo de turno). Sem turno = qualquer um */
+  turno?: string;
 }
 
 export type Marca = '' | 'F' | 'T';
@@ -112,6 +114,7 @@ export interface ScheduleInput {
   closedDays?: number[]; // dias em que a loja fica fechada
   noOffDays?: number[]; // dias em que ninguém da CLT pode folgar
   semana?: 'a' | 'b'; // semana A ou B (para folgas que alternam)
+  opening?: { day: number; open: number; close: number; closed?: boolean }[]; // horário de funcionamento
   extraNeeds?: ExtraNeed[];
   prev?: {
     lastEnd: Record<string, number | null>; // fim do último turno, em minutos relativos à segunda 00:00 (negativo)
@@ -139,7 +142,8 @@ export interface Violation {
     | 'FOLGA_JUNTOS'
     | 'LOJA_FECHADA'
     | 'FOLGA_PROIBIDA'
-    | 'FOLGA_FIXA';
+    | 'FOLGA_FIXA'
+    | 'FOLGA_SEGUIDA';
   severity: Severity;
   message: string;
   day?: number;

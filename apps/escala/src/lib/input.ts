@@ -55,6 +55,7 @@ export function buildInput(data: CompanyData, weekStart: string, law?: LawProfil
     closedDays,
     noOffDays: (data.noOffDays ?? []).filter((d) => !closedDays.includes(d)),
     semana: semanaAB(weekStart),
+    opening: data.opening,
     prev,
   };
 }

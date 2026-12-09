@@ -144,20 +144,21 @@ export default function Escala() {
           <div className="confere falta">
             <span className="ic">!</span>
             <div>
-              <b>Falta gente para o mínimo que está em Horários e regras</b>
-              <p>Isso nenhuma escala resolve sozinha: dá para contratar, diminuir o mínimo ou aceitar os horários descobertos.</p>
-              <ul>
-                {falta.map((f) => (
-                  <li key={f.role}>
-                    <strong>{f.nome}:</strong>{' '}
-                    {f.semTurno && f.turnosPrecisa <= f.turnosCabem
-                      ? 'tem horário no mínimo que nenhum turno cobre. Confira os turnos e o mínimo.'
-                      : `o mínimo pede ${f.turnosPrecisa} turnos na semana e ${f.pessoas === 1 ? '1 pessoa faz' : `${f.pessoas} pessoas fazem`} até ${f.turnosCabem} (5x2 e até ${law.maxWeek}h). ${
-                          f.falta ? `Falta${f.falta > 1 ? 'm' : ''} ${f.falta} pessoa${f.falta > 1 ? 's' : ''}.` : ''
-                        }`}
-                  </li>
+              <b>
+                {corrigiveis.some((v) => v.code === 'FOLGAS')
+                  ? 'Falta gente para o mínimo.'
+                  : `Todo mundo já está na escala, com ${law.daysOff} folgas. Mesmo assim falta gente para o mínimo.`}
+              </b>
+              <p>
+                {falta.map((f, i) => (
+                  <span key={f.role}>
+                    {i > 0 && ' · '}
+                    <strong>{f.nome}</strong>
+                    {f.falta ? ` (falta${f.falta > 1 ? 'm' : ''} ${f.falta})` : ''}
+                  </span>
                 ))}
-              </ul>
+                . Dá para contratar, baixar o mínimo em Horários e regras ou aceitar esses horários sem gente.
+              </p>
               {descobertos.length > 0 && (
                 <details>
                   <summary>Ver os {descobertos.length} horários que ficam descobertos</summary>

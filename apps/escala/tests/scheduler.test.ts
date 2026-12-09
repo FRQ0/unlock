@@ -196,3 +196,37 @@ describe('turno da noite e dias sem folga', () => {
     expect(f[0].falta).toBe(1);
   });
 });
+
+describe('turmas por turno e folgas', () => {
+  it('manhã e tarde separadas, 2 folgas não seguidas, revezando dentro da turma', () => {
+    const d = seedQueiroz();
+    d.roles = [{ id: 'balc', name: 'Balconistas' }];
+    d.templates = [
+      { id: 'm', start: 240, end: 720, breakMin: 15, color: 'rosa', days: [0, 1, 2, 3, 4, 5, 6] },
+      { id: 't', start: 720, end: 1230, breakMin: 15, color: 'agua', days: [0, 1, 2, 3, 4, 5, 6] },
+    ];
+    d.opening = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: 240, close: day === 6 ? 720 : 1230, closed: false }));
+    d.coverage = [{ id: 'c', role: 'balc', days: [0, 1, 2, 3, 4, 5, 6], start: 240, end: 720, min: 2 }];
+    d.noOffDays = [5];
+    d.activeLawId = 'law-44';
+    d.laws = d.laws.map((l) => ({ ...l, daysOff: 2, regime: '5x2' as const, maxWeek: 44 }));
+    const mk = (id: string, turno: string) => ({ ...d.employees[0], id, name: id, roles: ['balc'], turno, padrao: undefined, preferOffWeekdays: [] });
+    d.employees = [...['M1', 'M2', 'M3', 'M4'].map((n) => mk(n, 'm')), ...['T1', 'T2', 'T3', 'T4', 'T5'].map((n) => mk(n, 't'))];
+    const input = buildInput(d, WEEK);
+    const res = generateSchedule(input, { seed: 1 });
+    expect(validateSchedule(input, res.grid).filter((v) => v.severity === 'erro').map((v) => v.message)).toEqual([]);
+    for (const e of d.employees) {
+      const row = res.grid[e.id];
+      expect(row.filter((c) => !c.t).length).toBe(2);
+      for (const c of row) if (c.t) expect(c.t).toBe(e.turno);
+      for (let k = 0; k < 6; k++) expect(!row[k].t && !row[k + 1].t).toBe(false);
+      expect(row[5].t).not.toBeNull();
+    }
+    // tarde: domingo fechado à tarde = folga; a outra folga de cada uma cai num dia diferente
+    const tarde = d.employees.filter((e) => e.turno === 't');
+    for (const e of tarde) expect(res.grid[e.id][6].t).toBeNull();
+    const outras = tarde.map((e) => res.grid[e.id].findIndex((c, k) => k < 6 && !c.t));
+    expect(new Set(outras).size).toBe(5);
+  });
+});
+

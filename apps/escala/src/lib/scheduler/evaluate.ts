@@ -15,7 +15,9 @@ export const W = {
   OVER_NORMAL_DAY: 200,
   EXTRA_HOUR: 300,
   SOFT_RULE: 200,
-  MISSING_DAY: 600, // CLT trabalhando menos dias do que o regime pede (5x2 = 5 dias)
+  MISSING_DAY: 400000, // CLT com mais folgas do que o regime (5x2 = exatamente 2 folgas)
+  FOLGA_SEGUIDA: 10000, // as 2 folgas não podem ser em dias seguidos
+  SPREAD: 300, // por par de colegas da mesma turma folgando no mesmo dia
 };
 
 export interface Ctx {
@@ -32,6 +34,8 @@ export interface Ctx {
   closed: Set<number>;
   fixo: Set<string>; // `${empId}|${dia}`: folga fixa combinada
   naoFolga: Set<string>; // `${empId}|${dia}`: dia em que a pessoa não pode folgar
+  opcoes: Map<string, { t: string; r: string }[]>; // `${empId}|${dia}` → turnos possíveis
+  turma: Map<string, string>; // empId → função + turno (quem reveza folga entre si)
   baseline?: Grid;
   stabilityWeight: number;
 }
@@ -86,7 +90,61 @@ export function prepare(input: ScheduleInput, baseline?: Grid, stabilityWeight =
       else if (m === 'T' || (input.noOffDays ?? []).includes(d)) naoFolga.add(k);
     }
   }
-  return { input, emps, empIndex, tpl, roleIdx, roleName, minNeed, idealNeed, defined, unavailable, closed, fixo, naoFolga, baseline, stabilityWeight };
+  const ctx: Ctx = {
+    input, emps, empIndex, tpl, roleIdx, roleName, minNeed, idealNeed, defined, unavailable, closed, fixo, naoFolga,
+    opcoes: new Map(), turma: new Map(), baseline, stabilityWeight,
+  };
+  for (const e of emps) {
+    ctx.turma.set(e.id, `${e.roles[0] ?? ''}|${e.turno ?? ''}`);
+    const domingoBloq = isLawEmployee(e) && (input.prev?.sundayStreak[e.id] ?? e.sundayStreak) >= input.law.sundayEveryN - 1;
+    for (let d = 0; d < 7; d++) {
+      const list: { t: string; r: string }[] = [];
+      if (!closed.has(d) && !(d === 6 && domingoBloq))
+        for (const t of input.templates) {
+          if (e.turno && input.templates.some((x) => x.id === e.turno) && t.id !== e.turno) continue;
+          for (const r of e.roles) if (cabe(ctx, e, d, t, r) && cellProblems(ctx, e, d, t, r).length === 0) list.push({ t: t.id, r });
+        }
+      ctx.opcoes.set(`${e.id}|${d}`, list);
+    }
+  }
+  return ctx;
+}
+
+/** Fração do turno (em meias horas) que cai onde `ok` diz. */
+function fracao(d: number, t: ShiftTemplate, ok: (dd: number, s: number) => boolean): number {
+  let dentro = 0;
+  let total = 0;
+  eachSlot(d, t.start, t.end, (dd, s) => {
+    total++;
+    if (ok(dd, s)) dentro++;
+  });
+  return total ? dentro / total : 0;
+}
+
+/**
+ * O turno faz sentido para a pessoa nesse dia?
+ * - cai no horário que a função precisa (balconista não vai para a madrugada), ou
+ * - é o turno fixo da pessoa e cai no horário em que a loja está aberta (domingo à tarde fechado = folga).
+ */
+export function cabe(ctx: Ctx, e: Employee, d: number, t: ShiftTemplate, r: string): boolean {
+  const ri = ctx.roleIdx.get(r);
+  const temMinimo = ri !== undefined && ctx.defined.some((day) => day[ri].some((x) => x));
+  if (temMinimo && fracao(d, t, (dd, s) => !!ctx.defined[dd][ri!][s]) >= 0.5) return true;
+  const ab = ctx.input.opening;
+  const aberto = () => {
+    if (!ab?.length) return true;
+    const o = ab.find((x) => x.day === d);
+    if (!o || o.closed) return false;
+    const fim = o.close > o.open ? o.close : o.close + 1440;
+    // turno que passa da meia-noite: o pedaço da madrugada conta pelo dia em que começou
+    return fracao(d, t, (dd, s) => {
+      const m = dd === d ? s * SLOT : s * SLOT + 1440;
+      return m >= o.open && m < fim;
+    }) >= 0.5;
+  };
+  if (e.turno === t.id) return aberto();
+  if (!temMinimo) return aberto();
+  return false;
 }
 
 /** Folga combinada da pessoa nesse dia, na semana A ou B. */
@@ -227,24 +285,42 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
         }
       }
       if (e.kind === 'clt' && e.contractHours > 0) {
-        const open = 7 - (ctx.input.closedDays?.length ?? 0);
-        const fechado = ctx.input.closedDays ?? [];
-        const ausente = new Set(e.unavailableWeekdays.filter((d) => !fechado.includes(d)));
-        for (const u of ctx.input.unavailability) {
-          const d = ctx.input.dates.indexOf(u.date);
-          if (u.employeeId === e.id && d >= 0 && !fechado.includes(d)) ausente.add(d);
+        // 5x2: trabalha exatamente 5 dias (férias e atestado contam como dia cumprido)
+        let ausente = 0;
+        let possiveis = 0;
+        let menorTurno = 99;
+        for (let d = 0; d < 7; d++) {
+          if (ctx.closed.has(d)) continue;
+          if (ctx.unavailable.has(`${e.id}|${d}`) && !e.unavailableWeekdays.includes(d)) ausente++;
+          const op = ctx.opcoes.get(`${e.id}|${d}`) ?? [];
+          if (op.length) possiveis++;
+          for (const o of op) menorTurno = Math.min(menorTurno, workHours(ctx.tpl.get(o.t)!));
         }
-        const blocked = ausente.size;
-        const target = Math.max(0, Math.min(7 - law.daysOff, open) - blocked); // férias e atestado contam como dia cumprido
-        const menorTurno = Math.min(...input.templates.map((x) => workHours(x)).filter((x) => x > 0), 99);
+        const target = Math.max(0, Math.min(7 - law.daysOff - ausente, possiveis));
         if (worked < target && hours + menorTurno <= weekLimit(e, ctx) + 1e-6) {
           cost += W.MISSING_DAY * (target - worked);
           if (out)
             out.push({
               code: 'FOLGAS',
-              severity: 'alerta',
+              severity: 'erro',
               employeeId: e.id,
-              message: `${e.name} trabalharia só ${worked} dia${worked === 1 ? '' : 's'}. A escala ${law.regime} pede ${target}.`,
+              message: `${e.name} ficaria com ${7 - worked} folgas. A escala ${law.regime} pede ${law.daysOff}.`,
+            });
+        }
+        // as folgas não podem ser em dias seguidos (a não ser que as duas sejam combinadas ou forçadas)
+        const forcada = (d: number) => ctx.fixo.has(`${e.id}|${d}`) || !(ctx.opcoes.get(`${e.id}|${d}`)?.length);
+        for (let d = 0; d < 6; d++) {
+          if (cells[d]?.t || cells[d + 1]?.t || ctx.closed.has(d) || ctx.closed.has(d + 1)) continue;
+          if (input.unavailability.some((u) => u.employeeId === e.id && (u.date === input.dates[d] || u.date === input.dates[d + 1]))) continue;
+          if (forcada(d) && forcada(d + 1)) continue;
+          cost += W.FOLGA_SEGUIDA;
+          if (out)
+            out.push({
+              code: 'FOLGA_SEGUIDA',
+              severity: 'erro',
+              day: d,
+              employeeId: e.id,
+              message: `${e.name} folgaria seguido (${DAYS_LONG[d]} e ${DAYS_LONG[d + 1]}). As folgas não podem ser em dias seguidos.`,
             });
         }
       }
@@ -270,7 +346,7 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
       }
       const streak = input.prev?.sundayStreak[e.id] ?? e.sundayStreak;
       if (cells[6]?.t && streak >= law.sundayEveryN - 1) {
-        cost += W.HARD;
+        cost += W.LAW;
         if (out)
           out.push({
             code: 'DOMINGO',
@@ -280,14 +356,20 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
             message: `${e.name} trabalharia o ${streak + 1}º domingo seguido. A regra pede folga em 1 domingo a cada ${law.sundayEveryN} semanas.`,
           });
       }
-      if (law.consecutiveOffPreferred && law.daysOff >= 2 && offDays.length >= 2) {
-        let adjacent = false;
-        for (let k = 1; k < offDays.length; k++) if (offDays[k] - offDays[k - 1] === 1) adjacent = true;
-        if (!adjacent) cost += W.SPLIT_OFF;
-      }
       if (cells[5]?.t && cells[6]?.t) cost += W.WEEKEND_BOTH;
     }
   }
+
+  // colegas da mesma turma (função + turno) não folgam no mesmo dia: as folgas revezam entre eles
+  const porTurma = new Map<string, number[]>();
+  for (const e of emps) {
+    if (!isLawEmployee(e) || !grid[e.id]) continue;
+    const k = ctx.turma.get(e.id)!;
+    const arr = porTurma.get(k) ?? [0, 0, 0, 0, 0, 0, 0];
+    for (let d = 0; d < 7; d++) if (!grid[e.id][d]?.t && !ctx.closed.has(d) && (ctx.opcoes.get(`${e.id}|${d}`)?.length ?? 0) > 0) arr[d]++;
+    porTurma.set(k, arr);
+  }
+  for (const arr of porTurma.values()) for (const c of arr) if (c > 1) cost += (W.SPREAD * c * (c - 1)) / 2;
 
   // regras personalizadas
   for (const r of input.custom) {

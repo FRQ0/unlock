@@ -4,7 +4,7 @@ import { Topo } from '@/components/ui';
 import { uid } from '@/lib/model';
 import { semanaAB } from '@/lib/input';
 import { weekStartOf, today } from '@/lib/dates';
-import { DAYS_SHORT, DAYS_TITLE } from '@/lib/scheduler/time';
+import { DAYS_SHORT, DAYS_TITLE, hm } from '@/lib/scheduler/time';
 import type { Employee, Marca } from '@/lib/scheduler/types';
 import { useApp } from '@/lib/store';
 
@@ -102,7 +102,7 @@ export default function Equipe() {
         <div className="titulo-pag">
           <div>
             <h1>Equipe</h1>
-            <p>Quem trabalha aqui, em que função e as folgas combinadas. Clique no dia para trocar: <b>folga</b> fixa, <b>trab.</b> (não folga nesse dia) ou deixar o sistema decidir. Esta semana é a <b>Semana {semanaAB(weekStartOf(today())).toUpperCase()}</b>.</p>
+            <p>Quem trabalha aqui, em que função e turno, e as folgas combinadas. Quem tem o mesmo turno na mesma função reveza as folgas entre si. Clique no dia para trocar: <b>folga</b> fixa, <b>trab.</b> (não folga nesse dia) ou deixar o sistema decidir. Esta semana é a <b>Semana {semanaAB(weekStartOf(today())).toUpperCase()}</b>.</p>
           </div>
         </div>
 
@@ -122,6 +122,17 @@ export default function Equipe() {
                     {data.roles.map((r) => (
                       <option key={r.id} value={r.id}>
                         {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="campo">
+                  Turno
+                  <select className="inp" value={e.turno ?? ''} onChange={(ev) => muda(e.id, (x) => void (ev.target.value ? (x.turno = ev.target.value) : delete x.turno))}>
+                    <option value="">Qualquer turno</option>
+                    {data.templates.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {hm(t.start)} às {hm(t.end)}
                       </option>
                     ))}
                   </select>
@@ -180,6 +191,7 @@ export default function Equipe() {
                 ))}
               </select>
             </label>
+            <span />
             <span />
             <button className="btn prim" type="submit" disabled={!nome.trim()}>
               + Adicionar

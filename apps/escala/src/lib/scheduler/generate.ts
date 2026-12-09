@@ -28,19 +28,6 @@ export function validateSchedule(input: ScheduleInput, grid: Grid): Violation[] 
   const ctx = prepare(input);
   const out: Violation[] = [];
   evaluate(ctx, normalize(input, grid), out);
-  // intervalo: aviso uma vez por turno (pela CLT, mais de 6h pede 1h; 4 a 6h pede 15 min)
-  const law = input.law;
-  for (const t of input.templates) {
-    const sp = span(t);
-    const need = sp > 360 ? law.breakOver6 : sp > 240 ? law.break4to6 : 0;
-    const usado = Object.values(grid).some((row) => row.some((c) => c?.t === t.id));
-    if (usado && t.breakMin < need)
-      out.push({
-        code: 'INTERVALO',
-        severity: 'alerta',
-        message: `O turno ${hm(t.start)} às ${hm(t.end)} tem ${t.breakMin} min de intervalo. Pela CLT, turno de mais de ${sp > 360 ? '6h' : '4h'} pede ${need >= 60 ? `${need / 60}h` : `${need} min`}${sp > 360 ? ' (30 min com acordo coletivo)' : ''}.`,
-      });
-  }
   return dedupe(out);
 }
 
@@ -99,14 +86,7 @@ export function generateSchedule(input: ScheduleInput, opts: GenerateOptions = {
   // candidatos válidos por célula (regras que dependem só da célula)
   const cands: Cand[][][] = emps.map((e) =>
     Array.from({ length: 7 }, (_, d) => {
-      const list: Cand[] = [{ t: null }];
-      if (ctx.closed.has(d)) return list;
-      for (const t of input.templates) {
-        for (const r of e.roles) {
-          if (!serve(ctx, d, t, r)) continue;
-          if (cellProblems(ctx, e, d, t, r).length === 0) list.push({ t: t.id, r });
-        }
-      }
+      const list: Cand[] = [{ t: null }, ...(ctx.opcoes.get(`${e.id}|${d}`) ?? [])];
       return list;
     }),
   );
@@ -212,20 +192,6 @@ export function generateSchedule(input: ScheduleInput, opts: GenerateOptions = {
     const cost = evaluate(plainCtx, final, out);
     return { grid: final, cost, violations: dedupe(out), ms: Date.now() - t0 };
   }
-}
-
-/** O turno cai no horário que a função precisa? (não põe balconista no turno da madrugada) */
-function serve(ctx: Ctx, d: number, t: { start: number; end: number }, r: string): boolean {
-  const ri = ctx.roleIdx.get(r);
-  if (ri === undefined) return true;
-  if (!ctx.defined.some((day) => day[ri].some((x) => x))) return true; // função sem mínimo: qualquer turno
-  let dentro = 0;
-  let total = 0;
-  eachSlot(d, t.start, t.end, (dd, s) => {
-    total++;
-    if (ctx.defined[dd][ri][s]) dentro++;
-  });
-  return dentro * 2 >= total; // pelo menos metade do turno no horário da função
 }
 
 function fit(list: Cand[], want: Cell): Cand | undefined {

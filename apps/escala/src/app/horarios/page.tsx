@@ -4,7 +4,7 @@ import { Topo } from '@/components/ui';
 import { COLORS } from '@/lib/derive';
 import { resolveLaw } from '@/lib/input';
 import { uid, type CompanyData } from '@/lib/model';
-import { DAYS_SHORT, DAYS_TITLE, fmtHours, hhmm, workHours } from '@/lib/scheduler/time';
+import { DAYS_SHORT, DAYS_TITLE, fmtHours, hhmm, span, workHours } from '@/lib/scheduler/time';
 import { useApp } from '@/lib/store';
 import { today, weekStartOf } from '@/lib/dates';
 
@@ -142,6 +142,7 @@ export default function Horarios() {
                       </option>
                     ))}
                   </select>
+                  {span(t) > 360 && t.breakMin < 30 && <small className="nota-clt">Pela CLT, turno de mais de 6h pede 1h de intervalo (30 min com acordo coletivo).</small>}
                 </label>
                 <div className="campo">
                   Em quais dias

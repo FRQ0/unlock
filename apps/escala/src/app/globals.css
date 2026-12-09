@@ -146,7 +146,7 @@ table.grade { width: 100%; border-collapse: collapse; margin-top: 14px; table-la
 .cartao > p { margin: 0 0 14px; color: var(--muted); font-size: 15px; }
 .lista { display: grid; gap: 8px; margin-bottom: 12px; }
 .item { display: grid; gap: 10px; align-items: end; padding: 10px 12px; border-radius: 14px; background: var(--creme); }
-.pessoa { grid-template-columns: minmax(140px, 1.4fr) minmax(130px, 1fr) minmax(130px, 1fr) auto; }
+.pessoa { grid-template-columns: minmax(140px, 1.3fr) minmax(130px, 1fr) minmax(130px, 1fr) minmax(120px, 1fr) auto; }
 .turno { grid-template-columns: 110px 110px 130px 1fr auto; }
 .minimo { grid-template-columns: minmax(130px, 1fr) minmax(200px, 1.4fr) 100px 100px 100px auto; }
 .dia { grid-template-columns: 120px 120px 120px auto; }
@@ -219,3 +219,5 @@ table.grade { width: 100%; border-collapse: collapse; margin-top: 14px; table-la
   .c.erro { box-shadow: none; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+.nota-clt { display: block; margin-top: 4px; font-size: 11.5px; line-height: 1.35; color: var(--laranja-2); font-weight: 600; }

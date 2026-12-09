@@ -1,5 +1,5 @@
 import { prepare, weekLimit } from './scheduler/evaluate';
-import { SLOT, SLOTS, workHours } from './scheduler/time';
+import { SLOT, SLOTS, eachSlot, workHours } from './scheduler/time';
 import type { ScheduleInput } from './scheduler/types';
 
 export interface FaltaGente {
@@ -56,7 +56,21 @@ export function faltaGente(input: ScheduleInput): FaltaGente[] {
       turnos++;
       menorH = Math.min(menorH, places[best].h);
     }
-    const gente = input.employees.filter((e) => e.active && e.kind !== 'intermitente' && e.roles[0] === role.id);
+    // só conta quem tem turno que cai no horário do mínimo (ex.: balconista da tarde não cobre a manhã)
+    const precisa = (d: number, t: { start: number; end: number }) => {
+      let ok = false;
+      eachSlot(d, t.start, t.end, (dd, s2) => {
+        if (ctx.minNeed[dd][ri][s2] > 0) ok = true;
+      });
+      return ok;
+    };
+    const gente = input.employees.filter(
+      (e) =>
+        e.active &&
+        e.kind !== 'intermitente' &&
+        e.roles[0] === role.id &&
+        [0, 1, 2, 3, 4, 5, 6].some((d) => (ctx.opcoes.get(`${e.id}|${d}`) ?? []).some((o) => o.r === role.id && precisa(d, ctx.tpl.get(o.t)!))),
+    );
     const dias = 7 - input.law.daysOff - (input.closedDays?.length ?? 0) > 0 ? 7 - input.law.daysOff : 7 - (input.closedDays?.length ?? 0);
     const porPessoa = (lim: number) => Math.max(0, Math.min(dias, Math.floor((lim + 1e-6) / Math.max(menorH, 0.5))));
     const cabem = gente.reduce((n, e) => n + porPessoa(weekLimit(e, ctx)), 0);
