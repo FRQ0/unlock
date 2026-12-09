@@ -8,24 +8,27 @@ import { DAYS_SHORT, DAYS_TITLE, hm } from '@/lib/scheduler/time';
 import type { Employee, Marca } from '@/lib/scheduler/types';
 import { useApp } from '@/lib/store';
 
-const PROXIMA: Record<Marca, Marca> = { '': 'F', F: 'T', T: '' };
 const vazio = (): Marca[] => ['', '', '', '', '', '', ''];
+type Tpl = { id: string; start: number; end: number };
 
-function Semana({ value, onChange }: { value: Marca[]; onChange: (v: Marca[]) => void }) {
+function Semana({ value, onChange, tpls }: { value: Marca[]; onChange: (v: Marca[]) => void; tpls: Tpl[] }) {
+  // clique: sistema decide → folga → trabalha → trabalha em cada turno → sistema decide
+  const ciclo: Marca[] = ['', 'F', 'T', ...tpls.map((t) => t.id)];
   return (
     <div className="dias combinado" role="group">
       {DAYS_SHORT.map((d, i) => {
         const m = value[i] ?? '';
+        const t = tpls.find((x) => x.id === m);
         return (
           <button
             key={d}
             type="button"
-            className={m === 'F' ? 'folga' : m === 'T' ? 'trab' : ''}
-            title={m === 'F' ? 'Folga fixa' : m === 'T' ? 'Trabalha (não folga)' : 'O sistema decide'}
-            onClick={() => onChange(value.map((x, k) => (k === i ? PROXIMA[x ?? ''] : x ?? '')) as Marca[])}
+            className={m === 'F' ? 'folga' : m ? 'trab' : ''}
+            title={m === 'F' ? 'Folga fixa' : m === 'T' ? 'Trabalha (não folga)' : t ? `Trabalha das ${hm(t.start)} às ${hm(t.end)}` : 'O sistema decide'}
+            onClick={() => onChange(value.map((x, k) => (k === i ? ciclo[(ciclo.indexOf(x ?? '') + 1) % ciclo.length] : (x ?? ''))))}
           >
             <b>{d.slice(0, 3)}</b>
-            <small>{m === 'F' ? 'folga' : m === 'T' ? 'trab.' : '·'}</small>
+            <small>{m === 'F' ? 'folga' : m === 'T' ? 'trab.' : t ? hm(t.start) : '·'}</small>
           </button>
         );
       })}
@@ -33,7 +36,7 @@ function Semana({ value, onChange }: { value: Marca[]; onChange: (v: Marca[]) =>
   );
 }
 
-function Combinado({ e, onChange }: { e: Employee; onChange: (p: Employee['padrao']) => void }) {
+function Combinado({ e, onChange, tpls }: { e: Employee; onChange: (p: Employee['padrao']) => void; tpls: Tpl[] }) {
   const p = e.padrao;
   const a = p?.a ?? vazio();
   const reveza = !!p?.b;
@@ -44,12 +47,12 @@ function Combinado({ e, onChange }: { e: Employee; onChange: (p: Employee['padra
       <div className="combinado-linhas">
         <div>
           {reveza && <span className="sem">Semana A</span>}
-          <Semana value={a} onChange={(v) => onChange(limpa({ a: v, b: p?.b }))} />
+          <Semana tpls={tpls} value={a} onChange={(v) => onChange(limpa({ a: v, b: p?.b }))} />
         </div>
         {reveza && (
           <div>
             <span className="sem">Semana B</span>
-            <Semana value={p!.b!} onChange={(v) => onChange({ a, b: v })} />
+            <Semana tpls={tpls} value={p!.b!} onChange={(v) => onChange({ a, b: v })} />
           </div>
         )}
       </div>
@@ -102,7 +105,7 @@ export default function Equipe() {
         <div className="titulo-pag">
           <div>
             <h1>Equipe</h1>
-            <p>Quem trabalha aqui, em que função e turno, e as folgas combinadas. Quem tem o mesmo turno na mesma função reveza as folgas entre si. Clique no dia para trocar: <b>folga</b> fixa, <b>trab.</b> (não folga nesse dia) ou deixar o sistema decidir. Esta semana é a <b>Semana {semanaAB(weekStartOf(today())).toUpperCase()}</b>.</p>
+            <p>Quem trabalha aqui, em que função e turno, e as folgas combinadas. Quem tem o mesmo turno na mesma função reveza as folgas entre si. Clique no dia para trocar: <b>folga</b> fixa, <b>trab.</b> (não folga nesse dia), um horário (trabalha nesse turno só nesse dia) ou deixar o sistema decidir. Esta semana é a <b>Semana {semanaAB(weekStartOf(today())).toUpperCase()}</b>.</p>
           </div>
         </div>
 
@@ -152,7 +155,7 @@ export default function Equipe() {
                     ))}
                   </select>
                 </label>
-                <Combinado e={e} onChange={(p) => muda(e.id, (x) => void (p ? (x.padrao = p) : delete x.padrao))} />
+                <Combinado e={e} tpls={data.templates} onChange={(p) => muda(e.id, (x) => void (p ? (x.padrao = p) : delete x.padrao))} />
                 <div className="row" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                   <label className="check">
                     <input type="checkbox" checked={e.active} onChange={(ev) => muda(e.id, (x) => void (x.active = ev.target.checked))} />

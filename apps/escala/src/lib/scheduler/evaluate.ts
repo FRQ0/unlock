@@ -1,5 +1,23 @@
-import { DAYS_LONG, DAYS_TITLE, SLOT, SLOTS, eachSlot, fmtHours, hm, span, workHours } from './time';
-import type { Cell, Employee, Grid, Marca, ScheduleInput, ShiftTemplate, Violation } from './types';
+import {
+  DAYS_LONG,
+  DAYS_TITLE,
+  SLOT,
+  SLOTS,
+  eachSlot,
+  fmtHours,
+  hm,
+  span,
+  workHours,
+} from "./time";
+import type {
+  Cell,
+  Employee,
+  Grid,
+  Marca,
+  ScheduleInput,
+  ShiftTemplate,
+  Violation,
+} from "./types";
 
 // Pesos da função de custo. "erro" = regra rígida (lei ou cobertura mínima).
 export const W = {
@@ -41,7 +59,11 @@ export interface Ctx {
   stabilityWeight: number;
 }
 
-export function prepare(input: ScheduleInput, baseline?: Grid, stabilityWeight = 0): Ctx {
+export function prepare(
+  input: ScheduleInput,
+  baseline?: Grid,
+  stabilityWeight = 0,
+): Ctx {
   const emps = input.employees.filter((e) => e.active);
   const empIndex = new Map(emps.map((e, i) => [e.id, i]));
   const tpl = new Map(input.templates.map((t) => [t.id, t]));
@@ -49,10 +71,15 @@ export function prepare(input: ScheduleInput, baseline?: Grid, stabilityWeight =
   const roleName = new Map(input.roles.map((r) => [r.id, r.name]));
   const R = input.roles.length;
   const closed = new Set(input.closedDays ?? []);
-  const mk = () => Array.from({ length: 7 }, () => Array.from({ length: R }, () => new Float32Array(SLOTS)));
+  const mk = () =>
+    Array.from({ length: 7 }, () =>
+      Array.from({ length: R }, () => new Float32Array(SLOTS)),
+    );
   const minNeed = mk();
   const idealNeed = mk();
-  const defined = Array.from({ length: 7 }, () => Array.from({ length: R }, () => new Uint8Array(SLOTS)));
+  const defined = Array.from({ length: 7 }, () =>
+    Array.from({ length: R }, () => new Uint8Array(SLOTS)),
+  );
   for (const c of input.coverage) {
     const ri = roleIdx.get(c.role);
     if (ri === undefined) continue;
@@ -70,12 +97,16 @@ export function prepare(input: ScheduleInput, baseline?: Grid, stabilityWeight =
     if (ri === undefined) continue;
     for (let s = Math.floor(x.start / SLOT); s < Math.ceil(x.end / SLOT); s++) {
       minNeed[x.day][ri][s] += x.add;
-      idealNeed[x.day][ri][s] = Math.max(idealNeed[x.day][ri][s], minNeed[x.day][ri][s]);
+      idealNeed[x.day][ri][s] = Math.max(
+        idealNeed[x.day][ri][s],
+        minNeed[x.day][ri][s],
+      );
       defined[x.day][ri][s] = 1;
     }
   }
   const unavailable = new Set<string>();
-  for (const e of emps) for (const d of e.unavailableWeekdays) unavailable.add(`${e.id}|${d}`);
+  for (const e of emps)
+    for (const d of e.unavailableWeekdays) unavailable.add(`${e.id}|${d}`);
   for (const u of input.unavailability) {
     const d = input.dates.indexOf(u.date);
     if (d >= 0) unavailable.add(`${u.employeeId}|${d}`);
@@ -87,26 +118,62 @@ export function prepare(input: ScheduleInput, baseline?: Grid, stabilityWeight =
       if (closed.has(d)) continue;
       const m = marca(input, e, d);
       const k = `${e.id}|${d}`;
-      if (m === 'F') fixo.add(k);
-      else if (m === 'T' || (input.noOffDays ?? []).includes(d)) naoFolga.add(k);
+      if (m === "F") fixo.add(k);
+      else if (m || (input.noOffDays ?? []).includes(d)) naoFolga.add(k);
     }
   }
   const ctx: Ctx = {
-    input, emps, empIndex, tpl, roleIdx, roleName, minNeed, idealNeed, defined, unavailable, closed, fixo, naoFolga,
-    opcoes: new Map(), turma: new Map(), baseline, stabilityWeight,
+    input,
+    emps,
+    empIndex,
+    tpl,
+    roleIdx,
+    roleName,
+    minNeed,
+    idealNeed,
+    defined,
+    unavailable,
+    closed,
+    fixo,
+    naoFolga,
+    opcoes: new Map(),
+    turma: new Map(),
+    baseline,
+    stabilityWeight,
   };
   for (const e of emps) {
-    ctx.turma.set(e.id, `${e.roles[0] ?? ''}|${e.turno ?? ''}`);
-    const domingoBloq = isLawEmployee(e) && (input.prev?.sundayStreak[e.id] ?? e.sundayStreak) >= input.law.sundayEveryN - 1;
+    ctx.turma.set(e.id, `${e.roles[0] ?? ""}|${e.turno ?? ""}`);
+    const domingoBloq =
+      isLawEmployee(e) &&
+      (input.prev?.sundayStreak[e.id] ?? e.sundayStreak) >=
+        input.law.sundayEveryN - 1;
     for (let d = 0; d < 7; d++) {
       const list: { t: string; r: string; fora?: boolean }[] = [];
-      const t0 = e.turno ? input.templates.find((x) => x.id === e.turno) : undefined;
+      const t0 = e.turno
+        ? input.templates.find((x) => x.id === e.turno)
+        : undefined;
       if (!closed.has(d) && !(d === 6 && domingoBloq)) {
         // o turno dela não existe nesse dia (ex.: domingo à tarde fechado): trabalha no turno da função que cabe, sem custo
         const livre = !t0 || !e.roles.some((r) => cabe(ctx, e, d, t0, r));
-        for (const t of input.templates)
+        const combinado = input.templates.find(
+          (x) => x.id === marca(input, e, d),
+        ); // turno combinado só nesse dia
+        if (combinado) {
           for (const r of e.roles)
-            if (cabe(ctx, e, d, t, r) && cellProblems(ctx, e, d, t, r).length === 0) list.push(livre || t.id === t0!.id ? { t: t.id, r } : { t: t.id, r, fora: true });
+            if (cellProblems(ctx, e, d, combinado, r).length === 0)
+              list.push({ t: combinado.id, r });
+        } else
+          for (const t of input.templates)
+            for (const r of e.roles)
+              if (
+                cabe(ctx, e, d, t, r) &&
+                cellProblems(ctx, e, d, t, r).length === 0
+              )
+                list.push(
+                  livre || t.id === t0!.id
+                    ? { t: t.id, r }
+                    : { t: t.id, r, fora: true },
+                );
       }
       ctx.opcoes.set(`${e.id}|${d}`, list);
     }
@@ -115,7 +182,11 @@ export function prepare(input: ScheduleInput, baseline?: Grid, stabilityWeight =
 }
 
 /** Fração do turno (em meias horas) que cai onde `ok` diz. */
-function fracao(d: number, t: ShiftTemplate, ok: (dd: number, s: number) => boolean): number {
+function fracao(
+  d: number,
+  t: ShiftTemplate,
+  ok: (dd: number, s: number) => boolean,
+): number {
   let dentro = 0;
   let total = 0;
   eachSlot(d, t.start, t.end, (dd, s) => {
@@ -130,10 +201,18 @@ function fracao(d: number, t: ShiftTemplate, ok: (dd: number, s: number) => bool
  * - cai no horário que a função precisa (balconista não vai para a madrugada), ou
  * - é o turno fixo da pessoa e cai no horário em que a loja está aberta (domingo à tarde fechado = folga).
  */
-export function cabe(ctx: Ctx, e: Employee, d: number, t: ShiftTemplate, r: string): boolean {
+export function cabe(
+  ctx: Ctx,
+  e: Employee,
+  d: number,
+  t: ShiftTemplate,
+  r: string,
+): boolean {
   const ri = ctx.roleIdx.get(r);
-  const temMinimo = ri !== undefined && ctx.defined.some((day) => day[ri].some((x) => x));
-  if (temMinimo && fracao(d, t, (dd, s) => !!ctx.defined[dd][ri!][s]) >= 0.5) return true;
+  const temMinimo =
+    ri !== undefined && ctx.defined.some((day) => day[ri].some((x) => x));
+  if (temMinimo && fracao(d, t, (dd, s) => !!ctx.defined[dd][ri!][s]) >= 0.5)
+    return true;
   const ab = ctx.input.opening;
   const aberto = () => {
     if (!ab?.length) return true;
@@ -141,10 +220,12 @@ export function cabe(ctx: Ctx, e: Employee, d: number, t: ShiftTemplate, r: stri
     if (!o || o.closed) return false;
     const fim = o.close > o.open ? o.close : o.close + 1440;
     // turno que passa da meia-noite: o pedaço da madrugada conta pelo dia em que começou
-    return fracao(d, t, (dd, s) => {
-      const m = dd === d ? s * SLOT : s * SLOT + 1440;
-      return m >= o.open && m < fim;
-    }) >= 0.5;
+    return (
+      fracao(d, t, (dd, s) => {
+        const m = dd === d ? s * SLOT : s * SLOT + 1440;
+        return m >= o.open && m < fim;
+      }) >= 0.5
+    );
   };
   if (e.turno === t.id) return aberto();
   if (!temMinimo) return aberto();
@@ -154,41 +235,101 @@ export function cabe(ctx: Ctx, e: Employee, d: number, t: ShiftTemplate, r: stri
 /** Folga combinada da pessoa nesse dia, na semana A ou B. */
 export function marca(input: ScheduleInput, e: Employee, d: number): Marca {
   const p = e.padrao;
-  if (!p) return '';
-  const row = input.semana === 'b' && p.b ? p.b : p.a;
-  return row?.[d] ?? '';
+  if (!p) return "";
+  const row = input.semana === "b" && p.b ? p.b : p.a;
+  return row?.[d] ?? "";
 }
 
 export function isLawEmployee(e: Employee) {
-  return e.kind === 'clt' || e.kind === 'meio' || e.kind === 'aprendiz';
+  return e.kind === "clt" || e.kind === "meio" || e.kind === "aprendiz";
 }
 
 export function weekLimit(e: Employee, ctx: Ctx | ScheduleInput): number {
-  const law = 'input' in ctx ? ctx.input.law : ctx.law;
-  return e.contractHours > 0 ? Math.min(law.maxWeek, e.contractHours) : law.maxWeek;
+  const law = "input" in ctx ? ctx.input.law : ctx.law;
+  return e.contractHours > 0
+    ? Math.min(law.maxWeek, e.contractHours)
+    : law.maxWeek;
 }
 
 /** Regras que dependem só da célula (usadas também para gerar candidatos). */
-export function cellProblems(ctx: Ctx, e: Employee, d: number, t: ShiftTemplate, role: string | undefined): Violation[] {
+export function cellProblems(
+  ctx: Ctx,
+  e: Employee,
+  d: number,
+  t: ShiftTemplate,
+  role: string | undefined,
+): Violation[] {
   const law = ctx.input.law;
   const out: Violation[] = [];
   const who = e.name;
   const day = DAYS_LONG[d];
-  if (ctx.closed.has(d)) out.push({ code: 'LOJA_FECHADA', severity: 'erro', day: d, employeeId: e.id, message: `A loja fica fechada na ${day}.` });
-  if (!t.days.includes(d)) out.push({ code: 'TURNO_DIA', severity: 'erro', day: d, employeeId: e.id, message: `O turno ${hm(t.start)}–${hm(t.end)} não existe na ${day}.` });
+  if (ctx.closed.has(d))
+    out.push({
+      code: "LOJA_FECHADA",
+      severity: "erro",
+      day: d,
+      employeeId: e.id,
+      message: `A loja fica fechada na ${day}.`,
+    });
+  if (!t.days.includes(d))
+    out.push({
+      code: "TURNO_DIA",
+      severity: "erro",
+      day: d,
+      employeeId: e.id,
+      message: `O turno ${hm(t.start)}–${hm(t.end)} não existe na ${day}.`,
+    });
   if (!role || !e.roles.includes(role))
-    out.push({ code: 'FUNCAO', severity: 'erro', day: d, employeeId: e.id, message: `${who} não está cadastrado(a) para ${ctx.roleName.get(role ?? '') ?? 'essa função'}.` });
-  if (ctx.unavailable.has(`${e.id}|${d}`)) out.push({ code: 'INDISPONIVEL', severity: 'erro', day: d, employeeId: e.id, message: `${who} não pode trabalhar na ${day}.` });
-  if (ctx.fixo.has(`${e.id}|${d}`)) out.push({ code: 'FOLGA_FIXA', severity: 'erro', day: d, employeeId: e.id, message: `${who} tem folga fixa na ${day}.` });
-  if (e.kind === 'dono') return out;
+    out.push({
+      code: "FUNCAO",
+      severity: "erro",
+      day: d,
+      employeeId: e.id,
+      message: `${who} não está cadastrado(a) para ${ctx.roleName.get(role ?? "") ?? "essa função"}.`,
+    });
+  if (ctx.unavailable.has(`${e.id}|${d}`))
+    out.push({
+      code: "INDISPONIVEL",
+      severity: "erro",
+      day: d,
+      employeeId: e.id,
+      message: `${who} não pode trabalhar na ${day}.`,
+    });
+  if (ctx.fixo.has(`${e.id}|${d}`))
+    out.push({
+      code: "FOLGA_FIXA",
+      severity: "erro",
+      day: d,
+      employeeId: e.id,
+      message: `${who} tem folga fixa na ${day}.`,
+    });
+  if (e.kind === "dono") return out;
   const h = workHours(t);
   if (h > law.maxDay + law.maxExtraDay)
-    out.push({ code: 'MAX_DIA', severity: 'erro', day: d, employeeId: e.id, message: `${who} faria ${fmtHours(h)} na ${day}. O máximo é ${law.maxDay}h + ${law.maxExtraDay}h extras.` });
+    out.push({
+      code: "MAX_DIA",
+      severity: "erro",
+      day: d,
+      employeeId: e.id,
+      message: `${who} faria ${fmtHours(h)} na ${day}. O máximo é ${law.maxDay}h + ${law.maxExtraDay}h extras.`,
+    });
   if (e.minor) {
     if (h > law.minorMaxDay)
-      out.push({ code: 'MENOR', severity: 'erro', day: d, employeeId: e.id, message: `${who} é menor de idade: no máximo ${law.minorMaxDay}h por dia.` });
+      out.push({
+        code: "MENOR",
+        severity: "erro",
+        day: d,
+        employeeId: e.id,
+        message: `${who} é menor de idade: no máximo ${law.minorMaxDay}h por dia.`,
+      });
     if (t.start + span(t) > law.minorNightFrom || t.start < law.minorNightTo)
-      out.push({ code: 'MENOR', severity: 'erro', day: d, employeeId: e.id, message: `${who} é menor de idade: não pode trabalhar à noite (depois das ${hm(law.minorNightFrom)}).` });
+      out.push({
+        code: "MENOR",
+        severity: "erro",
+        day: d,
+        employeeId: e.id,
+        message: `${who} é menor de idade: não pode trabalhar à noite (depois das ${hm(law.minorNightFrom)}).`,
+      });
   }
   return out;
 }
@@ -205,7 +346,9 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
   const law = input.law;
   const R = input.roles.length;
   let cost = 0;
-  const cov = Array.from({ length: 7 }, () => Array.from({ length: R }, () => new Float32Array(SLOTS)));
+  const cov = Array.from({ length: 7 }, () =>
+    Array.from({ length: R }, () => new Float32Array(SLOTS)),
+  );
   const offByDay: Set<string>[] = Array.from({ length: 7 }, () => new Set());
 
   for (const e of emps) {
@@ -227,7 +370,7 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
       }
       worked++;
       const h = workHours(t);
-      if (cell.o === 'extra') extraHours += h;
+      if (cell.o === "extra") extraHours += h;
       else hours += h;
       // regras da célula
       const probs = cellProblems(ctx, e, d, t, cell.r);
@@ -235,16 +378,16 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
         cost += W.HARD * probs.length;
         if (out) out.push(...probs);
       }
-      if (e.kind !== 'dono' && h > law.maxDay) cost += W.OVER_NORMAL_DAY;
+      if (e.kind !== "dono" && h > law.maxDay) cost += W.OVER_NORMAL_DAY;
       // interjornada
-      if (e.kind !== 'dono' && lastEnd !== null) {
+      if (e.kind !== "dono" && lastEnd !== null) {
         const gap = d * 1440 + t.start - lastEnd;
         if (gap < law.interjornadaH * 60) {
           cost += W.LAW + (law.interjornadaH * 60 - gap) * 5;
           if (out)
             out.push({
-              code: 'INTERJORNADA',
-              severity: 'erro',
+              code: "INTERJORNADA",
+              severity: "erro",
               day: d,
               employeeId: e.id,
               message: `${e.name} sairia às ${hm(((lastEnd % 1440) + 1440) % 1440)} e voltaria às ${hm(t.start)} na ${DAYS_LONG[d]}: menos de ${law.interjornadaH}h de descanso.`,
@@ -253,8 +396,13 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
       }
       lastEnd = d * 1440 + t.start + span(t);
       if (e.preferOffWeekdays.includes(d)) cost += W.PREFER_OFF;
-      if (e.turno && cell.t !== e.turno && ctx.opcoes.get(`${e.id}|${d}`)?.some((o) => o.t === cell.t && o.fora)) cost += W.OUTRO_TURNO;
-      if (e.kind === 'dono') cost += W.OWNER_SHIFT;
+      if (
+        e.turno &&
+        cell.t !== e.turno &&
+        ctx.opcoes.get(`${e.id}|${d}`)?.some((o) => o.t === cell.t && o.fora)
+      )
+        cost += W.OUTRO_TURNO;
+      if (e.kind === "dono") cost += W.OWNER_SHIFT;
       // cobertura
       const ri = cell.r ? ctx.roleIdx.get(cell.r) : undefined;
       if (ri !== undefined) {
@@ -268,61 +416,92 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
         cost += W.LAW * (law.daysOff - off);
         if (out)
           out.push({
-            code: 'FOLGAS',
-            severity: 'erro',
+            code: "FOLGAS",
+            severity: "erro",
             employeeId: e.id,
-            message: `${e.name} teria ${off} folga${off === 1 ? '' : 's'} na semana. A escala ${law.regime} pede ${law.daysOff}.`,
+            message: `${e.name} teria ${off} folga${off === 1 ? "" : "s"} na semana. A escala ${law.regime} pede ${law.daysOff}.`,
           });
       }
       // dias em que não pode folgar (sábado para todos, ou combinado da pessoa)
       for (let d = 0; d < 7; d++) {
-        if (!ctx.naoFolga.has(`${e.id}|${d}`) || cells[d]?.t || ctx.unavailable.has(`${e.id}|${d}`)) continue;
+        if (
+          !ctx.naoFolga.has(`${e.id}|${d}`) ||
+          cells[d]?.t ||
+          ctx.unavailable.has(`${e.id}|${d}`)
+        )
+          continue;
         cost += W.LAW;
         if (out) {
-          const geral = (input.noOffDays ?? []).includes(d) && marca(input, e, d) !== 'T';
+          const geral =
+            (input.noOffDays ?? []).includes(d) && !marca(input, e, d);
           out.push({
-            code: 'FOLGA_PROIBIDA',
-            severity: 'erro',
+            code: "FOLGA_PROIBIDA",
+            severity: "erro",
             day: d,
             employeeId: e.id,
-            message: geral ? `${e.name} está de folga na ${DAYS_LONG[d]}, e na ${DAYS_LONG[d]} ninguém folga.` : `${e.name} está de folga na ${DAYS_LONG[d]}, mas o combinado é trabalhar nesse dia.`,
+            message: geral
+              ? `${e.name} está de folga na ${DAYS_LONG[d]}, e na ${DAYS_LONG[d]} ninguém folga.`
+              : `${e.name} está de folga na ${DAYS_LONG[d]}, mas o combinado é trabalhar nesse dia.`,
           });
         }
       }
-      if (e.kind === 'clt' && e.contractHours > 0) {
+      if (e.kind === "clt" && e.contractHours > 0) {
         // 5x2: trabalha exatamente 5 dias (férias e atestado contam como dia cumprido)
         let ausente = 0;
         let possiveis = 0;
         let menorTurno = 99;
         for (let d = 0; d < 7; d++) {
           if (ctx.closed.has(d)) continue;
-          if (ctx.unavailable.has(`${e.id}|${d}`) && !e.unavailableWeekdays.includes(d)) ausente++;
+          if (
+            ctx.unavailable.has(`${e.id}|${d}`) &&
+            !e.unavailableWeekdays.includes(d)
+          )
+            ausente++;
           const op = ctx.opcoes.get(`${e.id}|${d}`) ?? [];
           if (op.length) possiveis++;
-          for (const o of op) menorTurno = Math.min(menorTurno, workHours(ctx.tpl.get(o.t)!));
+          for (const o of op)
+            menorTurno = Math.min(menorTurno, workHours(ctx.tpl.get(o.t)!));
         }
-        const target = Math.max(0, Math.min(7 - law.daysOff - ausente, possiveis));
+        const target = Math.max(
+          0,
+          Math.min(7 - law.daysOff - ausente, possiveis),
+        );
         if (worked < target && hours + menorTurno <= weekLimit(e, ctx) + 1e-6) {
           cost += W.MISSING_DAY * (target - worked);
           if (out)
             out.push({
-              code: 'FOLGAS',
-              severity: 'erro',
+              code: "FOLGAS",
+              severity: "erro",
               employeeId: e.id,
               message: `${e.name} ficaria com ${7 - worked} folgas. A escala ${law.regime} pede ${law.daysOff}.`,
             });
         }
         // as folgas não podem ser em dias seguidos (a não ser que as duas sejam combinadas ou forçadas)
-        const forcada = (d: number) => ctx.fixo.has(`${e.id}|${d}`) || !(ctx.opcoes.get(`${e.id}|${d}`)?.length);
+        const forcada = (d: number) =>
+          ctx.fixo.has(`${e.id}|${d}`) ||
+          !ctx.opcoes.get(`${e.id}|${d}`)?.length;
         for (let d = 0; d < 6; d++) {
-          if (cells[d]?.t || cells[d + 1]?.t || ctx.closed.has(d) || ctx.closed.has(d + 1)) continue;
-          if (input.unavailability.some((u) => u.employeeId === e.id && (u.date === input.dates[d] || u.date === input.dates[d + 1]))) continue;
+          if (
+            cells[d]?.t ||
+            cells[d + 1]?.t ||
+            ctx.closed.has(d) ||
+            ctx.closed.has(d + 1)
+          )
+            continue;
+          if (
+            input.unavailability.some(
+              (u) =>
+                u.employeeId === e.id &&
+                (u.date === input.dates[d] || u.date === input.dates[d + 1]),
+            )
+          )
+            continue;
           if (forcada(d) && forcada(d + 1)) continue;
           cost += W.FOLGA_SEGUIDA;
           if (out)
             out.push({
-              code: 'FOLGA_SEGUIDA',
-              severity: 'erro',
+              code: "FOLGA_SEGUIDA",
+              severity: "erro",
               day: d,
               employeeId: e.id,
               message: `${e.name} folgaria seguido (${DAYS_LONG[d]} e ${DAYS_LONG[d + 1]}). As folgas não podem ser em dias seguidos.`,
@@ -334,8 +513,8 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
         cost += W.LAW + (hours - limit) * 1000;
         if (out)
           out.push({
-            code: 'MAX_SEMANA',
-            severity: 'erro',
+            code: "MAX_SEMANA",
+            severity: "erro",
             employeeId: e.id,
             message: `${e.name} ficaria com ${fmtHours(hours)} na semana. O máximo é ${fmtHours(limit)}.`,
           });
@@ -343,8 +522,8 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
         cost += W.EXTRA_HOUR * (hours + extraHours - limit);
         if (out)
           out.push({
-            code: 'HORA_EXTRA',
-            severity: 'alerta',
+            code: "HORA_EXTRA",
+            severity: "alerta",
             employeeId: e.id,
             message: `${e.name} terá ${fmtHours(hours + extraHours - limit)} de hora extra nesta semana.`,
           });
@@ -354,8 +533,8 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
         cost += W.LAW;
         if (out)
           out.push({
-            code: 'DOMINGO',
-            severity: 'erro',
+            code: "DOMINGO",
+            severity: "erro",
             day: 6,
             employeeId: e.id,
             message: `${e.name} trabalharia o ${streak + 1}º domingo seguido. A regra pede folga em 1 domingo a cada ${law.sundayEveryN} semanas.`,
@@ -371,22 +550,34 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
     if (!isLawEmployee(e) || !grid[e.id]) continue;
     const k = ctx.turma.get(e.id)!;
     const arr = porTurma.get(k) ?? [0, 0, 0, 0, 0, 0, 0];
-    for (let d = 0; d < 7; d++) if (!grid[e.id][d]?.t && !ctx.closed.has(d) && (ctx.opcoes.get(`${e.id}|${d}`)?.length ?? 0) > 0) arr[d]++;
+    for (let d = 0; d < 7; d++)
+      if (
+        !grid[e.id][d]?.t &&
+        !ctx.closed.has(d) &&
+        (ctx.opcoes.get(`${e.id}|${d}`)?.length ?? 0) > 0
+      )
+        arr[d]++;
     porTurma.set(k, arr);
   }
-  for (const arr of porTurma.values()) for (const c of arr) if (c > 1) cost += (W.SPREAD * c * (c - 1)) / 2;
+  for (const arr of porTurma.values())
+    for (const c of arr) if (c > 1) cost += (W.SPREAD * c * (c - 1)) / 2;
 
   // regras personalizadas
   for (const r of input.custom) {
-    if (!r.active || r.kind !== 'naoFolgarJuntos') continue;
+    if (!r.active || r.kind !== "naoFolgarJuntos") continue;
     for (let d = 0; d < 7; d++) {
       if (ctx.closed.has(d)) continue;
       if (offByDay[d].has(r.a) && offByDay[d].has(r.b)) {
         cost += r.hard ? W.HARD : W.SOFT_RULE;
         if (out) {
-          const a = emps[ctx.empIndex.get(r.a) ?? -1]?.name ?? '?';
-          const b = emps[ctx.empIndex.get(r.b) ?? -1]?.name ?? '?';
-          out.push({ code: 'FOLGA_JUNTOS', severity: r.hard ? 'erro' : 'alerta', day: d, message: `${a} e ${b} folgariam juntos na ${DAYS_LONG[d]}.` });
+          const a = emps[ctx.empIndex.get(r.a) ?? -1]?.name ?? "?";
+          const b = emps[ctx.empIndex.get(r.b) ?? -1]?.name ?? "?";
+          out.push({
+            code: "FOLGA_JUNTOS",
+            severity: r.hard ? "erro" : "alerta",
+            day: d,
+            message: `${a} e ${b} folgariam juntos na ${DAYS_LONG[d]}.`,
+          });
         }
       }
     }
@@ -413,7 +604,8 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
         const missing = inRange && have < need;
         if (inRange) {
           // a falta cresce mais que linear: melhor faltar 1 em dois dias do que 2 num dia só
-          if (missing) cost += (W.COVER_MISSING * (need - have) * (need - have + 1)) / 2;
+          if (missing)
+            cost += (W.COVER_MISSING * (need - have) * (need - have + 1)) / 2;
           else if (have < ideal) cost += W.BELOW_IDEAL * (ideal - have);
           const cap = def[s] ? Math.max(ideal, need) : 0;
           if (have > cap) cost += W.SURPLUS * (have - cap);
@@ -432,13 +624,13 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
           const role = ctx.input.roles[ri];
           const name = role.name.trim().toLowerCase();
           out.push({
-            code: 'COBERTURA',
-            severity: 'erro',
+            code: "COBERTURA",
+            severity: "erro",
             day: d,
             role: role.id,
             start: runStart * SLOT,
             end: s * SLOT,
-            message: `${DAYS_TITLE[d]}, das ${hm(runStart * SLOT)} às ${hm(s * SLOT)} · ${runMin === 0 ? 'Ninguém' : `Só ${runMin} pessoa${runMin === 1 ? '' : 's'}`} no ${name} (mín. ${runNeed}).`,
+            message: `${DAYS_TITLE[d]}, das ${hm(runStart * SLOT)} às ${hm(s * SLOT)} · ${runMin === 0 ? "Ninguém" : `Só ${runMin} pessoa${runMin === 1 ? "" : "s"}`} no ${name} (mín. ${runNeed}).`,
           });
           runStart = -1;
         }
@@ -451,8 +643,8 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
         if (!below && idealStart >= 0) {
           const role = ctx.input.roles[ri];
           out.push({
-            code: 'ABAIXO_IDEAL',
-            severity: 'alerta',
+            code: "ABAIXO_IDEAL",
+            severity: "alerta",
             day: d,
             role: role.id,
             start: idealStart * SLOT,
@@ -471,7 +663,9 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
       const a = grid[e.id];
       const b = ctx.baseline[e.id];
       if (!a || !b) continue;
-      for (let d = 0; d < 7; d++) if (a[d].t !== b[d]?.t || (a[d].t && a[d].r !== b[d]?.r)) cost += ctx.stabilityWeight;
+      for (let d = 0; d < 7; d++)
+        if (a[d].t !== b[d]?.t || (a[d].t && a[d].r !== b[d]?.r))
+          cost += ctx.stabilityWeight;
     }
   }
   return cost;
@@ -479,7 +673,9 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
 
 export function coverageCounts(ctx: Ctx, grid: Grid) {
   const R = ctx.input.roles.length;
-  const cov = Array.from({ length: 7 }, () => Array.from({ length: R }, () => new Float32Array(SLOTS)));
+  const cov = Array.from({ length: 7 }, () =>
+    Array.from({ length: R }, () => new Float32Array(SLOTS)),
+  );
   for (const e of ctx.emps) {
     const cells = grid[e.id];
     if (!cells) continue;

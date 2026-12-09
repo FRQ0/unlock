@@ -37,7 +37,8 @@ export interface Employee {
   turno?: string;
 }
 
-export type Marca = '' | 'F' | 'T';
+/** '' = o sistema decide, 'F' = folga fixa, 'T' = trabalha, id de turno = trabalha nesse turno */
+export type Marca = string;
 
 export interface CoverageRule {
   id: string;

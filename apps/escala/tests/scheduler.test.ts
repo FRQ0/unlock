@@ -260,3 +260,24 @@ describe('domingo revezado: a turma da tarde trabalha de manhã no domingo dela'
   });
 });
 
+describe('turno combinado num dia', () => {
+  it('quem é da manhã trabalha à tarde na segunda, se combinado', () => {
+    const d = seedQueiroz();
+    d.roles = [{ id: 'pad', name: 'Padeiros diurnos' }];
+    d.templates = [
+      { id: 'm', start: 240, end: 720, breakMin: 15, color: 'rosa', days: [0, 1, 2, 3, 4, 5, 6] },
+      { id: 't', start: 720, end: 1230, breakMin: 15, color: 'agua', days: [0, 1, 2, 3, 4, 5, 6] },
+    ];
+    d.coverage = [{ id: 'c', role: 'pad', days: [0, 1, 2, 3, 4, 5, 6], start: 360, end: 720, min: 1 }];
+    d.laws = d.laws.map((l) => ({ ...l, daysOff: 2, regime: '5x2' as const, maxWeek: 44 }));
+    const mk = (id: string) => ({ ...d.employees[0], id, name: id, roles: ['pad'], turno: undefined, padrao: undefined, preferOffWeekdays: [] });
+    d.employees = [mk('A'), mk('B'), mk('C')];
+    d.employees[0].padrao = { a: ['t', 'F', '', '', '', '', ''] };
+    const input = buildInput(d, WEEK);
+    const res = generateSchedule(input, { seed: 1 });
+    expect(res.grid.A[0].t).toBe('t');
+    expect(res.grid.A[1].t).toBeNull();
+    expect(validateSchedule(input, res.grid).filter((v) => v.severity === 'erro').map((v) => v.message)).toEqual([]);
+  });
+});
+
