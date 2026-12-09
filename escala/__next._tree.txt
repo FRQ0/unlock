@@ -1,0 +1,4 @@
+:HL["/escala/_next/static/chunks/2d7t2bn8na18t.css","style"]
+:HL["https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,700;125,800;125,900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap","style"]
+1:[["children",{"s":"__PAGE__","h":160}]]
+0:{"b":"tcEXPtTIvK_ioR4N90iKB","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { seedPadaria, seedSorveteria } from '@/lib/seed';
+import { buildInput } from '@/lib/input';
+import { checkSwap, generateSchedule, validateSchedule, extraCandidates } from '@/lib/scheduler';
+import type { Grid, ScheduleInput } from '@/lib/scheduler';
+
+const WEEK = '2026-12-21';
+const errors = (input: ScheduleInput, g: Grid) => validateSchedule(input, g).filter((v) => v.severity === 'erro');
+
+describe('Sorveteria do Beto', () => {
+  for (const lawId of ['law-44', 'law-42', 'law-40']) {
+    it(`gera escala sem problemas no perfil ${lawId}`, () => {
+      const data = seedSorveteria();
+      data.activeLawId = lawId;
+      const input = buildInput(data, WEEK);
+      const res = generateSchedule(input, { seed: 1 });
+      expect(errors(input, res.grid).map((v) => v.message)).toEqual([]);
+      // dono só entra se precisar: no 6x1 dá pra fechar sem ele
+      if (lawId === 'law-44') expect(res.grid.beto.filter((c) => c.t).length).toBe(0);
+    });
+  }
+
+  it('mudar 42h para 40h refaz a escala sem problemas', () => {
+    const data = seedSorveteria();
+    const input42 = buildInput(data, WEEK);
+    const g42 = generateSchedule(input42, { seed: 1 }).grid;
+    data.laws.find((l) => l.id === 'law-42')!.maxWeek = 40;
+    const input40 = buildInput(data, WEEK);
+    const res = generateSchedule(input40, { current: g42, stabilityWeight: 5, seed: 2 });
+    expect(errors(input40, res.grid)).toEqual([]);
+  });
+
+  it('é determinístico com a mesma semente', () => {
+    const input = buildInput(seedSorveteria(), WEEK);
+    const a = generateSchedule(input, { seed: 3, timeBudgetMs: 60000 });
+    const b = generateSchedule(input, { seed: 3, timeBudgetMs: 60000 });
+    expect(a.grid).toEqual(b.grid);
+  });
+
+  it('acusa furo de cobertura com mensagem clara', () => {
+    const data = seedSorveteria();
+    const input = buildInput(data, WEEK);
+    const g = generateSchedule(input, { seed: 1 }).grid;
+    // tira todo mundo do turno da noite na quarta
+    for (const id of Object.keys(g)) if (g[id][2].t === 't14') g[id][2] = { t: null };
+    const v = errors(input, g).filter((x) => x.code === 'COBERTURA');
+    expect(v.length).toBeGreaterThan(0);
+    expect(v[0].message).toMatch(/Quarta, das 20h às 22h · Ninguém no balcão/);
+  });
+
+  it('acusa interjornada menor que 11h', () => {
+    const data = seedSorveteria();
+    data.templates.push({ id: 'cedo', start: 7 * 60, end: 15 * 60, breakMin: 60, color: 'ciano', days: [0, 1, 2, 3, 4, 5, 6] });
+    const input = buildInput(data, WEEK);
+    const g = generateSchedule(input, { seed: 1 }).grid;
+    g.julia[0] = { t: 't14', r: 'balcao' };
+    g.julia[1] = { t: 'cedo', r: 'balcao' };
+    expect(errors(input, g).some((v) => v.code === 'INTERJORNADA' && v.employeeId === 'julia')).toBe(true);
+  });
+
+  it('bloqueia o 3º domingo seguido', () => {
+    const data = seedSorveteria();
+    data.employees.find((e) => e.id === 'caio')!.sundayStreak = 2;
+    const input = buildInput(data, WEEK);
+    const res = generateSchedule(input, { seed: 1 });
+    expect(res.grid.caio[6].t).toBeNull();
+    const g = res.grid;
+    g.caio[6] = { t: 't12', r: 'balcao' };
+    expect(errors(input, g).some((v) => v.code === 'DOMINGO')).toBe(true);
+  });
+
+  it('troca de folga válida passa e inválida é bloqueada com explicação', () => {
+    const data = seedSorveteria();
+    const input = buildInput(data, WEEK);
+    const g = generateSchedule(input, { seed: 1 }).grid;
+    // troca de turno no mesmo dia entre duas pessoas que trabalham: não muda cobertura
+    const staff = ['julia', 'caio', 'lara', 'davi', 'nina'];
+    let ok = false;
+    for (const a of staff) for (const b of staff) for (let d = 0; d < 7; d++) {
+      if (ok || a === b || !g[a][d].t || !g[b][d].t || g[a][d].t === g[b][d].t) continue;
+      const r = checkSwap(input, g, { kind: 'turno', requesterId: a, colleagueId: b, dayA: d });
+      if (r.ok) ok = true;
+    }
+    expect(ok).toBe(true);
+    // passar o turno pra quem está de folga e já trabalha 5 dias quebra a regra de folgas
+    let blocked = false;
+    for (const a of staff) for (const b of staff) for (let d = 0; d < 7; d++) {
+      if (blocked || a === b || !g[a][d].t || g[b][d].t) continue;
+      const r = checkSwap(input, g, { kind: 'turno', requesterId: a, colleagueId: b, dayA: d });
+      if (!r.ok) {
+        blocked = true;
+        expect(r.checks.some((c) => !c.ok)).toBe(true);
+      }
+    }
+    expect(blocked).toBe(true);
+  });
+
+  it('intermitente aparece como opção de extra', () => {
+    const data = seedSorveteria();
+    const input = buildInput(data, WEEK);
+    const g = generateSchedule(input, { seed: 1 }).grid;
+    const c = extraCandidates(input, g, 5, 't14', 'balcao');
+    expect(c.some((x) => x.id === 'bia')).toBe(true);
+  });
+});
+
+describe('Padaria', () => {
+  for (const lawId of ['law-44', 'law-42', 'law-40']) {
+    it(`gera escala sem problemas no perfil ${lawId}`, () => {
+      const data = seedPadaria();
+      data.activeLawId = lawId;
+      const input = buildInput(data, WEEK);
+      const res = generateSchedule(input, { seed: 1, timeBudgetMs: 6000 });
+      expect(errors(input, res.grid).map((v) => v.message)).toEqual([]);
+    });
+  }
+
+  it('aprendiz menor nunca pega turno de 8h nem noturno', () => {
+    const data = seedPadaria();
+    const input = buildInput(data, WEEK);
+    const res = generateSchedule(input, { seed: 1, timeBudgetMs: 6000 });
+    for (const c of res.grid.joao) if (c.t) expect(['p08', 'p06d']).toContain(c.t);
+  });
+});
