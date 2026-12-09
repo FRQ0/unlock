@@ -1,0 +1,465 @@
+'use client';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Ic } from '@/lib/icones';
+import { brl, linkWhats } from '@/lib/formato';
+import type { Bairro, Categoria, Fidelidade, Grupo, ItemCarrinho, Produto } from '@/lib/tipos';
+import { criarPedido, meuPerfil, previa, type DadosPedido } from './acoes';
+
+type LojaPublica = {
+  slug: string; nome: string; cor: string; logo_url: string | null; capa_url: string | null; whatsapp: string | null; instagram: string | null;
+  endereco: string | null; cidade: string | null; pedido_minimo: number; tempo_entrega: string | null;
+  aceita_entrega: boolean; aceita_retirada: boolean; pagamentos: { pix: boolean; dinheiro: boolean; cartao: boolean }; fidelidade: Fidelidade;
+};
+type Perfil = Awaited<ReturnType<typeof meuPerfil>>;
+type Linha = ItemCarrinho & { chave: string };
+
+const precoComEscolhas = (p: Produto, esc: ItemCarrinho['escolhas']) =>
+  Number(p.preco) + (p.grupos || []).reduce((s, g) => s + (esc.find((e) => e.g === g.nome)?.o || []).reduce((t, n) => t + (Number(g.opcoes.find((o) => o.nome === n)?.preco) || 0), 0), 0);
+
+export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; proxima: string; categorias: Categoria[]; produtos: Produto[]; bairros: Bairro[] }) {
+  const { loja, aberta, produtos, bairros } = props;
+  const router = useRouter();
+  const busca = useSearchParams();
+  const kCar = `pd_car_${loja.slug}`, kCli = `pd_cli_${loja.slug}`, kOri = `pd_ori_${loja.slug}`;
+
+  const [carrinho, setCarrinho] = useState<Linha[]>([]);
+  const [perfil, setPerfil] = useState<Perfil>(null);
+  const [aberto, setAberto] = useState<Produto | null>(null);
+  const [checkout, setCheckout] = useState(false);
+  const [cupomUrl, setCupomUrl] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const mapa = useMemo(() => new Map(produtos.map((p) => [p.id, p])), [produtos]);
+
+  // carrega carrinho, origem e cliente reconhecido
+  useEffect(() => {
+    try { setCarrinho(JSON.parse(localStorage.getItem(kCar) || '[]')); } catch {}
+    const ori = busca.get('origem');
+    if (ori && !localStorage.getItem(kOri)) localStorage.setItem(kOri, ori);
+    const cup = busca.get('cupom');
+    if (cup) setCupomUrl(cup.toUpperCase());
+    const tk = localStorage.getItem(kCli);
+    if (tk) meuPerfil(loja.slug, tk).then(setPerfil).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { localStorage.setItem(kCar, JSON.stringify(carrinho)); }, [carrinho, kCar]);
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2200); return () => clearTimeout(t); }, [toast]);
+
+  const linhasValidas = carrinho.filter((l) => mapa.has(l.produto_id));
+  const qtdTotal = linhasValidas.reduce((s, l) => s + l.qtd, 0);
+  const subtotal = linhasValidas.reduce((s, l) => s + precoComEscolhas(mapa.get(l.produto_id)!, l.escolhas) * l.qtd, 0);
+
+  function adicionar(item: ItemCarrinho) {
+    const chave = item.produto_id + JSON.stringify(item.escolhas) + (item.obs || '');
+    setCarrinho((c) => {
+      const i = c.findIndex((l) => l.chave === chave);
+      if (i >= 0) { const n = [...c]; n[i] = { ...n[i], qtd: Math.min(50, n[i].qtd + item.qtd) }; return n; }
+      return [...c, { ...item, chave }];
+    });
+    setToast('Adicionado ao carrinho');
+  }
+
+  function pedirDeNovo() {
+    if (!perfil?.ultimo) return;
+    let n = 0;
+    for (const it of perfil.ultimo.itens) {
+      const p = mapa.get(it.produto_id);
+      if (!p || p.esgotado) continue;
+      adicionar({ produto_id: it.produto_id, qtd: it.qtd, escolhas: it.escolhas || [], obs: it.obs });
+      n++;
+    }
+    if (n) setCheckout(true); else setToast('Os itens do último pedido não estão disponíveis hoje');
+  }
+
+  const destaques = produtos.filter((p) => p.destaque && !p.esgotado).slice(0, 5);
+  const temModelo3d = destaques.some((p) => p.modelo_url);
+  const cats = props.categorias.filter((c) => produtos.some((p) => p.categoria_id === c.id));
+  const semCat = produtos.filter((p) => !p.categoria_id || !cats.some((c) => c.id === p.categoria_id));
+
+  return (
+    <>
+      {temModelo3d && <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js" async />}
+      <header className="vt-capa" style={loja.capa_url ? { backgroundImage: `linear-gradient(180deg,rgba(14,17,22,.15),#0E1116 92%),url(${loja.capa_url})` } : undefined}>
+        <div className="vt-w">
+          <div className="vt-id">
+            {loja.logo_url ? <img src={loja.logo_url} alt="" className="vt-logo" /> : <div className="vt-logo vt-logo-letra">{loja.nome[0]}</div>}
+            <div style={{ minWidth: 0 }}>
+              <h1 className="vt-nome">{loja.nome}</h1>
+              <div className="vt-meta">
+                <span className={`tag ${aberta ? 't-ok' : 't-er'}`}>{aberta ? 'Aberto agora' : props.proxima}</span>
+                {loja.tempo_entrega && <span className="peq linha" style={{ gap: 5 }}><Ic n="relogio" className="ic ic-p" />{loja.tempo_entrega}</span>}
+                {loja.pedido_minimo > 0 && <span className="peq">Mínimo {brl(loja.pedido_minimo)}</span>}
+              </div>
+            </div>
+          </div>
+          <div className="vt-acoes">
+            {loja.whatsapp && <a className="btn btn-con btn-pq" href={linkWhats(loja.whatsapp, `Oi! Vim pelo cardápio da ${loja.nome}`)} target="_blank" rel="noopener"><Ic n="zap" />WhatsApp</a>}
+            {loja.instagram && <a className="btn btn-con btn-pq" href={`https://instagram.com/${loja.instagram.replace('@', '')}`} target="_blank" rel="noopener">Instagram</a>}
+          </div>
+        </div>
+      </header>
+
+      <main className="vt-w vt-main">
+        {!aberta && <div className="aviso a-av" style={{ marginBottom: 16 }}><Ic n="relogio" /><div><b>Estamos fechados agora.</b> {props.proxima}. Dá para olhar o cardápio à vontade.</div></div>}
+        {cupomUrl && <div className="aviso a-ok" style={{ marginBottom: 16 }}><Ic n="ticket" /><div><b>Cupom {cupomUrl} guardado.</b> Ele entra sozinho no seu pedido.</div></div>}
+
+        {perfil && (
+          <section className="vt-ola entra">
+            <div className="entre" style={{ alignItems: 'flex-start' }}>
+              <div>
+                <span className="rot">Que bom te ver de novo</span>
+                <h2 className="h3" style={{ marginTop: 2 }}>Oi, {perfil.nome.split(' ')[0]}!</h2>
+              </div>
+              {perfil.ultimo && <button className="btn btn-acento btn-pq" onClick={pedirDeNovo} disabled={!aberta}><Ic n="pedido" />Pedir de novo</button>}
+            </div>
+            <Fidel f={loja.fidelidade} selos={perfil.selos} cashback={perfil.cashback} />
+            {perfil.premios.map((p) => (
+              <div key={p.codigo} className="aviso a-ok" style={{ marginTop: 10 }}><Ic n="presente" /><div><b>Você ganhou: {loja.fidelidade.premio}!</b> Cupom <b>{p.codigo}</b>{Number(p.valor) > 0 ? ` (vale ${brl(Number(p.valor))})` : ''}. Use no próximo pedido.</div></div>
+            ))}
+            {perfil.ultimo && perfil.ultimo.status !== 'entregue' && (
+              <a className="btn-txt btn" href={`/${loja.slug}/pedido/${perfil.ultimo.token}`}>Acompanhar pedido #{perfil.ultimo.numero} <Ic n="seta" /></a>
+            )}
+          </section>
+        )}
+
+        {!perfil && loja.fidelidade?.tipo !== 'off' && (
+          <div className="vt-fid-chamada"><Ic n="presente" /><span>{loja.fidelidade.tipo === 'selos' ? <>A cada pedido direto você ganha 1 selo. Com <b>{loja.fidelidade.meta}</b>, ganha <b>{loja.fidelidade.premio}</b>.</> : <>Pedindo direto, <b>{loja.fidelidade.cashback_pct}%</b> do valor volta pra você usar no próximo pedido.</>}</span></div>
+        )}
+
+        {destaques.length > 0 && (
+          <section className="vt-dest">
+            <span className="rot">Os mais pedidos</span>
+            <div className="vt-dest-lista">
+              {destaques.map((p) => (
+                <button key={p.id} className="vt-dest-card" onClick={() => setAberto(p)}>
+                  <Midia p={p} animar />
+                  <div className="vt-dest-info"><b>{p.nome}</b><span>{brl(Number(p.preco))}{(p.grupos || []).some((g) => g.opcoes.some((o) => Number(o.preco) > 0)) ? '+' : ''}</span></div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {cats.length > 1 && (
+          <nav className="vt-cats" aria-label="Categorias">
+            {cats.map((c) => <a key={c.id} href={`#c-${c.id}`}>{c.nome}</a>)}
+          </nav>
+        )}
+
+        {cats.map((c) => (
+          <section key={c.id} id={`c-${c.id}`} className="vt-cat">
+            <h2 className="h3">{c.nome}</h2>
+            {produtos.filter((p) => p.categoria_id === c.id).map((p) => <LinhaProduto key={p.id} p={p} onAbrir={() => setAberto(p)} />)}
+          </section>
+        ))}
+        {semCat.length > 0 && (
+          <section className="vt-cat">
+            {cats.length > 0 && <h2 className="h3">Outros</h2>}
+            {semCat.map((p) => <LinhaProduto key={p.id} p={p} onAbrir={() => setAberto(p)} />)}
+          </section>
+        )}
+        {produtos.length === 0 && <div className="vazio"><b>Cardápio sendo montado</b>Volte daqui a pouquinho.</div>}
+
+        <footer className="vt-rodape">
+          {loja.endereco && <p className="linha" style={{ justifyContent: 'center', gap: 6 }}><Ic n="pin" className="ic ic-p" />{loja.endereco}{loja.cidade ? ` · ${loja.cidade}` : ''}</p>}
+          <p>Pedido direto, sem taxa de aplicativo.</p>
+          <a href="/" className="vt-feito">Feito com <b>Pede Direto</b> · Queiroz Gestão</a>
+        </footer>
+      </main>
+
+      {qtdTotal > 0 && !checkout && !aberto && (
+        <button className="vt-barra entra" onClick={() => setCheckout(true)}>
+          <span className="vt-barra-qtd">{qtdTotal}</span>
+          <span>Ver carrinho</span>
+          <b className="num">{brl(subtotal)}</b>
+        </button>
+      )}
+
+      {aberto && <ModalProduto p={aberto} aberta={aberta} onFechar={() => setAberto(null)} onAdicionar={(i) => { adicionar(i); setAberto(null); }} />}
+
+      {checkout && (
+        <Checkout
+          loja={loja} aberta={aberta} bairros={bairros} mapa={mapa} carrinho={linhasValidas} setCarrinho={setCarrinho}
+          perfil={perfil} cupomInicial={cupomUrl} origem={typeof window !== 'undefined' ? localStorage.getItem(kOri) : null}
+          onFechar={() => setCheckout(false)}
+          onFeito={(pedido, cliente) => { localStorage.setItem(kCli, cliente); localStorage.removeItem(kCar); localStorage.removeItem(kOri); router.push(`/${loja.slug}/pedido/${pedido}`); }}
+        />
+      )}
+      {toast && <div className="vt-toast" role="status">{toast}</div>}
+    </>
+  );
+}
+
+function Fidel({ f, selos, cashback }: { f: Fidelidade; selos: number; cashback: number }) {
+  if (!f || f.tipo === 'off') return null;
+  if (f.tipo === 'cashback') return <div className="vt-fid"><span className="rot">Seu crédito</span><b className="num" style={{ fontSize: 22 }}>{brl(cashback)}</b><span className="peq">Usa no checkout. {f.cashback_pct}% de cada pedido direto volta pra você.</span></div>;
+  const meta = Math.max(2, Number(f.meta) || 10);
+  return (
+    <div className="vt-fid">
+      <div className="entre"><span className="rot">Cartão fidelidade</span><span className="peq">Faltam {meta - selos} para {f.premio}</span></div>
+      <div className="vt-selos">{Array.from({ length: meta }, (_, i) => <i key={i} className={i < selos ? 'on' : ''}>{i < selos ? <Ic n="ok" /> : i + 1}</i>)}</div>
+    </div>
+  );
+}
+
+function Midia({ p, animar }: { p: Produto; animar?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [ver, setVer] = useState(false);
+  useEffect(() => {
+    if (!animar || !ref.current) return;
+    const lento = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (lento?.saveData || /2g/.test(lento?.effectiveType || '')) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVer(true); io.disconnect(); } }, { rootMargin: '100px' });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [animar]);
+  return (
+    <div ref={ref} className="vt-midia">
+      {ver && p.modelo_url ? (
+        // @ts-expect-error web component do Google (model-viewer)
+        <model-viewer src={p.modelo_url} poster={p.foto_url || undefined} auto-rotate camera-controls disable-zoom style={{ width: '100%', height: '100%', background: 'transparent' }} />
+      ) : ver && p.video_url ? (
+        <video src={p.video_url} poster={p.foto_url || undefined} autoPlay muted loop playsInline preload="metadata" />
+      ) : p.foto_url ? (
+        <img src={p.foto_url} alt="" loading="lazy" />
+      ) : (
+        <div className="vt-sem-foto"><Ic n="cardapio" /></div>
+      )}
+      {(p.video_url || p.modelo_url) && <span className="vt-selo3d">{p.modelo_url ? '3D' : '▶'}</span>}
+    </div>
+  );
+}
+
+function LinhaProduto({ p, onAbrir }: { p: Produto; onAbrir: () => void }) {
+  const aPartir = (p.grupos || []).some((g) => g.min > 0 && g.opcoes.some((o) => Number(o.preco) > 0));
+  return (
+    <button className={`vt-prod ${p.esgotado ? 'esg' : ''}`} onClick={onAbrir} disabled={p.esgotado}>
+      <div className="vt-prod-txt">
+        <b>{p.nome}</b>
+        {p.descricao && <span className="vt-desc">{p.descricao}</span>}
+        <span className="vt-preco num">{p.esgotado ? 'Esgotado hoje' : `${aPartir ? 'a partir de ' : ''}${brl(Number(p.preco))}`}</span>
+      </div>
+      {p.foto_url ? <img src={p.foto_url} alt="" loading="lazy" className="vt-prod-foto" /> : null}
+      {!p.esgotado && <span className="vt-mais"><Ic n="mais" /></span>}
+    </button>
+  );
+}
+
+function ModalProduto({ p, aberta, onFechar, onAdicionar }: { p: Produto; aberta: boolean; onFechar: () => void; onAdicionar: (i: ItemCarrinho) => void }) {
+  const grupos: Grupo[] = p.grupos || [];
+  const [esc, setEsc] = useState<Record<string, string[]>>(() => Object.fromEntries(grupos.map((g) => [g.nome, g.min === 1 && g.max === 1 && g.opcoes.length ? [g.opcoes[0].nome] : []])));
+  const [qtd, setQtd] = useState(1);
+  const [obs, setObs] = useState('');
+  useEffect(() => { const f = (e: KeyboardEvent) => e.key === 'Escape' && onFechar(); addEventListener('keydown', f); document.body.style.overflow = 'hidden'; return () => { removeEventListener('keydown', f); document.body.style.overflow = ''; }; }, [onFechar]);
+  const escolhas = Object.entries(esc).map(([g, o]) => ({ g, o }));
+  const unit = precoComEscolhas(p, escolhas);
+  const faltando = grupos.find((g) => (esc[g.nome] || []).length < (g.min || 0));
+
+  function alternar(g: Grupo, nome: string) {
+    setEsc((s) => {
+      const atual = s[g.nome] || [];
+      if (g.max === 1) return { ...s, [g.nome]: atual[0] === nome && g.min === 0 ? [] : [nome] };
+      if (atual.includes(nome)) return { ...s, [g.nome]: atual.filter((n) => n !== nome) };
+      if (g.max && atual.length >= g.max) return s;
+      return { ...s, [g.nome]: [...atual, nome] };
+    });
+  }
+
+  return (
+    <div className="vt-fundo" onClick={onFechar}>
+      <div className="vt-folha entra" role="dialog" aria-modal="true" aria-label={p.nome} onClick={(e) => e.stopPropagation()}>
+        <button className="vt-fechar" onClick={onFechar} aria-label="Fechar"><Ic n="x" /></button>
+        {(p.foto_url || p.video_url || p.modelo_url) && <div className="vt-folha-midia"><Midia p={p} animar /></div>}
+        <div className="vt-folha-corpo">
+          <h2 className="h2">{p.nome}</h2>
+          {p.descricao && <p className="peq" style={{ marginTop: 6 }}>{p.descricao}</p>}
+          {grupos.map((g) => (
+            <fieldset key={g.nome} className="vt-grupo">
+              <legend className="entre" style={{ width: '100%' }}>
+                <b>{g.nome}</b>
+                <span className={`tag ${g.min > 0 ? 't-la' : 't-ne'}`}>{g.min > 0 ? 'Obrigatório' : 'Opcional'}{g.max > 1 ? ` · até ${g.max}` : ''}</span>
+              </legend>
+              {g.opcoes.map((o) => {
+                const on = (esc[g.nome] || []).includes(o.nome);
+                return (
+                  <label key={o.nome} className={`vt-op ${on ? 'on' : ''}`}>
+                    <input type={g.max === 1 ? 'radio' : 'checkbox'} name={g.nome} checked={on} onChange={() => alternar(g, o.nome)} onClick={() => g.max === 1 && on && g.min === 0 && alternar(g, o.nome)} />
+                    <span>{o.nome}</span>
+                    {Number(o.preco) > 0 && <span className="num peq">+ {brl(Number(o.preco))}</span>}
+                  </label>
+                );
+              })}
+            </fieldset>
+          ))}
+          <label className="campo" style={{ marginTop: 18 }}>Alguma observação?
+            <textarea rows={2} maxLength={200} placeholder="Ex.: sem cebola, bem passado" value={obs} onChange={(e) => setObs(e.target.value)} />
+          </label>
+        </div>
+        <div className="vt-folha-pe">
+          <div className="vt-qtd">
+            <button onClick={() => setQtd((q) => Math.max(1, q - 1))} aria-label="Menos"><Ic n="menos" /></button>
+            <b className="num">{qtd}</b>
+            <button onClick={() => setQtd((q) => Math.min(50, q + 1))} aria-label="Mais"><Ic n="mais" /></button>
+          </div>
+          <button className="btn btn-acento" style={{ flex: 1 }} disabled={!!faltando} onClick={() => onAdicionar({ produto_id: p.id, qtd, escolhas: escolhas.filter((e) => e.o.length), obs: obs.trim() || undefined })}>
+            {faltando ? `Escolha: ${faltando.nome}` : <>Adicionar <span className="num">{brl(unit * qtd)}</span></>}
+          </button>
+        </div>
+        {!aberta && <p className="peq" style={{ textAlign: 'center', padding: '0 16px 14px' }}>Loja fechada: você pode montar o carrinho, mas só envia quando abrir.</p>}
+      </div>
+    </div>
+  );
+}
+
+function Checkout(props: {
+  loja: LojaPublica; aberta: boolean; bairros: Bairro[]; mapa: Map<string, Produto>; carrinho: Linha[];
+  setCarrinho: React.Dispatch<React.SetStateAction<Linha[]>>; perfil: Perfil; cupomInicial: string | null; origem: string | null;
+  onFechar: () => void; onFeito: (pedido: string, cliente: string) => void;
+}) {
+  const { loja, perfil, mapa, carrinho } = props;
+  const pagIni = loja.pagamentos.pix ? 'pix' : loja.pagamentos.dinheiro ? 'dinheiro' : 'cartao';
+  const [tipo, setTipo] = useState<'entrega' | 'retirada'>(loja.aceita_entrega ? 'entrega' : 'retirada');
+  const [nome, setNome] = useState(perfil?.nome || '');
+  const [tel, setTel] = useState(perfil?.telefone || '');
+  const [bairroId, setBairroId] = useState(() => props.bairros.find((b) => b.nome === perfil?.endereco?.bairro)?.id || '');
+  const [rua, setRua] = useState(perfil?.endereco?.rua || '');
+  const [numero, setNumero] = useState(perfil?.endereco?.numero || '');
+  const [comp, setComp] = useState(perfil?.endereco?.complemento || '');
+  const [ref, setRef] = useState(perfil?.endereco?.referencia || '');
+  const [pag, setPag] = useState<DadosPedido['pagamento']>(pagIni);
+  const [troco, setTroco] = useState('');
+  const [cupom, setCupom] = useState(props.cupomInicial || perfil?.premios?.[0]?.codigo || '');
+  const [usarCb, setUsarCb] = useState(false);
+  const [obs, setObs] = useState('');
+  const [optIn, setOptIn] = useState(false);
+  const [tot, setTot] = useState<{ subtotal: number; taxa: number; desconto: number; cashback: number; total: number; cupomMsg?: string } | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const tokenCli = typeof window !== 'undefined' ? localStorage.getItem(`pd_cli_${loja.slug}`) : null;
+
+  useEffect(() => { document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = ''; }; }, []);
+  useEffect(() => {
+    if (!carrinho.length) { setTot(null); return; }
+    const t = setTimeout(() => {
+      previa(loja.slug, { carrinho: carrinho.map(({ chave: _c, ...i }) => i), tipo, bairroId, cupom, telefone: tel, tokenCliente: tokenCli, usarCashback: usarCb })
+        .then((r) => { if (r.ok) { setTot(r.dados); setErro(null); } else setErro(r.erro); });
+    }, 350);
+    return () => clearTimeout(t);
+  }, [carrinho, tipo, bairroId, cupom, tel, usarCb, loja.slug, tokenCli]);
+
+  function mudarQtd(chave: string, d: number) {
+    props.setCarrinho((c) => c.map((l) => (l.chave === chave ? { ...l, qtd: l.qtd + d } : l)).filter((l) => l.qtd > 0));
+  }
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    setErro(null); setEnviando(true);
+    const r = await criarPedido(loja.slug, {
+      carrinho: carrinho.map(({ chave: _c, ...i }) => i), nome, telefone: tel, tokenCliente: tokenCli, tipo, bairroId,
+      endereco: tipo === 'entrega' ? { rua, numero, complemento: comp, referencia: ref, bairro: '' } : null,
+      pagamento: pag, trocoPara: troco ? Number(troco.replace(',', '.')) : null, cupom, usarCashback: usarCb, observacao: obs, origem: props.origem, optIn,
+    });
+    setEnviando(false);
+    if (r.ok) props.onFeito(r.dados.pedido, r.dados.cliente); else setErro(r.erro);
+  }
+
+  const podeCashback = !!perfil && perfil.cashback > 0 && loja.fidelidade.tipo === 'cashback';
+
+  return (
+    <div className="vt-fundo" onClick={props.onFechar}>
+      <form className="vt-folha vt-check entra" onClick={(e) => e.stopPropagation()} onSubmit={enviar} aria-label="Finalizar pedido">
+        <div className="vt-check-topo">
+          <button type="button" className="vt-fechar estatico" onClick={props.onFechar} aria-label="Voltar ao cardápio"><Ic n="voltar" /></button>
+          <h2 className="h3">Seu pedido</h2>
+        </div>
+        <div className="vt-folha-corpo">
+          {carrinho.length === 0 && <div className="vazio"><b>Carrinho vazio</b>Escolha algo no cardápio.</div>}
+          {carrinho.map((l) => {
+            const p = mapa.get(l.produto_id)!;
+            return (
+              <div key={l.chave} className="vt-item">
+                <div style={{ minWidth: 0 }}>
+                  <b>{p.nome}</b>
+                  {l.escolhas.map((e) => <span key={e.g} className="peq vt-esc">{e.g}: {e.o.join(', ')}</span>)}
+                  {l.obs && <span className="peq vt-esc">Obs.: {l.obs}</span>}
+                  <span className="num" style={{ fontWeight: 700 }}>{brl(precoComEscolhas(p, l.escolhas) * l.qtd)}</span>
+                </div>
+                <div className="vt-qtd pq">
+                  <button type="button" onClick={() => mudarQtd(l.chave, -1)} aria-label="Menos">{l.qtd === 1 ? <Ic n="lixo" /> : <Ic n="menos" />}</button>
+                  <b className="num">{l.qtd}</b>
+                  <button type="button" onClick={() => mudarQtd(l.chave, 1)} aria-label="Mais"><Ic n="mais" /></button>
+                </div>
+              </div>
+            );
+          })}
+
+          {carrinho.length > 0 && (
+            <>
+              {loja.aceita_entrega && loja.aceita_retirada && (
+                <div className="vt-seg" role="radiogroup" aria-label="Entrega ou retirada">
+                  <button type="button" className={tipo === 'entrega' ? 'on' : ''} onClick={() => setTipo('entrega')}><Ic n="moto" />Entrega</button>
+                  <button type="button" className={tipo === 'retirada' ? 'on' : ''} onClick={() => setTipo('retirada')}><Ic n="loja" />Retirar</button>
+                </div>
+              )}
+              <div className="grade g2" style={{ marginTop: 14 }}>
+                <label className="campo">Seu nome<input required value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></label>
+                <label className="campo">WhatsApp com DDD<input required inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="(34) 99999-9999" autoComplete="tel" /></label>
+              </div>
+              {tipo === 'entrega' ? (
+                <div className="grade" style={{ marginTop: 12 }}>
+                  <label className="campo">Bairro
+                    <select required value={bairroId} onChange={(e) => setBairroId(e.target.value)}>
+                      <option value="">Escolha o bairro</option>
+                      {props.bairros.map((b) => <option key={b.id} value={b.id}>{b.nome} · {Number(b.taxa) ? brl(Number(b.taxa)) : 'grátis'}</option>)}
+                    </select>
+                  </label>
+                  <div className="grade" style={{ gridTemplateColumns: '1fr 110px' }}>
+                    <label className="campo">Rua<input required value={rua} onChange={(e) => setRua(e.target.value)} autoComplete="address-line1" /></label>
+                    <label className="campo">Número<input required value={numero} onChange={(e) => setNumero(e.target.value)} /></label>
+                  </div>
+                  <div className="grade g2">
+                    <label className="campo">Complemento<input value={comp} onChange={(e) => setComp(e.target.value)} placeholder="Apto, bloco" /></label>
+                    <label className="campo">Referência<input value={ref} onChange={(e) => setRef(e.target.value)} placeholder="Perto de..." /></label>
+                  </div>
+                </div>
+              ) : (
+                <p className="peq" style={{ marginTop: 12 }}>Retirada no balcão{loja.endereco ? `: ${loja.endereco}` : ''}.</p>
+              )}
+
+              <span className="rot" style={{ display: 'block', marginTop: 20 }}>Pagamento</span>
+              <div className="vt-seg" style={{ marginTop: 8 }}>
+                {loja.pagamentos.pix && <button type="button" className={pag === 'pix' ? 'on' : ''} onClick={() => setPag('pix')}>Pix</button>}
+                {loja.pagamentos.dinheiro && <button type="button" className={pag === 'dinheiro' ? 'on' : ''} onClick={() => setPag('dinheiro')}>Dinheiro</button>}
+                {loja.pagamentos.cartao && <button type="button" className={pag === 'cartao' ? 'on' : ''} onClick={() => setPag('cartao')}>Cartão na {tipo === 'entrega' ? 'entrega' : 'retirada'}</button>}
+              </div>
+              {pag === 'pix' && <p className="peq" style={{ marginTop: 8 }}>O código Pix aparece na próxima tela, com o valor certinho.</p>}
+              {pag === 'dinheiro' && <label className="campo" style={{ marginTop: 10 }}>Troco para quanto? (opcional)<input inputMode="decimal" value={troco} onChange={(e) => setTroco(e.target.value)} placeholder="Ex.: 100" /></label>}
+
+              <div className="grade g2" style={{ marginTop: 16 }}>
+                <label className="campo">Cupom<input value={cupom} onChange={(e) => setCupom(e.target.value.toUpperCase())} placeholder="Tem cupom?" /></label>
+                <label className="campo">Observação do pedido<input value={obs} onChange={(e) => setObs(e.target.value)} maxLength={300} placeholder="Ex.: interfone quebrado" /></label>
+              </div>
+              {tot?.cupomMsg && <p style={{ color: 'var(--aviso)', fontSize: 13, marginTop: 6 }}>{tot.cupomMsg}</p>}
+              {podeCashback && <label className="check" style={{ marginTop: 14 }}><input type="checkbox" checked={usarCb} onChange={(e) => setUsarCb(e.target.checked)} />Usar meu crédito de {brl(perfil!.cashback)}</label>}
+              {!perfil?.opt_in && <label className="check" style={{ marginTop: 12 }}><input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} />Quero receber promoções da {loja.nome} pelo WhatsApp (dá para sair quando quiser).</label>}
+
+              <div className="vt-totais">
+                <div className="entre"><span>Itens</span><span className="num">{brl(tot?.subtotal ?? 0)}</span></div>
+                {tipo === 'entrega' && <div className="entre"><span>Entrega</span><span className="num">{bairroId ? (tot?.taxa ? brl(tot.taxa) : 'Grátis') : '—'}</span></div>}
+                {!!tot?.desconto && <div className="entre" style={{ color: 'var(--ok)' }}><span>Desconto</span><span className="num">− {brl(tot.desconto)}</span></div>}
+                {!!tot?.cashback && <div className="entre" style={{ color: 'var(--ok)' }}><span>Seu crédito</span><span className="num">− {brl(tot.cashback)}</span></div>}
+                <div className="entre vt-total"><span>Total</span><span className="num">{brl(tot?.total ?? 0)}</span></div>
+              </div>
+            </>
+          )}
+          {erro && <div className="aviso a-er" style={{ marginTop: 12 }} role="alert"><Ic n="x" /><div>{erro}</div></div>}
+        </div>
+        <div className="vt-folha-pe">
+          <button className="btn btn-acento btn-bloco" disabled={!carrinho.length || enviando || !props.aberta}>
+            {!props.aberta ? 'Loja fechada agora' : enviando ? 'Enviando…' : <>Fazer pedido · <span className="num">{brl(tot?.total ?? 0)}</span></>}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

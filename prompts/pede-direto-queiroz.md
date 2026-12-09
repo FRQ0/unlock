@@ -3,6 +3,8 @@
 > Cole tudo abaixo (da linha "Você é..." até o fim) no Claude Code, Lovable, Bolt, v0 ou no dev que for construir.
 > Nome do produto é sugestão: troque "Pede Direto" se quiser. A marca mãe é sempre **Queiroz Gestão**.
 
+> **Decisão atual (v1): sem API paga do WhatsApp.** Enquanto não houver clientes pagando, tudo que é WhatsApp usa links `wa.me` (grátis): o sistema monta a mensagem e o dono toca para enviar. A IA atendente (3.3) e os disparos automáticos (3.4 e 3.7, camada 2) ficam para quando a receita pagar a API.
+
 ---
 
 Você é um time sênior: arquiteto de software, dev full-stack, designer de produto e estrategista de growth para pequenos restaurantes brasileiros. Vai construir do zero um SaaS **multi-loja** chamado **Pede Direto**, da **Queiroz Gestão** (Frutal-MG). Não pule nenhuma seção. Quando algo estiver ambíguo, escolha a opção mais simples para o dono do restaurante e anote a decisão no `DECISOES.md`.
