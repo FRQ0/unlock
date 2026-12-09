@@ -14,6 +14,7 @@ export const W = {
   OVER_NORMAL_DAY: 200,
   EXTRA_HOUR: 300,
   SOFT_RULE: 200,
+  MISSING_DAY: 600, // CLT trabalhando menos dias do que o regime pede (5x2 = 5 dias)
 };
 
 export interface Ctx {
@@ -191,6 +192,27 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
             employeeId: e.id,
             message: `${e.name} teria ${off} folga${off === 1 ? '' : 's'} na semana. A escala ${law.regime} pede ${law.daysOff}.`,
           });
+      }
+      if (e.kind === 'clt' && e.contractHours > 0) {
+        const open = 7 - (ctx.input.closedDays?.length ?? 0);
+        const fechado = ctx.input.closedDays ?? [];
+        const ausente = new Set(e.unavailableWeekdays.filter((d) => !fechado.includes(d)));
+        for (const u of ctx.input.unavailability) {
+          const d = ctx.input.dates.indexOf(u.date);
+          if (u.employeeId === e.id && d >= 0 && !fechado.includes(d)) ausente.add(d);
+        }
+        const blocked = ausente.size;
+        const target = Math.max(0, Math.min(7 - law.daysOff, open) - blocked); // férias e atestado contam como dia cumprido
+        if (worked < target) {
+          cost += W.MISSING_DAY * (target - worked);
+          if (out)
+            out.push({
+              code: 'FOLGAS',
+              severity: 'alerta',
+              employeeId: e.id,
+              message: `${e.name} trabalharia só ${worked} dia${worked === 1 ? '' : 's'}. A escala ${law.regime} pede ${target}.`,
+            });
+        }
       }
       const limit = weekLimit(e, ctx);
       if (hours > limit + 1e-6) {

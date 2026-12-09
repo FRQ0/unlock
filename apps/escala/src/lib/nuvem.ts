@@ -3,6 +3,7 @@
 const URL_ = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY || '';
 export const cloudOn = Boolean(URL_ && KEY);
+export const ESPACO_FIXO = process.env.NEXT_PUBLIC_ESPACO_ID || '';
 
 async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
   const r = await fetch(`${URL_}/rest/v1/rpc/${fn}`, {
@@ -16,8 +17,8 @@ async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
 
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
-export async function criarEspaco(nome: string, dados: unknown) {
-  const rows = await rpc<{ id: string; versao: number }[]>('escala_criar', { p_nome: nome, p_dados: dados });
+export async function criarEspaco(nome: string, dados: unknown, id?: string) {
+  const rows = await rpc<{ id: string; versao: number }[]>('escala_criar', { p_nome: nome, p_dados: dados, p_id: id ?? null });
   return rows[0];
 }
 export async function lerEspaco(id: string) {

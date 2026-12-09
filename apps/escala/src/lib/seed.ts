@@ -174,13 +174,56 @@ export function withDemoWeek(data: CompanyData, withRequest: boolean): CompanyDa
   return data;
 }
 
-export function initialState(): AppState {
-  const a = withDemoWeek(seedSorveteria(), true);
-  const b = withDemoWeek(seedPadaria(), false);
+/** Queiroz Gestão: estabelecimento de exemplo, 5x2, aberto de segunda a sábado. */
+export function seedQueiroz(): CompanyData {
+  const SEG_SEX = [0, 1, 2, 3, 4];
   return {
-    v: 1,
-    currentId: a.company.id,
-    order: [a.company.id, b.company.id],
-    companies: { [a.company.id]: a, [b.company.id]: b },
+    company: baseCompany('queiroz', 'Queiroz Gestão', 'Escritório e atendimento', 'Flávio Queiroz'),
+    roles: [
+      { id: 'atendimento', name: 'Atendimento' },
+      { id: 'escritorio', name: 'Escritório' },
+    ],
+    employees: [
+      emp('ana', 'Ana Paula', ['atendimento']),
+      emp('bruno', 'Bruno', ['atendimento']),
+      emp('carla', 'Carla', ['atendimento'], { preferOffWeekdays: [2] }),
+      emp('diego', 'Diego', ['atendimento']),
+      emp('elaine', 'Elaine', ['atendimento'], { preferOffWeekdays: [5] }),
+      emp('fernanda', 'Fernanda', ['atendimento']),
+      emp('gustavo', 'Gustavo', ['escritorio']),
+      emp('helena', 'Helena', ['escritorio']),
+    ],
+    templates: [
+      { id: 'q08', start: H(8), end: H(17), breakMin: 60, color: 'rosa', days: SEG_SEX },
+      { id: 'q09', start: H(9), end: H(18), breakMin: 60, color: 'agua', days: SEG_SEX },
+      { id: 'q08s', start: H(8), end: H(13), breakMin: 15, color: 'areia', days: [5] },
+    ],
+    opening: ALL.map((day) => ({ day, open: H(8), close: day === 5 ? H(13) : H(18), closed: day === 6 })),
+    coverage: [
+      { id: 'qc1', role: 'atendimento', days: SEG_SEX, start: H(8), end: H(18), min: 2 },
+      { id: 'qc2', role: 'atendimento', days: [5], start: H(8), end: H(13), min: 2 },
+      { id: 'qc3', role: 'escritorio', days: SEG_SEX, start: H(8), end: H(18), min: 1 },
+    ],
+    laws: defaultLaws(),
+    activeLawId: 'law-5x2-44',
+    custom: [],
+    unavailability: [],
+    weatherRules: [],
+    holidays: nationalHolidays(),
+    schedules: {},
+    requests: [],
+    extras: [],
+    notices: [],
+    audit: [],
+    dismissedSuggestions: [],
   };
+}
+
+export const STATE_V = 2;
+
+export function initialState(): AppState {
+  const q = seedQueiroz();
+  const ws = weekStartOf(today());
+  q.schedules[ws] = makeSchedule(q, ws, 1);
+  return { v: STATE_V, currentId: q.company.id, order: [q.company.id], companies: { [q.company.id]: q } };
 }

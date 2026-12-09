@@ -1,38 +1,30 @@
-# Queiroz Escala
+# Escala da semana · Queiroz Gestão
 
-Produto da **Queiroz Gestão** (identidade em `marca/queiroz`). No ar em **https://queiroz-escala.vercel.app**.
+Sistema **sob medida** de escala de trabalho para um estabelecimento (aqui, a Queiroz Gestão como exemplo). Não é SaaS: é feito para um lugar só, com a equipe e as regras dele.
 
-Sistema de escala de trabalho para pequenos comércios. O dono coloca as regras e a escala da semana se monta sozinha, sem furo e dentro da lei. Quando a lei muda, troca um número.
+No ar em **https://queiroz-escala.vercel.app**.
 
-## O que tem
+## O que faz
 
-- **Motor de escala** (`src/lib/scheduler`): monta a escala pelas faixas mais difíceis e melhora por *simulated annealing*. Confere cobertura mínima, folgas (6x1, 5x2, 4x3), máximo de horas por semana e por dia, 11h entre turnos, domingos, intervalo, menor aprendiz, férias e "não folgar juntos". Mensagens em português. Mesma entrada = mesma escala.
-- **Painel do dono** (`/painel`): grade da semana, arrastar e soltar, travar turno, "Corrigir" mexendo o mínimo, troca 6x1/5x2 e máx. por semana refazendo a escala na hora, previsão do tempo com sugestão de extra, publicar, PDF, Excel e texto para o WhatsApp.
-- **Pedidos**: trocas chegam já conferidas; aprovar num toque atualiza a escala e avisa os dois.
-- **Equipe, Regras, Relatórios** (com relatório de conformidade para o contador e histórico de alterações) e **Configurações** (cidade da previsão, feriados, exportar dados).
-- **App do funcionário** (`/m`, instalável no celular): minha semana, próximo turno, equipe, trocar folga ou turno com checagem das regras, "não posso", aceitar extra, avisos e horas.
-- **Cadastro em 5 passos** (`/comecar`) e **Todas as empresas** (`/admin`) com todas as empresas.
-- **Página de apresentação** (`/`).
+- **Escala da semana** (`/`): a folha da semana já montada, do jeito que vai para a parede. Clicar num dia muda o horário, folga, férias ou atestado. O sistema confere tudo (escala 5x2, 2 folgas, até 44h, 11h de descanso, mínimo de pessoas em cada horário) e corrige sozinho mexendo o mínimo. **Imprimir** sai em uma folha A4 deitada, com logo, legenda e espaço para assinatura.
+- **Equipe** (`/equipe`): nome, função, dia preferido de folga, tirar da escala.
+- **Horários e regras** (`/horarios`): funcionamento, turnos, mínimo de pessoas por função e horário, máximo de horas por semana (44h, 42h ou 40h).
 
-## Dados na nuvem (Supabase)
+O que foi mudado à mão fica marcado com um ponto laranja na tela (não sai na impressão) e é mantido quando o sistema monta de novo.
 
-Os dados ficam no Supabase, na tabela `escala_espacos` (SQL em `supabase/escala.sql`). Cada negócio é um "espaço" com um código secreto (UUID). Quem tem o link com `?e=<código>` vê e edita a mesma escala; o painel tem o botão **Copiar link da equipe**. O celular confere mudanças a cada 6 segundos. A tabela não pode ser lida direto: só pelas funções `escala_criar`, `escala_ler`, `escala_versao` e `escala_salvar`, que exigem o código.
+## Dados
 
-Sem internet, o sistema continua funcionando com a cópia guardada no aparelho e salva quando a conexão volta. As chaves públicas ficam em `.env.production` (é a chave "publishable", feita para ficar no navegador).
-
-Próximo passo para produção: login de verdade (Supabase Auth) com papéis dono/gerente/funcionário no lugar do link secreto.
+Ficam no Supabase, tabela `escala_espacos` (SQL em `supabase/escala.sql`). O estabelecimento tem um espaço fixo (`NEXT_PUBLIC_ESPACO_ID` em `.env.production`), então qualquer computador que abrir o sistema vê a mesma escala. Sem internet, continua funcionando com a cópia do computador e salva quando a conexão volta.
 
 ## Comandos
 
 ```bash
 npm install
-npm run dev        # abre em http://localhost:3000
+npm run dev        # http://localhost:3000
 npm test           # testes do motor de escala
 npm run publicar   # gera out/ e publica no Vercel (projeto queiroz-escala)
 ```
 
-## Editar
+## Para outro cliente
 
-- Número do WhatsApp do botão de contato: `src/components/ui.tsx`, `WHATSAPP`.
-- Perfis de lei (44h, 42h, 40h): `src/lib/law.ts` (e todos editáveis na tela Regras).
-- Dados de demonstração (Sorveteria do Beto e Padaria Demo): `src/lib/seed.ts`.
+Trocar em `src/lib/seed.ts` (`seedQueiroz`): nome, funções, equipe, turnos, funcionamento e mínimos. Logo em `public/marca/`. Criar um novo `NEXT_PUBLIC_ESPACO_ID` e um projeto novo no Vercel.

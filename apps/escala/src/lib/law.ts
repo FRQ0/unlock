@@ -16,6 +16,7 @@ const base = {
 /** Perfis prontos. Todos os números são editáveis na tela de Regras. */
 export function defaultLaws(): LawProfile[] {
   return [
+    { id: 'law-5x2-44', name: '5x2 · até 44h', regime: '5x2', daysOff: 2, maxWeek: 44, ...base },
     { id: 'law-44', name: 'CLT atual · 6x1 · 44h', regime: '6x1', daysOff: 1, maxWeek: 44, ...base },
     { id: 'law-42', name: 'Transição · 5x2 · 42h', regime: '5x2', daysOff: 2, maxWeek: 42, ...base },
     { id: 'law-40', name: 'Nova regra · 5x2 · 40h', regime: '5x2', daysOff: 2, maxWeek: 40, ...base },

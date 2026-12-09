@@ -1,52 +1,43 @@
 'use client';
-import { useEffect, useRef, type ReactNode } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, type ReactNode } from 'react';
 import { useApp } from '@/lib/store';
-import type { Cell, ShiftTemplate } from '@/lib/scheduler/types';
-import { shortLabel } from '@/lib/scheduler/time';
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
-/** Ícone "qz" da Queiroz Gestão (placa laranja). */
-export function Mark({ size = 28, className = '' }: { size?: number; className?: string }) {
-  return <img className={`mark ${className}`} src={`${base}/marca/icone-laranja.svg`} width={size} height={size} alt="" aria-hidden />;
-}
+const ABAS = [
+  { href: '/', label: 'Escala da semana' },
+  { href: '/equipe/', label: 'Equipe' },
+  { href: '/horarios/', label: 'Horários e regras' },
+];
 
-/** Placa "qz" com volume (camadas em 3D, segue o mouse de leve). */
-export function Tile3D({ className = '', glyph = 'simbolo-escuro' }: { className?: string; glyph?: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const move = (e: PointerEvent) => {
-      const x = e.clientX / innerWidth - 0.5;
-      const y = e.clientY / innerHeight - 0.5;
-      el.style.setProperty('--ry', `${-18 + x * 30}deg`);
-      el.style.setProperty('--rx', `${12 - y * 24}deg`);
-    };
-    addEventListener('pointermove', move);
-    return () => removeEventListener('pointermove', move);
-  }, []);
+/** Barra de cima: logo do estabelecimento, as 3 telas e se está salvo. */
+export function Topo() {
+  const { data, sync } = useApp();
+  const path = usePathname();
+  const norm = (p: string) => (p.endsWith('/') ? p : p + '/');
   return (
-    <div className={`tile3d ${className}`} aria-hidden>
-      <div className="tile3d-obj" ref={ref}>
-        {Array.from({ length: 14 }, (_, i) => (
-          <span key={i} className="lay" style={{ ['--i' as string]: i }} />
-        ))}
-        <span className="lay front">
-          <img src={`${base}/marca/${glyph}.svg`} alt="" />
+    <header className="topo noprint">
+      <div className="topo-in">
+        <Link href="/" aria-label="Início">
+          <img className="logo" src={`${base}/marca/logo-fundo-escuro.svg`} alt={data.company.name} width={117} height={34} />
+        </Link>
+        <span className="sep" />
+        <span className="nome">Escala</span>
+        <nav className="abas">
+          {ABAS.map((a) => (
+            <Link key={a.href} href={a.href} className={norm(path) === a.href ? 'on' : ''}>
+              {a.label}
+            </Link>
+          ))}
+        </nav>
+        <span className={`nuvem ${sync}`} title="Os dados ficam salvos na nuvem e aparecem igual em qualquer computador.">
+          <i />
+          {sync === 'nuvem' ? 'Salvo' : sync === 'salvando' ? 'Salvando…' : sync === 'offline' ? 'Sem internet' : 'Neste computador'}
         </span>
       </div>
-    </div>
-  );
-}
-
-/** Logo da Queiroz Gestão + nome do produto. */
-export function Brand({ sub = 'Escala' }: { sub?: string }) {
-  return (
-    <span className="brand">
-      <img src={`${base}/marca/logo-fundo-escuro.svg`} height={30} width={103} alt="Queiroz Gestão" />
-      <small>{sub}</small>
-    </span>
+    </header>
   );
 }
 
@@ -63,65 +54,17 @@ export function Toasts() {
   );
 }
 
-export function Modal({ onClose, children, wide }: { onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Janela({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal style={wide ? { width: 'min(820px, 100%)' } : undefined}>
+    <div className="fundo" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="janela" role="dialog" aria-modal>
         {children}
       </div>
     </div>
   );
-}
-
-export function Sheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
-  return (
-    <div className="sheet-bg" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-modal>
-        <div className="grab" />
-        {children}
-      </div>
-    </div>
-  );
-}
-
-export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label?: string }) {
-  return <button type="button" className={`toggle${on ? ' on' : ''}`} aria-pressed={on} aria-label={label} onClick={() => onChange(!on)} />;
-}
-
-export function useOutside(ref: React.RefObject<HTMLElement | null>, fn: () => void) {
-  const f = useRef(fn);
-  f.current = fn;
-  useEffect(() => {
-    const h = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) f.current();
-    };
-    setTimeout(() => document.addEventListener('mousedown', h), 0);
-    return () => document.removeEventListener('mousedown', h);
-  }, [ref]);
-}
-
-export function ShiftPill({ cell, tpl, long }: { cell?: Cell; tpl?: ShiftTemplate; long?: boolean }) {
-  if (!cell?.t || !tpl) return <span className="m-shift off">FOLGA</span>;
-  const f = (m: number) => (m % 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m / 60}h`);
-  return <span className={`m-shift ${tpl.color}`}>{long ? `${f(tpl.start)} às ${f(tpl.end)}` : shortLabel(tpl)}</span>;
-}
-
-export function initials(name: string) {
-  return name
-    .replace(/\(.*\)/, '')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
-}
-
-export const WHATSAPP = ''; // número com DDD, ex.: '34999999999'
-export function contactLink(text = 'Oi! Quero conhecer o Queiroz Escala.') {
-  return WHATSAPP ? `https://wa.me/55${WHATSAPP}?text=${encodeURIComponent(text)}` : `${base}/comecar/`;
 }

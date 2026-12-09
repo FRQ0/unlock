@@ -9,6 +9,15 @@ O dono deste repositório **não trabalha mais na Unlock Systems**. A marca dele
 - Quando ele falar "a gestão" ou "a identidade da gestão", é a **Queiroz Gestão**.
 - O site antigo da Unlock (`index.html`, `marca/kit`, `marca/voz`, skill de vídeo da Unlock) fica só como histórico. Não reaproveitar a marca dele.
 
+## Modelo de negócio: SOB MEDIDA, NÃO SaaS
+
+O dono **não faz SaaS**. Ele faz **sites e sistemas sob medida** para cada empresa que contrata o serviço.
+
+- Cada sistema é feito para **um estabelecimento só**, com as regras, o nome e a equipe dele.
+- **Não fazer**: página de venda de produto, planos, "comece grátis", cadastro de várias empresas, painel multiempresa, onboarding para qualquer cliente.
+- O sistema abre direto na tela de trabalho, simples para o funcionário do cliente usar.
+- Preferir o que o cliente usa de verdade no dia a dia (ex.: escala impressa na parede) em vez de recursos de "plataforma" (app para cada funcionário, notificações).
+
 ## Kit da marca
 
 Tudo em `marca/queiroz/`:

@@ -10,11 +10,15 @@ create table if not exists public.escala_espacos (
 alter table public.escala_espacos enable row level security;
 revoke all on public.escala_espacos from anon, authenticated;
 
-create or replace function public.escala_criar(p_nome text, p_dados jsonb)
+create or replace function public.escala_criar(p_nome text, p_dados jsonb, p_id uuid default null)
 returns table(id uuid, versao integer) language plpgsql security definer set search_path = public as $$
 begin
   if pg_column_size(p_dados) > 5000000 then raise exception 'dados grandes demais'; end if;
-  return query insert into escala_espacos(nome, dados) values (left(p_nome, 120), p_dados)
+  if p_id is not null and exists (select 1 from escala_espacos e where e.id = p_id) then
+    return query select e.id, e.versao from escala_espacos e where e.id = p_id;
+    return;
+  end if;
+  return query insert into escala_espacos(id, nome, dados) values (coalesce(p_id, gen_random_uuid()), left(p_nome, 120), p_dados)
     returning escala_espacos.id, escala_espacos.versao;
 end $$;
 
@@ -38,5 +42,5 @@ begin
   return v;
 end $$;
 
-revoke all on function public.escala_criar(text, jsonb), public.escala_ler(uuid), public.escala_versao(uuid), public.escala_salvar(uuid, jsonb) from public;
-grant execute on function public.escala_criar(text, jsonb), public.escala_ler(uuid), public.escala_versao(uuid), public.escala_salvar(uuid, jsonb) to anon, authenticated;
+revoke all on function public.escala_criar(text, jsonb, uuid), public.escala_ler(uuid), public.escala_versao(uuid), public.escala_salvar(uuid, jsonb) from public;
+grant execute on function public.escala_criar(text, jsonb, uuid), public.escala_ler(uuid), public.escala_versao(uuid), public.escala_salvar(uuid, jsonb) to anon, authenticated;

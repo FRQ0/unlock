@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seedPadaria, seedSorveteria } from '@/lib/seed';
+import { seedPadaria, seedQueiroz, seedSorveteria } from '@/lib/seed';
 import { buildInput } from '@/lib/input';
 import { checkSwap, generateSchedule, validateSchedule, extraCandidates } from '@/lib/scheduler';
 import type { Grid, ScheduleInput } from '@/lib/scheduler';
@@ -120,5 +120,16 @@ describe('Padaria', () => {
     const input = buildInput(data, WEEK);
     const res = generateSchedule(input, { seed: 1, timeBudgetMs: 6000 });
     for (const c of res.grid.joao) if (c.t) expect(['p08', 'p06d']).toContain(c.t);
+  });
+});
+
+describe('Queiroz Gestão (5x2)', () => {
+  it('monta a semana sem erro: 2 folgas, até 44h e cobertura completa', () => {
+    const data = seedQueiroz();
+    const input = buildInput(data, WEEK);
+    const res = generateSchedule(input, { seed: 1 });
+    const erros = validateSchedule(input, res.grid).filter((v) => v.severity === 'erro');
+    expect(erros).toEqual([]);
+    for (const e of data.employees) expect(res.grid[e.id].filter((c) => !c.t).length).toBe(2);
   });
 });

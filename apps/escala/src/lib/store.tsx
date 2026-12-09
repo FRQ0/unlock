@@ -2,10 +2,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AppState, CompanyData } from './model';
 import { uid } from './model';
-import { initialState } from './seed';
-import { cloudOn, criarEspaco, lerEspaco, salvarEspaco, versaoEspaco } from './nuvem';
+import { STATE_V, initialState } from './seed';
+import { ESPACO_FIXO, cloudOn, criarEspaco, lerEspaco, salvarEspaco, versaoEspaco } from './nuvem';
 
-const KEY = 'queiroz-escala:v1';
+const KEY = 'queiroz-escala:v2';
 const SPACE_KEY = 'queiroz-escala:espaco';
 
 /** local = só neste aparelho · nuvem = salvo no Supabase · salvando · offline = sem conexão (guarda e tenta de novo) */
@@ -56,7 +56,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } catch {
       s = null;
     }
-    if (!s || s.v !== 1 || !s.companies[s.currentId]) s = initialState();
+    if (!s || s.v !== STATE_V || !s.companies[s.currentId]) s = initialState();
     setState(s);
     // sincroniza entre abas (painel do dono e app do funcionário no mesmo aparelho)
     const onStorage = (e: StorageEvent) => {
@@ -84,7 +84,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (!cloudOn) return;
       const url = new URL(location.href);
       const fromUrl = url.searchParams.get('e');
-      let id = fromUrl || localStorage.getItem(SPACE_KEY);
+      // sistema sob medida: um espaço fixo do estabelecimento (NEXT_PUBLIC_ESPACO_ID), igual em todo computador
+      let id = fromUrl || ESPACO_FIXO || localStorage.getItem(SPACE_KEY);
       if (fromUrl) {
         url.searchParams.delete('e');
         history.replaceState(null, '', url.pathname + url.search + url.hash);
@@ -94,13 +95,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         let found = false;
         if (id) {
           const r = await lerEspaco(id);
-          if (r && (r.dados as AppState)?.v === 1) {
+          if (r && (r.dados as AppState)?.v === STATE_V) {
             applyRemote(r.dados as AppState, r.versao);
             found = true;
           }
         }
         if (!found) {
-          const r = await criarEspaco('Queiroz Escala', s);
+          const r = await criarEspaco(s.companies[s.currentId].company.name, s, id && id === ESPACO_FIXO ? id : undefined);
           id = r.id;
           versao.current = r.versao;
         }
