@@ -70,7 +70,7 @@ export default function EquipePage() {
     <>
       <div className="pagehead">
         <div>
-          <span className="mono lime">// EQUIPE</span>
+          <span className="mono acc">// EQUIPE</span>
           <h1 className="wide">{emps.length} pessoas</h1>
         </div>
         <div className="row">
@@ -194,7 +194,7 @@ export default function EquipePage() {
 
       {edit && (
         <Modal onClose={() => setEdit(null)}>
-          <span className="mono lime">// {isNew ? 'NOVO FUNCIONÁRIO' : 'EDITAR'}</span>
+          <span className="mono acc">// {isNew ? 'NOVO FUNCIONÁRIO' : 'EDITAR'}</span>
           <h2>{edit.name || 'Funcionário'}</h2>
           <div className="stack" style={{ marginTop: 14 }}>
             <div className="row">
@@ -217,7 +217,7 @@ export default function EquipePage() {
                       key={r.id}
                       type="button"
                       className="chip"
-                      style={on ? { borderColor: 'var(--lime)', background: 'rgba(200,245,66,.1)' } : undefined}
+                      style={on ? { borderColor: 'var(--laranja)', background: 'rgba(254,105,59,.1)' } : undefined}
                       onClick={() => setEdit({ ...edit, roles: on ? edit.roles.filter((x) => x !== r.id) : [...edit.roles, r.id] })}
                     >
                       {on ? '✓ ' : ''}
@@ -266,7 +266,7 @@ export default function EquipePage() {
               <span className="mono muted">PREFERE FOLGAR</span>
               <div className="row" style={{ gap: 6 }}>
                 {DAYS_SHORT.map((d, i) => (
-                  <button key={d} type="button" className="chip" style={edit.preferOffWeekdays.includes(i) ? { borderColor: 'var(--lime)', color: 'var(--lime)' } : undefined} onClick={() => setEdit({ ...edit, preferOffWeekdays: toggleIn(edit.preferOffWeekdays, i) })}>
+                  <button key={d} type="button" className="chip" style={edit.preferOffWeekdays.includes(i) ? { borderColor: 'var(--laranja)', color: 'var(--laranja)' } : undefined} onClick={() => setEdit({ ...edit, preferOffWeekdays: toggleIn(edit.preferOffWeekdays, i) })}>
                     {d}
                   </button>
                 ))}
@@ -323,7 +323,7 @@ export default function EquipePage() {
 
       {bulk && (
         <Modal onClose={() => setBulk(false)}>
-          <span className="mono lime">// IMPORTAR</span>
+          <span className="mono acc">// IMPORTAR</span>
           <h2>Cole os nomes</h2>
           <p className="muted">Um por linha ou separados por vírgula. Todos entram como CLT 44h na função {data.roles[0]?.name}; depois é só ajustar.</p>
           <textarea className="input" rows={8} value={bulkText} onChange={(e) => setBulkText(e.target.value)} placeholder={'Maria\nJosé\nPedro'} autoFocus />
@@ -340,7 +340,7 @@ export default function EquipePage() {
 
       {absence && (
         <Modal onClose={() => setAbsence(null)}>
-          <span className="mono lime">// LANÇAR AUSÊNCIA</span>
+          <span className="mono acc">// LANÇAR AUSÊNCIA</span>
           <h2>Férias, atestado ou folga</h2>
           <div className="stack" style={{ marginTop: 12 }}>
             <select className="input" value={absence.employeeId} onChange={(e) => setAbsence({ ...absence, employeeId: e.target.value })}>

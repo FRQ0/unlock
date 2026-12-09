@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { Lock, Sheet, ShiftPill, initials } from '@/components/ui';
+import { Brand, Mark, Sheet, ShiftPill, initials } from '@/components/ui';
 import { addDays, dateTime, dayMonth, parse, today, weekDates, weekLabel, weekStartOf } from '@/lib/dates';
 import { hoursOf, orderedEmployees, tplMap } from '@/lib/derive';
 import { buildInput } from '@/lib/input';
@@ -12,7 +12,7 @@ import { DAYS_LONG, DAYS_SHORT, DAYS_TITLE, fmtHours, longLabel } from '@/lib/sc
 import { useApp } from '@/lib/store';
 
 type Tab = 'semana' | 'equipe' | 'pedidos' | 'avisos' | 'horas';
-const ME_KEY = 'unlock-escala:eu';
+const ME_KEY = 'queiroz-escala:eu';
 
 export default function EmployeeApp() {
   const { data, state, setCompany } = useApp();
@@ -42,14 +42,10 @@ function Pick({ onPick }: { onPick: (id: string) => void }) {
   return (
     <div className="m-app gridbg-soft">
       <div className="m-top">
-        <span className="brand">
-          <Lock size={22} />
-          <b style={{ fontFamily: 'var(--wide)', fontStretch: '125%', fontWeight: 800 }}>UNLOCK</b>
-        </span>
-        <span className="mono muted">ESCALA</span>
+        <Brand />
       </div>
       <div className="m-body" style={{ position: 'relative' }}>
-        <span className="mono lime">// ENTRAR</span>
+        <span className="mono acc">// ENTRAR</span>
         <h1 className="wide" style={{ fontSize: 34, margin: '10px 0 8px' }}>
           Quem é você?
         </h1>
@@ -160,8 +156,8 @@ function Home({ data, meId, onLogout }: { data: CompanyData; meId: string; onLog
             {invites.map((x) => {
               const t = tpl.get(x.templateId);
               return (
-                <div key={x.id} className="card tight aim" style={{ marginBottom: 12, borderColor: 'rgba(200,245,66,.5)' }}>
-                  <span className="mono lime">// CONVITE PRA EXTRA</span>
+                <div key={x.id} className="card tight aim" style={{ marginBottom: 12, borderColor: 'rgba(254,105,59,.5)' }}>
+                  <span className="mono acc">// CONVITE PRA EXTRA</span>
                   <div style={{ fontWeight: 700, fontSize: 17, margin: '6px 0 2px' }}>
                     {DAYS_TITLE[x.day]} {dayMonth(weekDates(x.weekStart)[x.day])} · {t ? longLabel(t) : ''}
                   </div>
@@ -254,7 +250,7 @@ function Home({ data, meId, onLogout }: { data: CompanyData; meId: string; onLog
                     {working.length === 0 && <div className="muted">Loja fechada</div>}
                     {working.map(({ e, c }) => (
                       <div key={e.id} className="row between" style={{ padding: '6px 0' }}>
-                        <span style={{ fontWeight: e.id === meId ? 700 : 500, color: e.id === meId ? 'var(--lime)' : undefined }}>{e.name}</span>
+                        <span style={{ fontWeight: e.id === meId ? 700 : 500, color: e.id === meId ? 'var(--laranja)' : undefined }}>{e.name}</span>
                         <ShiftPill cell={c} tpl={tpl.get(c!.t!)} />
                       </div>
                     ))}
@@ -286,7 +282,7 @@ function Home({ data, meId, onLogout }: { data: CompanyData; meId: string; onLog
             </div>
             {myNotices.length === 0 && <div className="card empty">Nenhum aviso por enquanto.</div>}
             {myNotices.map((n) => (
-              <div key={n.id} className="card tight" style={{ marginBottom: 8, borderColor: n.read.includes(meId) ? undefined : 'rgba(200,245,66,.45)' }}>
+              <div key={n.id} className="card tight" style={{ marginBottom: 8, borderColor: n.read.includes(meId) ? undefined : 'rgba(254,105,59,.45)' }}>
                 <div className="row between">
                   <b>{n.title}</b>
                   <span className="mono muted" style={{ fontSize: 10 }}>
@@ -437,7 +433,7 @@ function DaySheet({ data, meId, ws, day, onClose, onSent }: { data: CompanyData;
           {options.length === 0 && <div className="muted">Ninguém da equipe encaixa nessa troca.</div>}
           <div className="row" style={{ gap: 8 }}>
             {options.map((o) => (
-              <button key={o.c.id} className={`chip${colleague === o.c.id ? '' : ''}`} style={colleague === o.c.id ? { borderColor: 'var(--lime)', background: 'rgba(200,245,66,.1)' } : undefined} onClick={() => (setColleague(o.c.id), setDayB(null))}>
+              <button key={o.c.id} className={`chip${colleague === o.c.id ? '' : ''}`} style={colleague === o.c.id ? { borderColor: 'var(--laranja)', background: 'rgba(254,105,59,.1)' } : undefined} onClick={() => (setColleague(o.c.id), setDayB(null))}>
                 {o.c.name}
               </button>
             ))}
@@ -449,7 +445,7 @@ function DaySheet({ data, meId, ws, day, onClose, onSent }: { data: CompanyData;
               </span>
               <div className="row" style={{ gap: 8 }}>
                 {sel.bs.map((x) => (
-                  <button key={x} className="chip" style={b === x ? { borderColor: 'var(--lime)', background: 'rgba(200,245,66,.1)' } : undefined} onClick={() => setDayB(x)}>
+                  <button key={x} className="chip" style={b === x ? { borderColor: 'var(--laranja)', background: 'rgba(254,105,59,.1)' } : undefined} onClick={() => setDayB(x)}>
                     {DAYS_TITLE[x]}
                   </button>
                 ))}
@@ -460,7 +456,7 @@ function DaySheet({ data, meId, ws, day, onClose, onSent }: { data: CompanyData;
             <>
               <div className="swapline">
                 <b>{DAYS_TITLE[day]}</b>
-                <span className="lime" style={{ fontSize: 20 }}>
+                <span className="acc" style={{ fontSize: 20 }}>
                   ⇄
                 </span>
                 <b>{sel.c.name.split(' ')[0]}</b>

@@ -48,7 +48,7 @@ export function scheduleText(data: CompanyData, s: Schedule): string {
     for (const { e, c } of working) lines.push(`  ${longLabel(m.get(c!.t!)!)} · ${e.name}`);
     lines.push('');
   }
-  lines.push('_Feito no Unlock Escala_');
+  lines.push('_Feito no Queiroz Escala · Queiroz Gestão_');
   return lines.join('\n');
 }
 

@@ -1,4 +1,4 @@
-/** Exporta como site estático. BASE_PATH=/escala quando publicado dentro do site da Unlock. */
+/** Exporta como site estático. BASE_PATH opcional, se publicar dentro de outro site. */
 const basePath = process.env.BASE_PATH || '';
 export default {
   output: 'export',

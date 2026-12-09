@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Lock, Modal, useOutside } from '@/components/ui';
+import { Mark, Modal, useOutside } from '@/components/ui';
 import { addDays, dayMonth, longDate, today, weekDates, weekLabel, weekStartOf } from '@/lib/dates';
 import {
   download,
@@ -226,7 +226,7 @@ export default function EscalaPage() {
     <>
       <div className="pagehead noprint">
         <div>
-          <span className="mono lime">// ESCALA DA SEMANA</span>
+          <span className="mono acc">// ESCALA DA SEMANA</span>
           <h1 className="wide">{data.company.name}</h1>
         </div>
         <div className="row">
@@ -265,7 +265,7 @@ export default function EscalaPage() {
           <div className="sched-head">
             <div className="sched-title">
               <span className="ico">
-                <Lock size={18} open={!busy && !!sched && errors.length === 0} />
+                <Mark size={18} />
               </span>
               <div>
                 <b>Escala · {data.company.name}</b>
@@ -511,7 +511,7 @@ export default function EscalaPage() {
               </button>
             </div>
             {errors.length > 0 && (
-              <button className="btn sm block" style={{ borderColor: 'var(--lime)', color: 'var(--lime)' }} onClick={fix} disabled={!!busy}>
+              <button className="btn sm block" style={{ borderColor: 'var(--laranja)', color: 'var(--laranja)' }} onClick={fix} disabled={!!busy}>
                 Corrigir {errors.length} problema{errors.length > 1 ? 's' : ''}
               </button>
             )}
@@ -795,7 +795,7 @@ function ExtraModal({
   useEffect(() => setSel(cands.map((c) => c.id)), [day, templateId, role]); // eslint-disable-line
   return (
     <Modal onClose={onClose}>
-      <span className="mono lime">// CHAMAR EXTRA</span>
+      <span className="mono acc">// CHAMAR EXTRA</span>
       <h2>Quem pode vir?</h2>
       <p className="muted" style={{ marginTop: 0 }}>
         Só aparece quem pode pegar o turno sem quebrar nenhuma regra. O primeiro que aceitar no celular entra na escala.
@@ -888,7 +888,7 @@ function LawPreview({ data, ws, onClose }: { data: CompanyData; ws: string; onCl
               <div className="muted">de equipe na semana · {res.errA} problema(s)</div>
             </div>
             <div className="card tight kpi aim">
-              <span className="mono lime">// REGRA NOVA</span>
+              <span className="mono acc">// REGRA NOVA</span>
               <div className="v">{fmtHours(total(res.b))}</div>
               <div className="muted">
                 de equipe na semana · {res.errB} problema(s){owner(res.b) > owner(res.a) ? ` · o dono cobre ${owner(res.b)} turno(s)` : ''}

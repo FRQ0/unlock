@@ -4,25 +4,48 @@ import { useApp } from '@/lib/store';
 import type { Cell, ShiftTemplate } from '@/lib/scheduler/types';
 import { shortLabel } from '@/lib/scheduler/time';
 
-export function Lock({ open = false, size = 28 }: { open?: boolean; size?: number }) {
+const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
+/** Ícone "qz" da Queiroz Gestão (placa laranja). */
+export function Mark({ size = 28, className = '' }: { size?: number; className?: string }) {
+  return <img className={`mark ${className}`} src={`${base}/marca/icone-laranja.svg`} width={size} height={size} alt="" aria-hidden />;
+}
+
+/** Placa "qz" com volume (camadas em 3D, segue o mouse de leve). */
+export function Tile3D({ className = '', glyph = 'simbolo-escuro' }: { className?: string; glyph?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const move = (e: PointerEvent) => {
+      const x = e.clientX / innerWidth - 0.5;
+      const y = e.clientY / innerHeight - 0.5;
+      el.style.setProperty('--ry', `${-18 + x * 30}deg`);
+      el.style.setProperty('--rx', `${12 - y * 24}deg`);
+    };
+    addEventListener('pointermove', move);
+    return () => removeEventListener('pointermove', move);
+  }, []);
   return (
-    <svg className={`lock-svg${open ? ' open' : ''}`} width={size} height={size * 1.15} viewBox="10 4 80 92" aria-hidden>
-      <path className="shackle" d="M32 46 V28 A18 18 0 0 1 68 28 V34" fill="none" stroke="#C8F542" strokeWidth="9" strokeLinecap="round" />
-      <rect x="16" y="44" width="68" height="48" rx="12" fill="#C8F542" />
-      <circle cx="50" cy="63" r="7" fill="#0D0F12" />
-      <rect x="46.5" y="64" width="7" height="15" rx="3.5" fill="#0D0F12" />
-    </svg>
+    <div className={`tile3d ${className}`} aria-hidden>
+      <div className="tile3d-obj" ref={ref}>
+        {Array.from({ length: 14 }, (_, i) => (
+          <span key={i} className="lay" style={{ ['--i' as string]: i }} />
+        ))}
+        <span className="lay front">
+          <img src={`${base}/marca/${glyph}.svg`} alt="" />
+        </span>
+      </div>
+    </div>
   );
 }
 
-export function Brand({ sub = 'ESCALA' }: { sub?: string }) {
+/** Logo da Queiroz Gestão + nome do produto. */
+export function Brand({ sub = 'Escala' }: { sub?: string }) {
   return (
     <span className="brand">
-      <Lock size={24} />
-      <span>
-        <b>UNLOCK</b>
-        <small className="mono">{sub}</small>
-      </span>
+      <img src={`${base}/marca/logo-fundo-escuro.svg`} height={30} width={103} alt="Queiroz Gestão" />
+      <small>{sub}</small>
     </span>
   );
 }
@@ -99,7 +122,6 @@ export function initials(name: string) {
 }
 
 export const WHATSAPP = ''; // número com DDD, ex.: '34999999999'
-export const INSTAGRAM = 'https://instagram.com/unlock_systems';
-export function contactLink(text = 'Oi! Quero conhecer o Unlock Escala.') {
-  return WHATSAPP ? `https://wa.me/55${WHATSAPP}?text=${encodeURIComponent(text)}` : INSTAGRAM;
+export function contactLink(text = 'Oi! Quero conhecer o Queiroz Escala.') {
+  return WHATSAPP ? `https://wa.me/55${WHATSAPP}?text=${encodeURIComponent(text)}` : `${base}/comecar/`;
 }

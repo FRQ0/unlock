@@ -15,7 +15,7 @@ const NAV = [
 ];
 
 export default function PainelLayout({ children }: { children: ReactNode }) {
-  const { state, data, setCompany } = useApp();
+  const { state, data, setCompany, sync, espaco, toast } = useApp();
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const pending = data.requests.filter((r) => r.status === 'aguardando').length;
@@ -56,11 +56,28 @@ export default function PainelLayout({ children }: { children: ReactNode }) {
           <Link href="/m/" className="btn sm" target="_blank">
             📱 App do funcionário
           </Link>
-          <Link href="/unlock/" className="btn sm ghost">
-            Painel Unlock
+          <Link href="/admin/" className="btn sm ghost">
+            Todas as empresas
           </Link>
-          <span className="mono muted" style={{ fontSize: 9.5, textAlign: 'center' }}>
-            MODO DEMONSTRAÇÃO · DADOS NESTE APARELHO
+          {espaco && (
+            <button
+              className="btn sm"
+              onClick={async () => {
+                const url = `${location.origin}${process.env.NEXT_PUBLIC_BASE_PATH || ''}/m/?e=${espaco}`;
+                try {
+                  await navigator.clipboard.writeText(url);
+                  toast('Link da equipe copiado. Manda no grupo do WhatsApp.');
+                } catch {
+                  prompt('Copie o link da equipe:', url);
+                }
+              }}
+            >
+              🔗 Copiar link da equipe
+            </button>
+          )}
+          <span className={`syncst ${sync}`}>
+            <i />
+            {sync === 'nuvem' ? 'Salvo na nuvem' : sync === 'salvando' ? 'Salvando…' : sync === 'offline' ? 'Sem internet · guardado aqui' : 'Dados neste aparelho'}
           </span>
         </div>
       </aside>

@@ -139,7 +139,7 @@ export default function Comecar() {
         </Link>
       </div>
       <div className="ob" style={{ position: 'relative' }}>
-        <span className="mono lime">
+        <span className="mono acc">
           // REGRA {step + 1}/5 · {STEPS[step]}
         </span>
         <div className="ob-progress">
@@ -310,7 +310,7 @@ export default function Comecar() {
             <h1 className="wide">Qual escala vale pra você?</h1>
             <div className="stack">
               {laws.map((l) => (
-                <button key={l.id} className="card tight" style={{ textAlign: 'left', cursor: 'pointer', borderColor: lawId === l.id ? 'var(--lime)' : undefined }} onClick={() => setLawId(l.id)}>
+                <button key={l.id} className="card tight" style={{ textAlign: 'left', cursor: 'pointer', borderColor: lawId === l.id ? 'var(--laranja)' : undefined }} onClick={() => setLawId(l.id)}>
                   <div className="row between">
                     <b style={{ fontSize: 17 }}>{l.name}</b>
                     {lawId === l.id && <span className="badge ok">Escolhido</span>}

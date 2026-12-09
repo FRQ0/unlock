@@ -14,7 +14,7 @@ function Section({ n, title, sub, children, action }: { n: string; title: string
     <section className="card" style={{ marginBottom: 16 }}>
       <div className="row between" style={{ marginBottom: 14 }}>
         <div>
-          <span className="mono lime">// REGRA {n}</span>
+          <span className="mono acc">// REGRA {n}</span>
           <h3 style={{ fontSize: 19, marginTop: 6 }}>{title}</h3>
           {sub && <div className="muted" style={{ fontSize: 14 }}>{sub}</div>}
         </div>
@@ -31,7 +31,7 @@ function DaysPicker({ value, onChange }: { value: number[]; onChange: (v: number
       {DAYS_SHORT.map((d, i) => {
         const on = value.includes(i);
         return (
-          <button key={d} type="button" className="chip" style={{ height: 28, padding: '0 8px', fontSize: 11, ...(on ? { borderColor: 'var(--lime)', color: 'var(--lime)' } : { opacity: 0.55 }) }} onClick={() => onChange(on ? value.filter((x) => x !== i) : [...value, i].sort())}>
+          <button key={d} type="button" className="chip" style={{ height: 28, padding: '0 8px', fontSize: 11, ...(on ? { borderColor: 'var(--laranja)', color: 'var(--laranja)' } : { opacity: 0.55 }) }} onClick={() => onChange(on ? value.filter((x) => x !== i) : [...value, i].sort())}>
             {d}
           </button>
         );
@@ -57,7 +57,7 @@ export default function RegrasPage() {
     <>
       <div className="pagehead">
         <div>
-          <span className="mono lime">// REGRAS DO NEGÓCIO</span>
+          <span className="mono acc">// REGRAS DO NEGÓCIO</span>
           <h1 className="wide">As regras mandam</h1>
         </div>
         <span className="muted" style={{ maxWidth: 380, fontSize: 14 }}>

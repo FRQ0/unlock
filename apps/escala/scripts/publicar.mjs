@@ -1,11 +1,9 @@
-// Gera a versão estática com o endereço /escala e copia para a pasta escala/ do site da Unlock.
+// Gera o site estático (pasta out/) e publica no Vercel, no projeto "queiroz-escala".
+// Precisa do Vercel CLI logado na conta (npx vercel login) na primeira vez.
 import { execSync } from 'node:child_process';
-import { cpSync, rmSync, existsSync } from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const dest = path.resolve(root, '../../escala');
-execSync('npx next build', { cwd: root, stdio: 'inherit', env: { ...process.env, BASE_PATH: '/escala' } });
-if (existsSync(dest)) rmSync(dest, { recursive: true });
-cpSync(path.join(root, 'out'), dest, { recursive: true });
-console.log(`\nPronto: ${dest}\nDepois do git push na main, abre em seusite.com/escala/`);
+execSync('npx next build', { cwd: root, stdio: 'inherit' });
+execSync('npx vercel deploy out --prod --yes --name queiroz-escala', { cwd: root, stdio: 'inherit' });
+console.log('\nPronto: https://queiroz-escala.vercel.app');

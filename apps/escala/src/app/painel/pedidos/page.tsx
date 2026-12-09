@@ -83,7 +83,7 @@ export default function PedidosPage() {
     <>
       <div className="pagehead">
         <div>
-          <span className="mono lime">// PEDIDOS DA EQUIPE</span>
+          <span className="mono acc">// PEDIDOS DA EQUIPE</span>
           <h1 className="wide">Trocas e folgas</h1>
         </div>
         <div className="seg">
@@ -111,7 +111,7 @@ export default function PedidosPage() {
                 {r.colleagueId ? (
                   <>
                     {' '}
-                    <span className="lime">⇄</span> {name(r.colleagueId)}
+                    <span className="acc">⇄</span> {name(r.colleagueId)}
                   </>
                 ) : null}
                 {' · '}
@@ -130,7 +130,7 @@ export default function PedidosPage() {
                       <span>{c.label}</span>
                     </div>
                   ))}
-                  <div className="mono" style={{ marginTop: 6, color: r.ok ? 'var(--lime)' : 'var(--danger)' }}>
+                  <div className="mono" style={{ marginTop: 6, color: r.ok ? 'var(--laranja)' : 'var(--danger)' }}>
                     {r.ok ? '✓ REGRAS CONFERIDAS' : '✕ QUEBRA REGRA'}
                   </div>
                 </div>

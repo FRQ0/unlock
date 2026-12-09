@@ -55,7 +55,7 @@ export default function RelatoriosPage() {
     <>
       <div className="pagehead">
         <div>
-          <span className="mono lime">// RELATÓRIOS</span>
+          <span className="mono acc">// RELATÓRIOS</span>
           <h1 className="wide">Semana de {weekLabel(ws)}</h1>
         </div>
         <div className="row noprint">
@@ -81,13 +81,13 @@ export default function RelatoriosPage() {
               {data.company.name} · {data.company.city}-{data.company.uf} · Semana de {longDate(ws)} a {longDate(addDays(ws, 6))}
             </div>
             <div>
-              Perfil legal aplicado: {input.law.name} · emitido em {dateTime(new Date().toISOString())} pelo Unlock Escala
+              Perfil legal aplicado: {input.law.name} · emitido em {dateTime(new Date().toISOString())} pelo Queiroz Escala
             </div>
           </div>
           <div className="grid-cards" style={{ marginBottom: 16 }}>
             <div className="card tight kpi">
               <span className="mono muted">// SITUAÇÃO</span>
-              <div className="v" style={{ color: errors.length ? 'var(--danger)' : 'var(--lime)' }}>
+              <div className="v" style={{ color: errors.length ? 'var(--danger)' : 'var(--laranja)' }}>
                 {errors.length ? `${errors.length} ✕` : 'OK ✓'}
               </div>
               <div className="muted">{errors.length ? 'problema(s) na escala' : 'todas as regras conferidas'}</div>

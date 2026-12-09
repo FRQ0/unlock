@@ -3,8 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { AppState, CompanyData } from './model';
 import { uid } from './model';
 import { initialState } from './seed';
+import { cloudOn, criarEspaco, lerEspaco, salvarEspaco, versaoEspaco } from './nuvem';
 
-const KEY = 'unlock-escala:v1';
+const KEY = 'queiroz-escala:v1';
+const SPACE_KEY = 'queiroz-escala:espaco';
+
+/** local = só neste aparelho · nuvem = salvo no Supabase · salvando · offline = sem conexão (guarda e tenta de novo) */
+export type SyncStatus = 'local' | 'nuvem' | 'salvando' | 'offline';
 
 interface Toast {
   id: string;
@@ -25,6 +30,9 @@ interface Store {
   notify: (d: CompanyData, to: string, title: string, body: string) => void;
   toast: (text: string, kind?: Toast['kind']) => void;
   toasts: Toast[];
+  sync: SyncStatus;
+  /** id do espaço na nuvem: quem tem o link vê a mesma escala */
+  espaco: string | null;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -33,6 +41,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AppState | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [sync, setSync] = useState<SyncStatus>('local');
+  const [espaco, setEspaco] = useState<string | null>(null);
+  const versao = useRef(0); // última versão da nuvem que este aparelho conhece
+  const fromCloud = useRef(false); // o estado veio da nuvem: não precisa salvar de volta
+  const dirty = useRef(false); // há mudança local ainda não salva
 
   useEffect(() => {
     let s: AppState | null = null;
@@ -48,14 +62,78 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const onStorage = (e: StorageEvent) => {
       if (e.key === KEY && e.newValue) {
         try {
+          fromCloud.current = true;
           setState(JSON.parse(e.newValue));
         } catch {}
       }
     };
     window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+
+    // nuvem: o link com ?e=<id> abre o espaço de outra pessoa (equipe ou outro aparelho do dono)
+    let stop = false;
+    let poll: ReturnType<typeof setInterval> | null = null;
+    const applyRemote = (dados: AppState, v: number) => {
+      versao.current = v;
+      fromCloud.current = true;
+      setState((prev) => {
+        const keep = prev && dados.companies[prev.currentId] ? prev.currentId : dados.currentId;
+        return { ...dados, currentId: keep };
+      });
+    };
+    (async () => {
+      if (!cloudOn) return;
+      const url = new URL(location.href);
+      const fromUrl = url.searchParams.get('e');
+      let id = fromUrl || localStorage.getItem(SPACE_KEY);
+      if (fromUrl) {
+        url.searchParams.delete('e');
+        history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+      try {
+        setSync('salvando');
+        let found = false;
+        if (id) {
+          const r = await lerEspaco(id);
+          if (r && (r.dados as AppState)?.v === 1) {
+            applyRemote(r.dados as AppState, r.versao);
+            found = true;
+          }
+        }
+        if (!found) {
+          const r = await criarEspaco('Queiroz Escala', s);
+          id = r.id;
+          versao.current = r.versao;
+        }
+        if (stop || !id) return;
+        localStorage.setItem(SPACE_KEY, id);
+        setEspaco(id);
+        setSync('nuvem');
+        // confere de tempos em tempos se outro aparelho mudou algo
+        poll = setInterval(async () => {
+          if (document.hidden || dirty.current || !id) return;
+          try {
+            const v = await versaoEspaco(id);
+            if (v && v > versao.current) {
+              const r = await lerEspaco(id);
+              if (r && !dirty.current) applyRemote(r.dados as AppState, r.versao);
+            }
+            setSync('nuvem');
+          } catch {
+            setSync('offline');
+          }
+        }, 6000);
+      } catch {
+        setSync('offline');
+      }
+    })();
+    return () => {
+      stop = true;
+      if (poll) clearInterval(poll);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
+  const cloudTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!state) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -64,7 +142,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         localStorage.setItem(KEY, JSON.stringify(state));
       } catch {}
     }, 150);
-  }, [state]);
+    if (fromCloud.current) {
+      fromCloud.current = false;
+      return;
+    }
+    if (!espaco) return;
+    dirty.current = true;
+    if (cloudTimer.current) clearTimeout(cloudTimer.current);
+    cloudTimer.current = setTimeout(async () => {
+      setSync('salvando');
+      try {
+        const v = await salvarEspaco(espaco, state);
+        if (v) versao.current = v;
+        dirty.current = false;
+        setSync('nuvem');
+      } catch {
+        setSync('offline');
+        // tenta de novo daqui a pouco
+        cloudTimer.current = setTimeout(() => setState((p) => (p ? { ...p } : p)), 5000);
+      }
+    }, 700);
+  }, [state, espaco]);
 
   const toast = useCallback((text: string, kind: Toast['kind'] = 'ok') => {
     const id = uid();
@@ -111,8 +209,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       notify,
       toast,
       toasts,
+      sync,
+      espaco,
     };
-  }, [state, toasts, toast, notify]);
+  }, [state, toasts, toast, notify, sync, espaco]);
 
   if (!store) return <Boot />;
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
@@ -121,8 +221,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 function Boot() {
   return (
     <div className="boot">
-      <div className="boot-lock" />
-      <span className="mono">// PREPARANDO A DEMONSTRAÇÃO</span>
+      <img className="boot-mark" src={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/marca/icone-laranja.svg`} alt="" />
+      <span className="mono">Preparando a escala</span>
     </div>
   );
 }

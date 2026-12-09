@@ -1,4 +1,6 @@
-# Unlock Escala
+# Queiroz Escala
+
+Produto da **Queiroz Gestão** (identidade em `marca/queiroz`). No ar em **https://queiroz-escala.vercel.app**.
 
 Sistema de escala de trabalho para pequenos comércios. O dono coloca as regras e a escala da semana se monta sozinha, sem furo e dentro da lei. Quando a lei muda, troca um número.
 
@@ -9,12 +11,16 @@ Sistema de escala de trabalho para pequenos comércios. O dono coloca as regras 
 - **Pedidos**: trocas chegam já conferidas; aprovar num toque atualiza a escala e avisa os dois.
 - **Equipe, Regras, Relatórios** (com relatório de conformidade para o contador e histórico de alterações) e **Configurações** (cidade da previsão, feriados, exportar dados).
 - **App do funcionário** (`/m`, instalável no celular): minha semana, próximo turno, equipe, trocar folga ou turno com checagem das regras, "não posso", aceitar extra, avisos e horas.
-- **Cadastro em 5 passos** (`/comecar`) e **Painel Unlock** (`/unlock`) com todas as empresas.
+- **Cadastro em 5 passos** (`/comecar`) e **Todas as empresas** (`/admin`) com todas as empresas.
 - **Página de apresentação** (`/`).
 
-## Limite desta versão
+## Dados na nuvem (Supabase)
 
-Os dados ficam salvos **no navegador** (modo demonstração). Painel e app conversam entre abas do mesmo aparelho, mas o celular do funcionário não vê o que o dono fez no computador. Para isso, o próximo passo é ligar o Supabase (login de verdade e dados na nuvem).
+Os dados ficam no Supabase, na tabela `escala_espacos` (SQL em `supabase/escala.sql`). Cada negócio é um "espaço" com um código secreto (UUID). Quem tem o link com `?e=<código>` vê e edita a mesma escala; o painel tem o botão **Copiar link da equipe**. O celular confere mudanças a cada 6 segundos. A tabela não pode ser lida direto: só pelas funções `escala_criar`, `escala_ler`, `escala_versao` e `escala_salvar`, que exigem o código.
+
+Sem internet, o sistema continua funcionando com a cópia guardada no aparelho e salva quando a conexão volta. As chaves públicas ficam em `.env.production` (é a chave "publishable", feita para ficar no navegador).
+
+Próximo passo para produção: login de verdade (Supabase Auth) com papéis dono/gerente/funcionário no lugar do link secreto.
 
 ## Comandos
 
@@ -22,7 +28,7 @@ Os dados ficam salvos **no navegador** (modo demonstração). Painel e app conve
 npm install
 npm run dev        # abre em http://localhost:3000
 npm test           # testes do motor de escala
-npm run publicar   # gera e copia para ../../escala (site da Unlock em /escala)
+npm run publicar   # gera out/ e publica no Vercel (projeto queiroz-escala)
 ```
 
 ## Editar

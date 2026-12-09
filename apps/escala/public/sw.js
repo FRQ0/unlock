@@ -1,5 +1,5 @@
-// Unlock Escala: guarda as páginas para abrir sem internet (mostra a última escala baixada).
-const CACHE = 'unlock-escala-v1';
+// Queiroz Escala: guarda as páginas para abrir sem internet (mostra a última escala baixada).
+const CACHE = 'queiroz-escala-v2';
 self.addEventListener('install', (e) => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {

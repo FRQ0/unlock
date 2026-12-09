@@ -29,7 +29,7 @@ export default function ConfigPage() {
     <>
       <div className="pagehead">
         <div>
-          <span className="mono lime">// CONFIGURAÇÕES</span>
+          <span className="mono acc">// CONFIGURAÇÕES</span>
           <h1 className="wide">{c.name}</h1>
         </div>
       </div>
@@ -124,7 +124,7 @@ export default function ConfigPage() {
               const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
               const a = document.createElement('a');
               a.href = URL.createObjectURL(blob);
-              a.download = `unlock-escala-${c.id}.json`;
+              a.download = `queiroz-escala-${c.id}.json`;
               a.click();
             }}
           >
