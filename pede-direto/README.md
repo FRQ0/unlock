@@ -11,7 +11,9 @@ Delivery próprio para restaurantes: o cliente pede direto, sem taxa por pedido,
 O iFood vira vitrine; o sistema faz o desmame.
 
 ## O que tem
-- **Cardápio da loja** (`/nome-da-loja`): cardápio simples e rápido, até 5 destaques animados (vídeo ou 3D), carrinho, entrega por bairro ou retirada, cupom, cliente reconhecido no segundo pedido ("Pedir de novo").
+- **Cardápio da loja** (`/nome-da-loja`): cardápio simples e rápido, carrinho, entrega por bairro ou retirada, cupom, cliente reconhecido no segundo pedido ("Pedir de novo").
+- **Ver em 3D**: nos carros-chefe, o cliente toca em "Ver em 3D" e gira o prato com o dedo. O visualizador só baixa nesse toque, para não pesar a loja. O dono envia o arquivo `.glb` no cardápio do painel.
+- **Combina com (sugestão de acompanhamento)**: na tela do produto e no carrinho aparecem até 3 itens para adicionar com um toque. O dono escolhe por produto no painel; sem escolha, a loja sugere bebidas e sobremesas sozinha. Em **Resultados**, o painel mostra quanto as sugestões venderam a mais no mês.
 - **Pix copia e cola** com o valor certo, direto na conta da loja (sem API, sem taxa). A loja confirma no painel.
 - **Acompanhamento do pedido** em tempo real, avaliação depois da entrega e botão para o Google.
 - **Cartão fidelidade** (selos ou cashback), só no pedido direto. Prêmio vira cupom sozinho.
@@ -30,7 +32,7 @@ npm run dev
 Variáveis: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SESSION_SECRET` (32+ caracteres), `SITE_URL` e `LOJA_PRINCIPAL` (opcionais; `LOJA_PRINCIPAL` é o endereço da loja que abre no `/`, ex.: `pizzaria-do-beto`).
 
 Banco: rode `supabase/schema.sql` no SQL Editor do Supabase (tabelas com prefixo `pd_`, RLS ligado; só o servidor acessa).
-Loja de demonstração: `node --env-file=.env.local scripts/seed.mjs` (Pizzaria do Beto, dono `beto@demo.com` / `demo1234`).
+Loja de demonstração: `node --env-file=.env.local scripts/seed.mjs` (Pizzaria do Beto, dono `beto@demo.com` / `demo1234`). Depois `node --env-file=.env.local scripts/modelos3d.mjs` gera os modelos 3D de exemplo (Calabresa, Margherita, X-Bacon) e liga as sugestões.
 
 ## Implantar um cliente novo
 1. Entre no `/admin` com o acesso da Queiroz e preencha **Implantar cliente novo** (loja, dono, e-mail e senha inicial).

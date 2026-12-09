@@ -26,6 +26,14 @@ export default async function Pagina() {
         <div className="kpi"><span className="rot">Clientes</span><strong>{n.totalClientes}</strong><span className="peq">{n.optIn} aceitam promoção</span></div>
         <div className="kpi"><span className="rot">Avaliação</span><strong>{n.notaMedia ?? '—'} <Ic n="estrela" style={{ width: 20, height: 20, fill: 'var(--aviso)', stroke: 'none', verticalAlign: '-2px' }} /></strong><span className="peq">{n.cliquesGoogle} foram ao Google</span></div>
       </div>
+      <section className="card" style={{ marginBottom: 18, display: 'flex', gap: 18, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div style={{ flex: 1, minWidth: 220 }}>
+          <span className="rot">Sugestão de acompanhamento</span>
+          <strong style={{ display: 'block', fontFamily: 'var(--fd)', fontSize: 34, fontWeight: 800, letterSpacing: '-.04em', margin: '6px 0 2px' }} className="num">+ {brl(n.sugestoes.valor)}</strong>
+          <span className="peq">vendidos a mais este mês com o “Combina com” · {n.sugestoes.qtd} {n.sugestoes.qtd === 1 ? 'item' : 'itens'}</span>
+        </div>
+        <a href="/painel/cardapio" className="btn btn-con btn-pq">Escolher sugestões no cardápio <Ic n="seta" /></a>
+      </section>
       <div className="grade g2" style={{ alignItems: 'start' }}>
         <section className="card">
           <h2 className="h3" style={{ marginBottom: 16 }}>Vendas dos últimos 14 dias</h2>

@@ -100,6 +100,15 @@ export async function salvarProduto(fd: FormData): Promise<R> {
       const { count } = await db().from('pd_produtos').select('id', { count: 'exact', head: true }).eq('loja_id', lojaId).eq('destaque', true).neq('id', txt(fd.get('id')) || '00000000-0000-0000-0000-000000000000');
       if ((count || 0) >= 5) return { ok: false, erro: 'Máximo de 5 destaques. Tire o destaque de outro produto antes.' };
     }
+    // sugestões: até 3 itens da própria loja, nunca o próprio produto
+    let sugs: string[] = [];
+    try { const v = JSON.parse(String(fd.get('sugestoes') || '[]')); if (Array.isArray(v)) sugs = v.filter((x) => typeof x === 'string' && /^[0-9a-f-]{36}$/.test(x) && x !== txt(fd.get('id'))).slice(0, 3); } catch {}
+    if (sugs.length) {
+      const { data: daLoja } = await db().from('pd_produtos').select('id').eq('loja_id', lojaId).in('id', sugs);
+      const ok = new Set((daLoja || []).map((x) => x.id));
+      sugs = sugs.filter((x) => ok.has(x));
+    }
+    dados.sugestoes = sugs;
     const foto = await subirArquivo(lojaId, fd.get('foto'), ['imagem']);
     const video = await subirArquivo(lojaId, fd.get('video'), ['video']);
     const modelo = await subirArquivo(lojaId, fd.get('modelo'), ['3d']);

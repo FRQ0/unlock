@@ -57,6 +57,10 @@ export async function numerosLoja(loja: Loja, opcoes: { leve?: boolean } = {}) {
   const top: Record<string, { nome: string; qtd: number; valor: number }> = {};
   for (const p of doMes) for (const i of p.itens || []) { top[i.nome] ??= { nome: i.nome, qtd: 0, valor: 0 }; top[i.nome].qtd += i.qtd; top[i.nome].valor = r2(top[i.nome].valor + i.total); }
 
+  // quanto a sugestão de acompanhamento vendeu a mais no mês
+  let sugValor = 0, sugQtd = 0;
+  for (const p of doMes) for (const i of p.itens || []) if (i.sug) { sugValor += Number(i.total); sugQtd += i.qtd; }
+
   const porDia: { dia: string; valor: number; pedidos: number }[] = [];
   for (let k = 13; k >= 0; k--) {
     const d = diaBR(new Date(agora.getTime() - k * 864e5));
@@ -97,6 +101,7 @@ export async function numerosLoja(loja: Loja, opcoes: { leve?: boolean } = {}) {
     ticket: doMes.length ? r2(fatMes / doMes.length) : 0, economiaMes, economiaTotal, taxa, pctDireto, ifood: ifood || null,
     novos, voltaram, notaMedia, avaliacoes: avaliados.length, cliquesGoogle: pedidos.filter((p) => p.clicou_google).length,
     origens, recompras, top: Object.values(top).sort((a, b) => b.qtd - a.qtd).slice(0, 5), porDia, sumindo, lembretes, reclamacoes,
+    sugestoes: { valor: r2(sugValor), qtd: sugQtd },
     totalClientes: clientes.length, optIn: clientes.filter((c) => c.opt_in).length,
   };
 }

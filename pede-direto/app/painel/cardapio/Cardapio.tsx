@@ -47,7 +47,7 @@ export default function Cardapio({ categorias, produtos, soLeitura }: { categori
             <div key={p.id} className="prod-linha" style={{ opacity: p.ativo ? 1 : 0.5 }}>
               {p.foto_url ? <img src={p.foto_url} alt="" /> : <div className="ph" />}
               <div style={{ flex: 1, minWidth: 0 }}>
-                <b>{p.nome}</b> {p.destaque && <span className="tag t-la">Destaque</span>} {(p.video_url || p.modelo_url) && <span className="tag t-in">{p.modelo_url ? '3D' : 'Vídeo'}</span>}
+                <b>{p.nome}</b> {p.destaque && <span className="tag t-la">Destaque</span>} {p.modelo_url && <span className="tag t-in">3D</span>} {!!p.sugestoes?.length && <span className="tag t-ne">{p.sugestoes.length} sugestão(ões)</span>}
                 <div className="peq num">{brl(Number(p.preco))}{p.grupos?.length ? ` · ${p.grupos.length} grupo(s) de opções` : ''}</div>
               </div>
               <label className="linha peq esconde-cel" style={{ gap: 6 }}>Esgotado<Chave marcado={p.esgotado} rotulo="Esgotado" acao={(v) => alternarProduto(p.id, 'esgotado', v)} /></label>
@@ -59,7 +59,7 @@ export default function Cardapio({ categorias, produtos, soLeitura }: { categori
         </section>
       ) : null)}
 
-      {editar && <Editor p={editar === 'novo' ? null : editar} categorias={categorias} onFechar={() => setEditar(null)} />}
+      {editar && <Editor p={editar === 'novo' ? null : editar} categorias={categorias} produtos={produtos} onFechar={() => setEditar(null)} />}
     </>
   );
 }
@@ -75,8 +75,11 @@ function RenomearCat({ c }: { c: Categoria }) {
   );
 }
 
-function Editor({ p, categorias, onFechar }: { p: Produto | null; categorias: Categoria[]; onFechar: () => void }) {
+function Editor({ p, categorias, produtos, onFechar }: { p: Produto | null; categorias: Categoria[]; produtos: Produto[]; onFechar: () => void }) {
   const [grupos, setGrupos] = useState<Grupo[]>(p?.grupos || []);
+  const [sugs, setSugs] = useState<string[]>(p?.sugestoes || []);
+  const outros = produtos.filter((x) => x.id !== p?.id);
+  const alternarSug = (id: string) => setSugs((l) => (l.includes(id) ? l.filter((x) => x !== id) : l.length >= 3 ? l : [...l, id]));
   const mud = (i: number, g: Partial<Grupo>) => setGrupos((l) => l.map((x, k) => (k === i ? { ...x, ...g } : x)));
   return (
     <div className="modal-fundo" onClick={onFechar}>
@@ -85,6 +88,7 @@ function Editor({ p, categorias, onFechar }: { p: Produto | null; categorias: Ca
         <FormAcao acao={salvarProduto} className="pilha" onOk={onFechar}>
           {p && <input type="hidden" name="id" value={p.id} />}
           <input type="hidden" name="grupos" value={JSON.stringify(grupos)} />
+          <input type="hidden" name="sugestoes" value={JSON.stringify(sugs)} />
           <div className="grade" style={{ gridTemplateColumns: '1fr 140px' }}>
             <label className="campo">Nome<input name="nome" required defaultValue={p?.nome} /></label>
             <label className="campo">Preço base (R$)<input name="preco" inputMode="decimal" required defaultValue={p ? String(p.preco).replace('.', ',') : ''} /></label>
@@ -100,14 +104,23 @@ function Editor({ p, categorias, onFechar }: { p: Produto | null; categorias: Ca
               {p?.foto_url && <span className="check" style={{ fontWeight: 500 }}><input type="checkbox" name="tirar_foto" />Remover foto atual</span>}</label>
             <label className="check" style={{ alignSelf: 'center' }}><input type="checkbox" name="destaque" defaultChecked={p?.destaque} />Destaque no topo da loja (até 5)</label>
           </div>
-          <details className="card" style={{ padding: 14, background: 'var(--grafite)' }}>
-            <summary style={{ cursor: 'pointer', fontWeight: 700 }}>Destaque animado (opcional): vídeo curto ou 3D</summary>
-            <p className="peq" style={{ margin: '8px 0 12px' }}>Grave 3 a 6 segundos da pizza girando ou do queijo puxando (MP4 até 6 MB). O 3D usa arquivo .glb até 4 MB. Em internet fraca a loja mostra só a foto.</p>
-            <div className="grade g2">
-              <label className="campo">Vídeo (MP4/WebM)<input type="file" name="video" accept="video/mp4,video/webm" />{p?.video_url && <span className="check" style={{ fontWeight: 500 }}><input type="checkbox" name="tirar_video" />Remover vídeo</span>}</label>
-              <label className="campo">Modelo 3D (.glb)<input type="file" name="modelo" accept=".glb,model/gltf-binary" />{p?.modelo_url && <span className="check" style={{ fontWeight: 500 }}><input type="checkbox" name="tirar_modelo" />Remover 3D</span>}</label>
+          <div className="card" style={{ padding: 14, background: 'var(--grafite)' }}>
+            <span className="rot">Combina com (sugestão de acompanhamento)</span>
+            <p className="peq" style={{ margin: '6px 0 10px' }}>Até 3 itens que aparecem para o cliente junto com este, para adicionar com um toque. Ex.: pizza → refrigerante, borda, sobremesa. Sem escolher, a loja sugere bebidas e sobremesas sozinha.</p>
+            <div className="linha" style={{ flexWrap: 'wrap', gap: 6 }}>
+              {outros.map((x) => (
+                <button type="button" key={x.id} onClick={() => alternarSug(x.id)} className={`btn btn-pq ${sugs.includes(x.id) ? 'btn-pri' : 'btn-con'}`} aria-pressed={sugs.includes(x.id)}>
+                  {sugs.includes(x.id) && <Ic n="ok" />}{x.nome}
+                </button>
+              ))}
+              {outros.length === 0 && <span className="peq">Cadastre outros itens para poder sugerir.</span>}
             </div>
-          </details>
+          </div>
+          <div className="card" style={{ padding: 14, background: 'var(--grafite)' }}>
+            <span className="rot">Ver em 3D (opcional)</span>
+            <p className="peq" style={{ margin: '6px 0 10px' }}>Arquivo .glb até 4 MB. O cliente toca em “Ver em 3D” e gira o prato com o dedo. Use nos carros-chefe.</p>
+            <label className="campo">Modelo 3D (.glb)<input type="file" name="modelo" accept=".glb,model/gltf-binary" />{p?.modelo_url && <span className="check" style={{ fontWeight: 500 }}><input type="checkbox" name="tirar_modelo" />Remover 3D</span>}</label>
+          </div>
 
           <div>
             <div className="entre"><span className="rot">Opções (tamanho, borda, adicionais)</span>

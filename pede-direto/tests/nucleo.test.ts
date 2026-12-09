@@ -26,7 +26,7 @@ describe('pix', () => {
 
 const pizza: Produto = {
   id: 'p1', loja_id: 'l', categoria_id: null, nome: 'Calabresa', descricao: '', preco: 50, foto_url: null, video_url: null, modelo_url: null,
-  destaque: false, ativo: true, esgotado: false, ordem: 0,
+  destaque: false, ativo: true, esgotado: false, ordem: 0, sugestoes: [],
   grupos: [
     { nome: 'Tamanho', min: 1, max: 1, opcoes: [{ nome: 'Média', preco: 0 }, { nome: 'Grande', preco: 10 }] },
     { nome: 'Borda', min: 0, max: 1, opcoes: [{ nome: 'Catupiry', preco: 8 }] },
@@ -38,6 +38,14 @@ describe('preço', () => {
     const r = montarItens([{ produto_id: 'p1', qtd: 2, escolhas: [{ g: 'Tamanho', o: ['Grande'] }, { g: 'Borda', o: ['Catupiry'] }] }], [pizza]);
     expect(r.subtotal).toBe(136);
     expect(r.itens[0].preco_unit).toBe(68);
+  });
+  it('marca o item que veio da sugestão de acompanhamento', () => {
+    const r = montarItens([
+      { produto_id: 'p1', qtd: 1, escolhas: [{ g: 'Tamanho', o: ['Grande'] }] },
+      { produto_id: 'p1', qtd: 1, escolhas: [{ g: 'Tamanho', o: ['Grande'] }], sug: true },
+    ], [pizza]);
+    expect(r.itens[0].sug).toBeUndefined();
+    expect(r.itens[1].sug).toBe(true);
   });
   it('exige grupo obrigatório', () => {
     expect(() => montarItens([{ produto_id: 'p1', qtd: 1, escolhas: [] }], [pizza])).toThrow(ErroPedido);

@@ -16,6 +16,29 @@ type LojaPublica = {
 type Perfil = Awaited<ReturnType<typeof meuPerfil>>;
 type Linha = ItemCarrinho & { chave: string };
 
+/** Escolha padrão para adicionar com 1 toque (primeira opção dos grupos obrigatórios de escolha única). */
+function escolhaPadrao(p: Produto): ItemCarrinho['escolhas'] | null {
+  const esc: ItemCarrinho['escolhas'] = [];
+  for (const g of p.grupos || []) {
+    if ((g.min || 0) === 0) continue;
+    if (g.min > 1 || !g.opcoes.length) return null; // precisa de várias escolhas: não dá em 1 toque
+    esc.push({ g: g.nome, o: [g.opcoes[0].nome] });
+  }
+  return esc;
+}
+
+/** "Combina com": o que o dono escolheu para esses itens; sem escolha, itens baratos de outras categorias (bebida, sobremesa). */
+function sugestoesDe(base: Produto[], todos: Produto[], excluir: Set<string>, max = 3): Produto[] {
+  const disponivel = (p: Produto | undefined): p is Produto => !!p && !p.esgotado && !excluir.has(p.id) && escolhaPadrao(p) !== null;
+  const mapa = new Map(todos.map((p) => [p.id, p]));
+  const escolhidos = Array.from(new Set(base.flatMap((p) => p.sugestoes || []))).map((id) => mapa.get(id)).filter(disponivel);
+  if (escolhidos.length) return escolhidos.slice(0, max);
+  const cats = new Set(base.map((p) => p.categoria_id));
+  const media = base.reduce((s, p) => s + Number(p.preco), 0) / Math.max(1, base.length);
+  return todos.filter((p) => disponivel(p) && !cats.has(p.categoria_id) && Number(p.preco) <= Math.max(20, media * 0.6))
+    .sort((a, b) => Number(a.preco) - Number(b.preco)).slice(0, max);
+}
+
 const precoComEscolhas = (p: Produto, esc: ItemCarrinho['escolhas']) =>
   Number(p.preco) + (p.grupos || []).reduce((s, g) => s + (esc.find((e) => e.g === g.nome)?.o || []).reduce((t, n) => t + (Number(g.opcoes.find((o) => o.nome === n)?.preco) || 0), 0), 0);
 
@@ -61,13 +84,13 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
   const subtotal = linhasValidas.reduce((s, l) => s + precoComEscolhas(mapa.get(l.produto_id)!, l.escolhas) * l.qtd, 0);
 
   function adicionar(item: ItemCarrinho) {
-    const chave = item.produto_id + JSON.stringify(item.escolhas) + (item.obs || '');
+    const chave = item.produto_id + JSON.stringify(item.escolhas) + (item.obs || '') + (item.sug ? '·s' : '');
     setCarrinho((c) => {
       const i = c.findIndex((l) => l.chave === chave);
       if (i >= 0) { const n = [...c]; n[i] = { ...n[i], qtd: Math.min(50, n[i].qtd + item.qtd) }; return n; }
       return [...c, { ...item, chave }];
     });
-    setToast('Adicionado ao carrinho');
+    setToast(item.sug ? `${mapa.get(item.produto_id)?.nome || 'Item'} adicionado` : 'Adicionado ao carrinho');
   }
 
   function pedirDeNovo() {
@@ -83,13 +106,11 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
   }
 
   const destaques = produtos.filter((p) => p.destaque && !p.esgotado).slice(0, 5);
-  const temModelo3d = destaques.some((p) => p.modelo_url);
   const cats = props.categorias.filter((c) => produtos.some((p) => p.categoria_id === c.id));
   const semCat = produtos.filter((p) => !p.categoria_id || !cats.some((c) => c.id === p.categoria_id));
 
   return (
     <>
-      {temModelo3d && <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js" async />}
       <header className="vt-capa" style={loja.capa_url ? { backgroundImage: `linear-gradient(180deg,rgba(14,17,22,.15),#0E1116 92%),url(${loja.capa_url})` } : undefined}>
         <div className="vt-w">
           <div className="vt-id">
@@ -143,7 +164,7 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
             <div className="vt-dest-lista">
               {destaques.map((p) => (
                 <button key={p.id} className="vt-dest-card" onClick={() => setAberto(p)}>
-                  <Midia p={p} animar />
+                  <Midia p={p} />
                   <div className="vt-dest-info"><b>{p.nome}</b><span>{brl(Number(p.preco))}{(p.grupos || []).some((g) => g.opcoes.some((o) => Number(o.preco) > 0)) ? '+' : ''}</span></div>
                 </button>
               ))}
@@ -186,11 +207,11 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
         </button>
       )}
 
-      {aberto && <ModalProduto p={aberto} aberta={aberta} onFechar={() => setAberto(null)} onAdicionar={(i) => { adicionar(i); setAberto(null); }} />}
+      {aberto && <ModalProduto p={aberto} todos={produtos} aberta={aberta} onFechar={() => setAberto(null)} onAdicionar={(itens) => { itens.forEach(adicionar); setAberto(null); }} />}
 
       {checkout && (
         <Checkout
-          loja={loja} aberta={aberta} bairros={bairros} mapa={mapa} carrinho={linhasValidas} setCarrinho={setCarrinho}
+          loja={loja} aberta={aberta} bairros={bairros} mapa={mapa} todos={produtos} carrinho={linhasValidas} setCarrinho={setCarrinho} onAdicionar={adicionar}
           perfil={perfil} cupomInicial={cupomUrl} origem={typeof window !== 'undefined' ? localStorage.getItem(kOri) : null}
           onFechar={() => setCheckout(false)}
           onFeito={(pedido, cliente) => { localStorage.setItem(kCli, cliente); localStorage.removeItem(kCar); localStorage.removeItem(kOri); router.push(`/${loja.slug}/pedido/${pedido}`); }}
@@ -213,31 +234,46 @@ function Fidel({ f, selos, cashback }: { f: Fidelidade; selos: number; cashback:
   );
 }
 
-function Midia({ p, animar }: { p: Produto; animar?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [ver, setVer] = useState(false);
-  useEffect(() => {
-    if (!animar || !ref.current) return;
-    const lento = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    if (lento?.saveData || /2g/.test(lento?.effectiveType || '')) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVer(true); io.disconnect(); } }, { rootMargin: '100px' });
-    io.observe(ref.current);
-    return () => io.disconnect();
-  }, [animar]);
+function Midia({ p }: { p: Produto }) {
   return (
-    <div ref={ref} className="vt-midia">
-      {ver && p.modelo_url ? (
-        // @ts-expect-error web component do Google (model-viewer)
-        <model-viewer src={p.modelo_url} poster={p.foto_url || undefined} auto-rotate camera-controls disable-zoom style={{ width: '100%', height: '100%', background: 'transparent' }} />
-      ) : ver && p.video_url ? (
-        <video src={p.video_url} poster={p.foto_url || undefined} autoPlay muted loop playsInline preload="metadata" />
-      ) : p.foto_url ? (
-        <img src={p.foto_url} alt="" loading="lazy" />
-      ) : (
-        <div className="vt-sem-foto"><Ic n="cardapio" /></div>
-      )}
-      {(p.video_url || p.modelo_url) && <span className="vt-selo3d">{p.modelo_url ? '3D' : '▶'}</span>}
+    <div className="vt-midia">
+      {p.foto_url ? <img src={p.foto_url} alt="" loading="lazy" decoding="async" /> : <div className="vt-sem-foto"><Ic n="cardapio" /></div>}
+      {p.modelo_url && <span className="vt-selo3d">3D</span>}
     </div>
+  );
+}
+
+/** Foto do prato; com 3D, o botão "Ver em 3D" baixa o visualizador só quando o cliente toca. */
+function Midia3D({ p }: { p: Produto }) {
+  const [estado, setEstado] = useState<'foto' | 'carregando' | '3d' | 'erro'>('foto');
+  async function ver() {
+    setEstado('carregando');
+    try { await import('@google/model-viewer'); setEstado('3d'); } catch { setEstado('erro'); }
+  }
+  return (
+    <div className="vt-midia">
+      {estado === '3d' ? (
+        // @ts-expect-error web component (model-viewer)
+        <model-viewer src={p.modelo_url} poster={p.foto_url || undefined} alt={`${p.nome} em 3D`} camera-controls camera-orbit="0deg 58deg auto" min-camera-orbit="auto 20deg auto" max-camera-orbit="auto 80deg auto" auto-rotate auto-rotate-delay="0" rotation-per-second="24deg" interaction-prompt="none" shadow-intensity="1" exposure="1.05" disable-zoom touch-action="pan-y" style={{ width: '100%', height: '100%', background: 'radial-gradient(circle at 50% 40%, #2a303a, #0e1116 75%)' }} />
+      ) : p.foto_url ? <img src={p.foto_url} alt="" decoding="async" /> : <div className="vt-sem-foto"><Ic n="cardapio" /></div>}
+      {p.modelo_url && estado !== '3d' && (
+        <button type="button" className="vt-ver3d" onClick={ver} disabled={estado === 'carregando'}>
+          {estado === 'carregando' ? 'Carregando 3D…' : estado === 'erro' ? 'Não deu para abrir o 3D' : <><Ic n="cubo" />Ver em 3D</>}
+        </button>
+      )}
+      {estado === '3d' && <span className="vt-dica3d">Arraste para girar</span>}
+    </div>
+  );
+}
+
+/** Cartão pequeno de sugestão: foto, nome, preço e botão de adicionar. */
+function CartaoSugestao({ p, marcado, onToque }: { p: Produto; marcado?: boolean; onToque: () => void }) {
+  return (
+    <button type="button" className={`vt-sug ${marcado ? 'on' : ''}`} onClick={onToque} aria-pressed={marcado}>
+      {p.foto_url ? <img src={p.foto_url} alt="" loading="lazy" /> : <span className="vt-sug-ph"><Ic n="cardapio" /></span>}
+      <span className="vt-sug-txt"><b>{p.nome}</b><span className="num">+ {brl(precoComEscolhas(p, escolhaPadrao(p) || []))}</span></span>
+      <span className="vt-sug-mais">{marcado ? <Ic n="ok" /> : <Ic n="mais" />}</span>
+    </button>
   );
 }
 
@@ -256,11 +292,14 @@ function LinhaProduto({ p, onAbrir }: { p: Produto; onAbrir: () => void }) {
   );
 }
 
-function ModalProduto({ p, aberta, onFechar, onAdicionar }: { p: Produto; aberta: boolean; onFechar: () => void; onAdicionar: (i: ItemCarrinho) => void }) {
+function ModalProduto({ p, todos, aberta, onFechar, onAdicionar }: { p: Produto; todos: Produto[]; aberta: boolean; onFechar: () => void; onAdicionar: (itens: ItemCarrinho[]) => void }) {
   const grupos: Grupo[] = p.grupos || [];
   const [esc, setEsc] = useState<Record<string, string[]>>(() => Object.fromEntries(grupos.map((g) => [g.nome, g.min === 1 && g.max === 1 && g.opcoes.length ? [g.opcoes[0].nome] : []])));
   const [qtd, setQtd] = useState(1);
   const [obs, setObs] = useState('');
+  const sugs = useMemo(() => sugestoesDe([p], todos, new Set([p.id])), [p, todos]);
+  const [junto, setJunto] = useState<string[]>([]);
+  const extra = sugs.filter((x) => junto.includes(x.id)).reduce((s, x) => s + precoComEscolhas(x, escolhaPadrao(x) || []), 0);
   useEffect(() => { const f = (e: KeyboardEvent) => e.key === 'Escape' && onFechar(); addEventListener('keydown', f); document.body.style.overflow = 'hidden'; return () => { removeEventListener('keydown', f); document.body.style.overflow = ''; }; }, [onFechar]);
   const escolhas = Object.entries(esc).map(([g, o]) => ({ g, o }));
   const unit = precoComEscolhas(p, escolhas);
@@ -280,8 +319,8 @@ function ModalProduto({ p, aberta, onFechar, onAdicionar }: { p: Produto; aberta
     <div className="vt-fundo" onClick={onFechar}>
       <div className="vt-folha entra" role="dialog" aria-modal="true" aria-label={p.nome} onClick={(e) => e.stopPropagation()}>
         <button className="vt-fechar" onClick={onFechar} aria-label="Fechar"><Ic n="x" /></button>
-        {(p.foto_url || p.video_url || p.modelo_url) && <div className="vt-folha-midia"><Midia p={p} animar /></div>}
         <div className="vt-folha-corpo">
+          {(p.foto_url || p.modelo_url) && <div className="vt-folha-midia"><Midia3D p={p} /></div>}
           <h2 className="h2">{p.nome}</h2>
           {p.descricao && <p className="peq" style={{ marginTop: 6 }}>{p.descricao}</p>}
           {grupos.map((g) => (
@@ -302,6 +341,12 @@ function ModalProduto({ p, aberta, onFechar, onAdicionar }: { p: Produto; aberta
               })}
             </fieldset>
           ))}
+          {sugs.length > 0 && (
+            <section className="vt-combina">
+              <b>Combina com</b>
+              <div className="vt-sugs">{sugs.map((x) => <CartaoSugestao key={x.id} p={x} marcado={junto.includes(x.id)} onToque={() => setJunto((l) => (l.includes(x.id) ? l.filter((y) => y !== x.id) : [...l, x.id]))} />)}</div>
+            </section>
+          )}
           <label className="campo" style={{ marginTop: 18 }}>Alguma observação?
             <textarea rows={2} maxLength={200} placeholder="Ex.: sem cebola, bem passado" value={obs} onChange={(e) => setObs(e.target.value)} />
           </label>
@@ -312,8 +357,8 @@ function ModalProduto({ p, aberta, onFechar, onAdicionar }: { p: Produto; aberta
             <b className="num">{qtd}</b>
             <button onClick={() => setQtd((q) => Math.min(50, q + 1))} aria-label="Mais"><Ic n="mais" /></button>
           </div>
-          <button className="btn btn-acento" style={{ flex: 1 }} disabled={!!faltando} onClick={() => onAdicionar({ produto_id: p.id, qtd, escolhas: escolhas.filter((e) => e.o.length), obs: obs.trim() || undefined })}>
-            {faltando ? `Escolha: ${faltando.nome}` : <>Adicionar <span className="num">{brl(unit * qtd)}</span></>}
+          <button className="btn btn-acento" style={{ flex: 1 }} disabled={!!faltando} onClick={() => onAdicionar([{ produto_id: p.id, qtd, escolhas: escolhas.filter((e) => e.o.length), obs: obs.trim() || undefined }, ...sugs.filter((x) => junto.includes(x.id)).map((x) => ({ produto_id: x.id, qtd: 1, escolhas: escolhaPadrao(x) || [], sug: true }))])}>
+            {faltando ? `Escolha: ${faltando.nome}` : <>Adicionar <span className="num">{brl(unit * qtd + extra)}</span></>}
           </button>
         </div>
         {!aberta && <p className="peq" style={{ textAlign: 'center', padding: '0 16px 14px' }}>Loja fechada: você pode montar o carrinho, mas só envia quando abrir.</p>}
@@ -323,7 +368,7 @@ function ModalProduto({ p, aberta, onFechar, onAdicionar }: { p: Produto; aberta
 }
 
 function Checkout(props: {
-  loja: LojaPublica; aberta: boolean; bairros: Bairro[]; mapa: Map<string, Produto>; carrinho: Linha[];
+  loja: LojaPublica; aberta: boolean; bairros: Bairro[]; mapa: Map<string, Produto>; todos: Produto[]; carrinho: Linha[]; onAdicionar: (i: ItemCarrinho) => void;
   setCarrinho: React.Dispatch<React.SetStateAction<Linha[]>>; perfil: Perfil; cupomInicial: string | null; origem: string | null;
   onFechar: () => void; onFeito: (pedido: string, cliente: string) => void;
 }) {
@@ -415,6 +460,17 @@ function Checkout(props: {
               </div>
             );
           })}
+
+          {carrinho.length > 0 && (() => {
+            const noCarrinho = new Set(carrinho.map((l) => l.produto_id));
+            const sugs = sugestoesDe(carrinho.map((l) => mapa.get(l.produto_id)!), props.todos, noCarrinho);
+            return sugs.length ? (
+              <section className="vt-combina">
+                <b>Que tal levar também?</b>
+                <div className="vt-sugs">{sugs.map((x) => <CartaoSugestao key={x.id} p={x} onToque={() => props.onAdicionar({ produto_id: x.id, qtd: 1, escolhas: escolhaPadrao(x) || [], sug: true })} />)}</div>
+              </section>
+            ) : null;
+          })()}
 
           {carrinho.length > 0 && (
             <>

@@ -5,6 +5,7 @@ export type Produto = {
   id: string; loja_id: string; categoria_id: string | null; nome: string; descricao: string | null;
   preco: number; foto_url: string | null; video_url: string | null; modelo_url: string | null;
   destaque: boolean; ativo: boolean; esgotado: boolean; ordem: number; grupos: Grupo[];
+  sugestoes: string[];
 };
 
 export type Categoria = { id: string; loja_id: string; nome: string; ordem: number };
@@ -25,11 +26,12 @@ export type Loja = {
   plano: string; assinatura_status: string; assinatura_vence: string | null; criado_em: string;
 };
 
-export type ItemCarrinho = { produto_id: string; qtd: number; escolhas: { g: string; o: string[] }[]; obs?: string };
+/** sug: entrou no carrinho por uma sugestão de acompanhamento (para medir quanto a sugestão vende). */
+export type ItemCarrinho = { produto_id: string; qtd: number; escolhas: { g: string; o: string[] }[]; obs?: string; sug?: boolean };
 
 export type ItemPedido = {
   produto_id: string; nome: string; qtd: number; preco_unit: number; total: number;
-  escolhas: { g: string; o: string[] }[]; obs?: string;
+  escolhas: { g: string; o: string[] }[]; obs?: string; sug?: boolean;
 };
 
 export type StatusPedido = 'novo' | 'preparo' | 'saiu' | 'entregue' | 'cancelado';

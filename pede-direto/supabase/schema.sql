@@ -70,7 +70,8 @@ create table if not exists pd_produtos (
   ativo boolean not null default true,
   esgotado boolean not null default false,
   ordem int not null default 0,
-  grupos jsonb not null default '[]'::jsonb
+  grupos jsonb not null default '[]'::jsonb,
+  sugestoes uuid[] not null default '{}' -- "combina com": itens sugeridos junto com este
 );
 create index if not exists pd_produtos_loja on pd_produtos(loja_id);
 
@@ -209,3 +210,6 @@ revoke execute on function pd_proximo_numero(uuid) from anon, authenticated, pub
 -- fotos do cardápio
 insert into storage.buckets (id, name, public) values ('pede-direto','pede-direto', true)
 on conflict (id) do nothing;
+
+-- migração: sugestão de acompanhamento
+alter table pd_produtos add column if not exists sugestoes uuid[] not null default '{}';

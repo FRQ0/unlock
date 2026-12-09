@@ -40,6 +40,7 @@ export function montarItens(carrinho: ItemCarrinho[], produtos: Produto[]): { it
     return {
       produto_id: p.id, nome: p.nome, qtd, preco_unit: unit, total: r2(unit * qtd),
       escolhas: (c.escolhas || []).filter((e) => e.o.length), obs: (c.obs || '').slice(0, 200) || undefined,
+      ...(c.sug ? { sug: true } : {}),
     };
   });
   return { itens, subtotal: r2(itens.reduce((s, i) => s + i.total, 0)) };
