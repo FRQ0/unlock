@@ -2,9 +2,64 @@
 import { useState } from 'react';
 import { Topo } from '@/components/ui';
 import { uid } from '@/lib/model';
-import { DAYS_TITLE } from '@/lib/scheduler/time';
-import type { Employee } from '@/lib/scheduler/types';
+import { semanaAB } from '@/lib/input';
+import { weekStartOf, today } from '@/lib/dates';
+import { DAYS_SHORT, DAYS_TITLE } from '@/lib/scheduler/time';
+import type { Employee, Marca } from '@/lib/scheduler/types';
 import { useApp } from '@/lib/store';
+
+const PROXIMA: Record<Marca, Marca> = { '': 'F', F: 'T', T: '' };
+const vazio = (): Marca[] => ['', '', '', '', '', '', ''];
+
+function Semana({ value, onChange }: { value: Marca[]; onChange: (v: Marca[]) => void }) {
+  return (
+    <div className="dias combinado" role="group">
+      {DAYS_SHORT.map((d, i) => {
+        const m = value[i] ?? '';
+        return (
+          <button
+            key={d}
+            type="button"
+            className={m === 'F' ? 'folga' : m === 'T' ? 'trab' : ''}
+            title={m === 'F' ? 'Folga fixa' : m === 'T' ? 'Trabalha (não folga)' : 'O sistema decide'}
+            onClick={() => onChange(value.map((x, k) => (k === i ? PROXIMA[x ?? ''] : x ?? '')) as Marca[])}
+          >
+            <b>{d.slice(0, 3)}</b>
+            <small>{m === 'F' ? 'folga' : m === 'T' ? 'trab.' : '·'}</small>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function Combinado({ e, onChange }: { e: Employee; onChange: (p: Employee['padrao']) => void }) {
+  const p = e.padrao;
+  const a = p?.a ?? vazio();
+  const reveza = !!p?.b;
+  const limpa = (x: Employee['padrao']) => (x && (x.a.some(Boolean) || x.b?.some(Boolean) || x.b) ? x : undefined);
+  return (
+    <div className="combinado-box">
+      <span className="rotulo">Folgas combinadas</span>
+      <div className="combinado-linhas">
+        <div>
+          {reveza && <span className="sem">Semana A</span>}
+          <Semana value={a} onChange={(v) => onChange(limpa({ a: v, b: p?.b }))} />
+        </div>
+        {reveza && (
+          <div>
+            <span className="sem">Semana B</span>
+            <Semana value={p!.b!} onChange={(v) => onChange({ a, b: v })} />
+          </div>
+        )}
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={reveza} onChange={(ev) => onChange(limpa(ev.target.checked ? { a, b: [...a] } : { a }))} />
+        Muda semana sim, semana não
+      </label>
+    </div>
+  );
+}
 
 export default function Equipe() {
   const { data, update, toast } = useApp();
@@ -47,7 +102,7 @@ export default function Equipe() {
         <div className="titulo-pag">
           <div>
             <h1>Equipe</h1>
-            <p>Quem trabalha aqui, em que função e se tem algum dia preferido de folga. A escala usa essas informações para se montar.</p>
+            <p>Quem trabalha aqui, em que função e as folgas combinadas. Clique no dia para trocar: <b>folga</b> fixa, <b>trab.</b> (não folga nesse dia) ou deixar o sistema decidir. Esta semana é a <b>Semana {semanaAB(weekStartOf(today())).toUpperCase()}</b>.</p>
           </div>
         </div>
 
@@ -86,6 +141,7 @@ export default function Equipe() {
                     ))}
                   </select>
                 </label>
+                <Combinado e={e} onChange={(p) => muda(e.id, (x) => void (p ? (x.padrao = p) : delete x.padrao))} />
                 <div className="row" style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                   <label className="check">
                     <input type="checkbox" checked={e.active} onChange={(ev) => muda(e.id, (x) => void (x.active = ev.target.checked))} />

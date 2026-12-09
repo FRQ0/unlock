@@ -1,5 +1,5 @@
 import { DAYS_LONG, DAYS_TITLE, SLOT, SLOTS, eachSlot, fmtHours, hm, span, workHours } from './time';
-import type { Cell, Employee, Grid, ScheduleInput, ShiftTemplate, Violation } from './types';
+import type { Cell, Employee, Grid, Marca, ScheduleInput, ShiftTemplate, Violation } from './types';
 
 // Pesos da função de custo. "erro" = regra rígida (lei ou cobertura mínima).
 export const W = {
@@ -30,6 +30,8 @@ export interface Ctx {
   defined: Uint8Array[][]; // existe regra de cobertura nesse slot
   unavailable: Set<string>; // `${empId}|${dia}`
   closed: Set<number>;
+  fixo: Set<string>; // `${empId}|${dia}`: folga fixa combinada
+  naoFolga: Set<string>; // `${empId}|${dia}`: dia em que a pessoa não pode folgar
   baseline?: Grid;
   stabilityWeight: number;
 }
@@ -73,7 +75,26 @@ export function prepare(input: ScheduleInput, baseline?: Grid, stabilityWeight =
     const d = input.dates.indexOf(u.date);
     if (d >= 0) unavailable.add(`${u.employeeId}|${d}`);
   }
-  return { input, emps, empIndex, tpl, roleIdx, roleName, minNeed, idealNeed, defined, unavailable, closed, baseline, stabilityWeight };
+  const fixo = new Set<string>();
+  const naoFolga = new Set<string>();
+  for (const e of emps) {
+    for (let d = 0; d < 7; d++) {
+      if (closed.has(d)) continue;
+      const m = marca(input, e, d);
+      const k = `${e.id}|${d}`;
+      if (m === 'F') fixo.add(k);
+      else if (m === 'T' || (input.noOffDays ?? []).includes(d)) naoFolga.add(k);
+    }
+  }
+  return { input, emps, empIndex, tpl, roleIdx, roleName, minNeed, idealNeed, defined, unavailable, closed, fixo, naoFolga, baseline, stabilityWeight };
+}
+
+/** Folga combinada da pessoa nesse dia, na semana A ou B. */
+export function marca(input: ScheduleInput, e: Employee, d: number): Marca {
+  const p = e.padrao;
+  if (!p) return '';
+  const row = input.semana === 'b' && p.b ? p.b : p.a;
+  return row?.[d] ?? '';
 }
 
 export function isLawEmployee(e: Employee) {
@@ -96,6 +117,7 @@ export function cellProblems(ctx: Ctx, e: Employee, d: number, t: ShiftTemplate,
   if (!role || !e.roles.includes(role))
     out.push({ code: 'FUNCAO', severity: 'erro', day: d, employeeId: e.id, message: `${who} não está cadastrado(a) para ${ctx.roleName.get(role ?? '') ?? 'essa função'}.` });
   if (ctx.unavailable.has(`${e.id}|${d}`)) out.push({ code: 'INDISPONIVEL', severity: 'erro', day: d, employeeId: e.id, message: `${who} não pode trabalhar na ${day}.` });
+  if (ctx.fixo.has(`${e.id}|${d}`)) out.push({ code: 'FOLGA_FIXA', severity: 'erro', day: d, employeeId: e.id, message: `${who} tem folga fixa na ${day}.` });
   if (e.kind === 'dono') return out;
   const h = workHours(t);
   if (h > law.maxDay + law.maxExtraDay)
@@ -189,13 +211,20 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
             message: `${e.name} teria ${off} folga${off === 1 ? '' : 's'} na semana. A escala ${law.regime} pede ${law.daysOff}.`,
           });
       }
-      // dias em que ninguém folga (ex.: sábado na padaria)
-      for (const d of input.noOffDays ?? []) {
-        if (cells[d]?.t || ctx.closed.has(d) || ctx.unavailable.has(`${e.id}|${d}`)) continue;
-        if (input.unavailability.some((u) => u.employeeId === e.id && u.date === input.dates[d])) continue;
+      // dias em que não pode folgar (sábado para todos, ou combinado da pessoa)
+      for (let d = 0; d < 7; d++) {
+        if (!ctx.naoFolga.has(`${e.id}|${d}`) || cells[d]?.t || ctx.unavailable.has(`${e.id}|${d}`)) continue;
         cost += W.LAW;
-        if (out)
-          out.push({ code: 'FOLGA_PROIBIDA', severity: 'erro', day: d, employeeId: e.id, message: `${e.name} está de folga na ${DAYS_LONG[d]}, e na ${DAYS_LONG[d]} ninguém folga.` });
+        if (out) {
+          const geral = (input.noOffDays ?? []).includes(d) && marca(input, e, d) !== 'T';
+          out.push({
+            code: 'FOLGA_PROIBIDA',
+            severity: 'erro',
+            day: d,
+            employeeId: e.id,
+            message: geral ? `${e.name} está de folga na ${DAYS_LONG[d]}, e na ${DAYS_LONG[d]} ninguém folga.` : `${e.name} está de folga na ${DAYS_LONG[d]}, mas o combinado é trabalhar nesse dia.`,
+          });
+        }
       }
       if (e.kind === 'clt' && e.contractHours > 0) {
         const open = 7 - (ctx.input.closedDays?.length ?? 0);

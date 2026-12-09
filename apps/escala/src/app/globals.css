@@ -155,6 +155,16 @@ table.grade { width: 100%; border-collapse: collapse; margin-top: 14px; table-la
 .inp:focus { border-color: var(--laranja); outline: none; }
 .dias { display: flex; gap: 4px; flex-wrap: wrap; padding-bottom: 4px; }
 .dias button { width: 42px; height: 36px; border-radius: 9px; border: 1.5px solid var(--line); background: var(--papel); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.combinado-box { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding-top: 2px; }
+.combinado-box .rotulo { font-size: 12.5px; font-weight: 700; color: var(--grafite); opacity: .75; min-width: 130px; }
+.combinado-linhas { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.combinado-linhas > div { display: flex; align-items: center; gap: 8px; }
+.combinado-linhas .sem { font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .7; }
+.dias.combinado button { height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; line-height: 1.1; padding: 0; }
+.dias.combinado small { font-size: 10px; font-weight: 600; opacity: .55; }
+.dias.combinado button.folga { background: var(--laranja, #FE693B); border-color: var(--laranja, #FE693B); color: #fff; }
+.dias.combinado button.trab { background: var(--grafite); border-color: var(--grafite); color: var(--creme); }
+.dias.combinado button.folga small, .dias.combinado button.trab small { opacity: .9; }
 .dias button.on { background: var(--grafite); border-color: var(--grafite); color: var(--creme); }
 .check { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; height: 44px; }
 .check input { width: 20px; height: 20px; accent-color: var(--laranja); }

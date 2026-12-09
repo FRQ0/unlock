@@ -224,7 +224,10 @@ export default function Escala() {
               <img src={`${base}/marca/logo-fundo-claro.svg`} alt={data.company.name} width={179} height={52} />
               <div className="f-titulo">
                 <h1>Escala da semana</h1>
-                <span>{periodo(ws)}</span>
+                <span>
+                  {periodo(ws)}
+                  {data.employees.some((e) => e.padrao?.b) && <> · Semana {(input.semana ?? 'a').toUpperCase()}</>}
+                </span>
               </div>
               <div className="f-info">
                 <span className="f-tag">

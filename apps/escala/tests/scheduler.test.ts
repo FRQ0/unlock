@@ -158,6 +158,30 @@ describe('turno da noite e dias sem folga', () => {
     expect(validateSchedule(input, res.grid).filter((v) => v.severity === 'erro')).toEqual([]);
     for (const e of d.employees) expect(res.grid[e.id][5].t).toBe('n');
   });
+  it('folga fixa vale mais que "ninguém folga" e reveza na semana B', async () => {
+    const { semanaAB } = await import('@/lib/input');
+    expect(semanaAB('2026-12-07')).toBe('a');
+    expect(semanaAB('2026-12-14')).toBe('b');
+    expect(semanaAB('2026-11-30')).toBe('b');
+    const d = base();
+    d.noOffDays = [5];
+    d.coverage[0].min = 0;
+    d.employees[0].padrao = { a: ['', '', '', '', '', 'F', 'F'], b: ['F', '', '', '', '', 'F', 'T'] };
+    d.employees[1].padrao = { a: ['', '', 'F', '', '', '', ''] };
+    for (const [ws, sem] of [
+      ['2026-12-21', 'a'],
+      ['2026-12-28', 'b'],
+    ] as const) {
+      const input = buildInput(d, ws);
+      expect(input.semana).toBe(sem);
+      const res = generateSchedule(input, { seed: 1 });
+      expect(validateSchedule(input, res.grid).filter((v) => v.severity === 'erro')).toEqual([]);
+      const a = res.grid.A.map((c) => (c.t ? 'T' : 'F')).join('');
+      expect(a).toBe(sem === 'a' ? 'TTTTTFF' : 'FTTTTFT');
+      expect(res.grid.B[2].t).toBeNull();
+      expect(res.grid.B[5].t).toBe('n');
+    }
+  });
   it('sem gente suficiente: não quebra a lei, deixa o buraco e diz quanto falta', async () => {
     const d = base();
     d.employees = d.employees.slice(0, 1);

@@ -31,7 +31,11 @@ export interface Employee {
   sundayStreak: number; // domingos seguidos trabalhados antes desta semana
   active: boolean;
   phone?: string;
+  /** folgas combinadas: 'F' = folga fixa, 'T' = trabalha (não folga), '' = o sistema decide. b = semana B (se diferente da A) */
+  padrao?: { a: Marca[]; b?: Marca[] };
 }
+
+export type Marca = '' | 'F' | 'T';
 
 export interface CoverageRule {
   id: string;
@@ -107,6 +111,7 @@ export interface ScheduleInput {
   custom: CustomRule[];
   closedDays?: number[]; // dias em que a loja fica fechada
   noOffDays?: number[]; // dias em que ninguém da CLT pode folgar
+  semana?: 'a' | 'b'; // semana A ou B (para folgas que alternam)
   extraNeeds?: ExtraNeed[];
   prev?: {
     lastEnd: Record<string, number | null>; // fim do último turno, em minutos relativos à segunda 00:00 (negativo)
@@ -133,7 +138,8 @@ export interface Violation {
     | 'INTERVALO'
     | 'FOLGA_JUNTOS'
     | 'LOJA_FECHADA'
-    | 'FOLGA_PROIBIDA';
+    | 'FOLGA_PROIBIDA'
+    | 'FOLGA_FIXA';
   severity: Severity;
   message: string;
   day?: number;

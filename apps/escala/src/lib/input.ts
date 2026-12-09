@@ -54,6 +54,7 @@ export function buildInput(data: CompanyData, weekStart: string, law?: LawProfil
     custom: data.custom,
     closedDays,
     noOffDays: (data.noOffDays ?? []).filter((d) => !closedDays.includes(d)),
+    semana: semanaAB(weekStart),
     prev,
   };
 }
@@ -79,4 +80,11 @@ export function makeSchedule(data: CompanyData, weekStart: string, seed = 1, cur
 export function violationsFor(data: CompanyData, s: Schedule) {
   const input = buildInput(data, s.weekStart);
   return validateSchedule(input, normalize(input, s.grid));
+}
+
+/** Semana A ou B, alternando toda semana (a semana de 7/12/2026 é A). Serve para folgas que revezam. */
+export function semanaAB(weekStart: string): 'a' | 'b' {
+  const dias = Math.round((Date.parse(weekStart + 'T12:00:00Z') - Date.parse('2026-12-07T12:00:00Z')) / 86400000);
+  const n = Math.floor(dias / 7);
+  return ((n % 2) + 2) % 2 === 0 ? 'a' : 'b';
 }

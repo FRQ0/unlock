@@ -103,6 +103,7 @@ export function generateSchedule(input: ScheduleInput, opts: GenerateOptions = {
       if (ctx.closed.has(d)) return list;
       for (const t of input.templates) {
         for (const r of e.roles) {
+          if (!serve(ctx, d, t, r)) continue;
           if (cellProblems(ctx, e, d, t, r).length === 0) list.push({ t: t.id, r });
         }
       }
@@ -213,6 +214,20 @@ export function generateSchedule(input: ScheduleInput, opts: GenerateOptions = {
   }
 }
 
+/** O turno cai no horário que a função precisa? (não põe balconista no turno da madrugada) */
+function serve(ctx: Ctx, d: number, t: { start: number; end: number }, r: string): boolean {
+  const ri = ctx.roleIdx.get(r);
+  if (ri === undefined) return true;
+  if (!ctx.defined.some((day) => day[ri].some((x) => x))) return true; // função sem mínimo: qualquer turno
+  let dentro = 0;
+  let total = 0;
+  eachSlot(d, t.start, t.end, (dd, s) => {
+    total++;
+    if (ctx.defined[dd][ri][s]) dentro++;
+  });
+  return dentro * 2 >= total; // pelo menos metade do turno no horário da função
+}
+
 function fit(list: Cand[], want: Cell): Cand | undefined {
   if (!want.t) return list[0];
   return list.find((c) => c.t === want.t && c.r === want.r) ?? list.find((c) => c.t === want.t);
@@ -306,10 +321,9 @@ function sum(arrs: Float32Array[]): number {
 
 /** Dias em que ninguém folga: coloca cada um que ainda está livre no turno que mais ajuda nesse dia. */
 function fillNoOff(ctx: Ctx, grid: Grid, mutable: boolean[][], cands: Cand[][][]) {
-  const days = ctx.input.noOffDays ?? [];
-  if (!days.length) return;
   ctx.emps.forEach((e, i) => {
     if (!isLawEmployee(e)) return;
+    const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => ctx.naoFolga.has(`${e.id}|${d}`));
     for (const d of days) {
       if (!mutable[i][d] || grid[e.id][d].t) continue;
       const opts = cands[i][d].filter((c) => c.t);
