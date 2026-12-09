@@ -5,9 +5,11 @@
 
 > **Decisão atual (v1): sem API paga do WhatsApp.** Enquanto não houver clientes pagando, tudo que é WhatsApp usa links `wa.me` (grátis): o sistema monta a mensagem e o dono toca para enviar. A IA atendente (3.3) e os disparos automáticos (3.4 e 3.7, camada 2) ficam para quando a receita pagar a API.
 
+> **A Queiroz Gestão não faz SaaS.** Faz sistema **sob medida** para empresas de Frutal-MG. Cada restaurante recebe o sistema montado do jeito dele, implantado pela Queiroz. Não existe página de vendas, cadastro aberto, teste grátis nem tabela de planos: a Queiroz vai até o cliente, mostra o painel e entrega o sistema pronto. **Um plano só**, com valor combinado direto com o cliente (a confirmar).
+
 ---
 
-Você é um time sênior: arquiteto de software, dev full-stack, designer de produto e estrategista de growth para pequenos restaurantes brasileiros. Vai construir do zero um SaaS **multi-loja** chamado **Pede Direto**, da **Queiroz Gestão** (Frutal-MG). Não pule nenhuma seção. Quando algo estiver ambíguo, escolha a opção mais simples para o dono do restaurante e anote a decisão no `DECISOES.md`.
+Você é um time sênior: arquiteto de software, dev full-stack, designer de produto e estrategista de growth para pequenos restaurantes brasileiros. Vai construir do zero um **sistema sob medida** de delivery próprio chamado **Pede Direto**, da **Queiroz Gestão** (Frutal-MG). Não é SaaS: cada restaurante cliente recebe o sistema implantado e ajustado pela Queiroz (o código atende várias lojas só para a Queiroz dar manutenção num lugar só). Não pule nenhuma seção. Quando algo estiver ambíguo, escolha a opção mais simples para o dono do restaurante e anote a decisão no `DECISOES.md`.
 
 ## 1. O problema e a promessa
 
@@ -101,33 +103,24 @@ Implementar em duas camadas:
 - **Resumo semanal no WhatsApp do dono** toda segunda 9h: faturamento, pedidos diretos, economia × iFood, top 3 produtos, clientes sumindo.
 - Gerenciar cardápio pelo celular (foto direto da câmera, liga/desliga item em 1 toque).
 
-### 3.9 Super admin da Queiroz Gestão + cobrança
+### 3.9 Área da Queiroz Gestão (clientes)
 - Cadastro de loja em até 10 minutos (assistente passo a passo: logo, cor, cardápio, bairros, Pix, WhatsApp).
 - **Importar cardápio** colando texto ou foto do cardápio (a IA lê e monta categorias, itens e preços para revisão).
-- Cobrança recorrente automática (Asaas ou Mercado Pago): Pix/boleto/cartão, aviso de atraso, bloqueio suave após 10 dias (cardápio continua no ar, painel mostra aviso).
-- Métricas de todas as lojas: MRR, lojas ativas, churn, economia total gerada para os clientes (argumento de venda).
+- Só a Queiroz cria loja nova (implantação); o restaurante não se cadastra sozinho.
+- Por cliente: pedidos e vendas do mês, quanto ficou no caixa, colocar no ar ou pausar os pedidos pelo site.
 - Personificar loja ("entrar como") para dar suporte.
 
 ## 4. Modelo de negócio (o sistema se paga)
 
-O dono troca **taxa por pedido** por **mensalidade fixa**. Quanto mais vende, mais ganha.
+A Queiroz Gestão presta serviço: monta o sistema sob medida, implanta e acompanha o cliente. O restaurante para de depender de aplicativo e passa a contar com um sistema que faz ele crescer, com coisas que os sistemas convencionais não entregam.
 
-| Plano | Preço sugerido | O que tem |
-|---|---|---|
-| **Essencial** | R$ 197/mês | Cardápio próprio, Pix automático, painel, CRM, fidelidade, avaliação Google, panfleto do desmame |
-| **Pro** (o que mais vende) | R$ 347/mês | Tudo do Essencial + IA no WhatsApp 24h, pedido recorrente, disparos segmentados, resumo semanal |
-| **Rede** | R$ 597/mês | Tudo do Pro + até 3 unidades, KDS, domínio próprio, relatório mensal com consultoria da Queiroz |
-
-- Implantação: R$ 497 (inclui cadastro do cardápio, fotos básicas, 500 panfletos da sacola e treinamento). Pode ser parcelado ou isento no plano anual.
-- **Nenhuma taxa por pedido.** Mensagens de disparo pela API da Meta são repassadas a preço de custo e mostradas antes do envio.
-- **Garantia do desmame:** se em 90 dias a economia mostrada no painel não pagar a mensalidade, o próximo mês é grátis. (Isso só é possível porque o sistema mede a economia.)
-- **Calculadora na página de vendas:** o dono digita quanto vende por mês no iFood e a taxa dele. Exemplo que deve aparecer: "R$ 30.000/mês no iFood × 27% = R$ 8.100 de taxa. Migrando só 30% dos pedidos: **R$ 2.430 por mês ficam com você**. O plano Pro custa R$ 347. Sobra R$ 2.083."
-- **Indicação:** loja que indica outra ganha 1 mês grátis.
-- Todos os preços ficam em configuração (tabela `planos`), nada fixo no código.
+- **Um plano só**, com valor combinado direto com cada cliente (a confirmar). Sem plano básico, essencial ou premium.
+- **Nenhuma taxa por pedido.** O painel mostra todo mês quanto ficou no caixa do cliente em vez de ir para o aplicativo: é a prova de que o sistema se paga.
+- Nada de página de vendas, calculadora pública ou teste grátis: a venda é feita pessoalmente, mostrando o painel funcionando.
 
 ## 5. Identidade visual (Queiroz Gestão, obrigatório)
 
-**Onde usar:** página de vendas, painel do dono, super admin, e-mails, mensagens do sistema, panfleto (moldura) e PDFs. A vitrine de cada restaurante usa a logo e a cor do restaurante, mas mantém a mesma tipografia, espaçamentos, cantos e componentes.
+**Onde usar:** painel do dono, área da Queiroz, e-mails, mensagens do sistema, panfleto (moldura) e PDFs. A vitrine de cada restaurante usa a logo e a cor do restaurante, mas mantém a mesma tipografia, espaçamentos, cantos e componentes.
 
 **Cores**
 ```
@@ -142,7 +135,7 @@ avisos (sempre com palavra ou ícone junto): ok #2BB673 · atenção #F5B83D · 
 ```
 - Texto sobre laranja é **sempre grafite**, nunca branco.
 - **Um botão laranja por tela.** Hover: sobe 2px e ganha brilho `0 14px 40px rgba(255,106,61,.28)`.
-- Painel e sistema em **fundo grafite**. Página de vendas alterna seções grafite e creme.
+- Painel e sistema em **fundo grafite**.
 
 **Tipografia:** Plus Jakarta Sans (Google Fonts), pesos 400 a 800, fallback Arial. Display 72/800/-4%, H1 48/800/-3%, H2 32/700/-2%, H3 20/700, texto 16/400/155%, pequeno 14/500, rótulo 12/700 maiúsculas espaçadas, números 28/800 com `font-variant-numeric: tabular-nums`.
 
@@ -152,7 +145,7 @@ avisos (sempre com palavra ou ícone junto): ok #2BB673 · atenção #F5B83D · 
 
 **Ícones:** lineares, traço 2px, pontas redondas, grid 24px (estilo Lucide). Creme ou grafite; laranja quando ativos; grafite quando dentro de quadrado laranja.
 
-**Elementos gráficos da marca:** grade de pontos no fundo das seções escuras; brilho laranja radial atrás do número principal (um por tela); chips flutuantes ("+R$ 1.240 hoje", "Novo pedido · agora") em volta do celular na página de vendas; faixas cruzadas correndo devagar ("SEM TAXA POR PEDIDO · CLIENTE É SEU · PIX NA HORA ·"); grifo de marca-texto laranja em **uma palavra por título** (a que traz o ganho).
+**Elementos gráficos da marca:** grade de pontos no fundo das seções escuras; brilho laranja radial atrás do número principal (um por tela); chips flutuantes ("+R$ 1.240 hoje", "Novo pedido · agora"); faixas cruzadas correndo devagar ("SEM TAXA POR PEDIDO · CLIENTE É SEU · PIX NA HORA ·"); grifo de marca-texto laranja em **uma palavra por título** (a que traz o ganho).
 
 **Tom de voz:** fala como dono de comércio fala. Direto, próximo, com número no meio. Proibido: "solução inovadora", "dashboard", "engajamento", "leads", inglês desnecessário.
 - Sim: "Você deixou de pagar R$ 2.430 ao iFood." / Não: "Otimize seus custos operacionais."
@@ -161,18 +154,8 @@ avisos (sempre com palavra ou ícone junto): ok #2BB673 · atenção #F5B83D · 
 
 Promessa da marca nos rodapés e e-mails: **"Seu negócio em boas mãos."**
 
-## 6. Página de vendas (landing da Queiroz)
-Seções nesta ordem:
-1. **Hero:** "Pare de dar **27%** de cada pizza pro aplicativo." + celular com o painel mostrando a economia + botão laranja "Calcular minha economia" + botão WhatsApp verde.
-2. **A conta:** calculadora interativa (seção 4).
-3. **Como funciona o desmame** em 4 passos: panfleto na sacola → cliente escaneia → pede direto no WhatsApp/cardápio → volta toda semana com o lembrete e a fidelidade.
-4. **Os diferenciais** com mini animações: IA no WhatsApp, "calabresa de novo?", avaliação no Google, fidelidade, canal de promoções.
-5. **Comparativo:** iFood × Pede Direto (taxa, dono do cliente, dados, promoções, quando recebe o dinheiro).
-6. **Planos** + garantia do desmame.
-7. **Perguntas frequentes:** "Preciso sair do iFood?" (não), "Preciso entender de tecnologia?" (não), "E se a internet cair?", "O número do WhatsApp continua o meu?", "Quanto tempo para ficar pronto?" (até 7 dias).
-8. **Chamada final** em bloco laranja: "Bora fazer o cliente pedir direto com você?" + WhatsApp (34) 99777-2264.
-
-Ritmo visual estilo Reels: seções que aparecem com rolagem suave, números contando de 0 até o valor, mas sem exagero e respeitando `prefers-reduced-motion`.
+## 6. Sem página de vendas
+O endereço principal do sistema abre direto a loja do cliente (ou o login do painel). A apresentação para o cliente é feita pela Queiroz, ao vivo, mostrando a loja de exemplo e o painel.
 
 ## 7. Stack técnica
 - **Front e back:** Next.js (App Router) + TypeScript + Tailwind (tokens da seção 5 no `tailwind.config` e em CSS variables) + shadcn/ui customizado com a marca.
@@ -181,13 +164,13 @@ Ritmo visual estilo Reels: seções que aparecem com rolagem suave, números con
 - **Fila e agendamento:** lembretes, avaliação pós-pedido e disparos rodando em fila (Supabase cron + Edge Functions, ou Inngest/Trigger.dev). Nada pesado dentro da requisição do usuário.
 - **WhatsApp:** Meta WhatsApp Cloud API (webhooks, templates aprovados, opt-in registrado).
 - **IA:** Claude API (Anthropic). Prompt da IA de atendimento montado com o cardápio e as regras da loja a cada conversa; ferramenta (tool use) para consultar cardápio, calcular frete e montar carrinho. Logar todas as conversas.
-- **Pagamentos:** Pix e cartão por Mercado Pago ou Asaas (escolher um e deixar o provedor atrás de uma interface para trocar depois). Webhook confirma pagamento e muda o status sozinho. Assinatura das lojas pelo mesmo provedor.
+- **Pagamentos:** Pix e cartão por Mercado Pago ou Asaas (escolher um e deixar o provedor atrás de uma interface para trocar depois). Webhook confirma pagamento e muda o status sozinho.
 - **Mapas:** Google Maps Platform ou Mapbox (endereço, raio de entrega).
 - **Deploy:** Vercel. Domínio próprio por loja via Vercel Domains API.
 - **Monitoramento:** Sentry (erros) e log de webhooks.
 
 ## 8. Banco de dados (mínimo)
-`lojas`, `usuarios_loja` (papel: dono, atendente, entregador), `planos`, `assinaturas`, `categorias`, `produtos`, `variacoes`, `adicionais`, `bairros_entrega`, `clientes` (telefone único por loja, nome, aniversário, opt_in_marketing com data, origem, preferências em JSON), `enderecos`, `pedidos` (origem, canal, status, forma de pagamento, valores, taxa_ifood_evitada calculada), `itens_pedido`, `pagamentos`, `cupons`, `uso_cupons`, `fidelidade_config`, `fidelidade_movimentos`, `avaliacoes`, `conversas_whatsapp`, `mensagens_whatsapp`, `campanhas`, `envios_campanha`, `lembretes_recorrentes`, `entregadores`, `entregas`, `pedidos_ifood_manuais`, `eventos` (auditoria).
+`lojas`, `usuarios_loja` (papel: dono, atendente, entregador), `categorias`, `produtos`, `variacoes`, `adicionais`, `bairros_entrega`, `clientes` (telefone único por loja, nome, aniversário, opt_in_marketing com data, origem, preferências em JSON), `enderecos`, `pedidos` (origem, canal, status, forma de pagamento, valores, taxa_ifood_evitada calculada), `itens_pedido`, `pagamentos`, `cupons`, `uso_cupons`, `fidelidade_config`, `fidelidade_movimentos`, `avaliacoes`, `conversas_whatsapp`, `mensagens_whatsapp`, `campanhas`, `envios_campanha`, `lembretes_recorrentes`, `entregadores`, `entregas`, `pedidos_ifood_manuais`, `eventos` (auditoria).
 
 ## 9. Regras de negócio que não podem falhar
 - Preço do pedido é sempre recalculado no servidor (nunca confiar no valor que vem do navegador).

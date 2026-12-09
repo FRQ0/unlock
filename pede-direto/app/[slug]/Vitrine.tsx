@@ -174,7 +174,7 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
         <footer className="vt-rodape">
           {loja.endereco && <p className="linha" style={{ justifyContent: 'center', gap: 6 }}><Ic n="pin" className="ic ic-p" />{loja.endereco}{loja.cidade ? ` · ${loja.cidade}` : ''}</p>}
           <p>Pedido direto, sem taxa de aplicativo.</p>
-          <a href="/" className="vt-feito">Feito com <b>Pede Direto</b> · Queiroz Gestão</a>
+          <span className="vt-feito">Sistema feito sob medida pela <b>Queiroz Gestão</b> · Frutal-MG</span>
         </footer>
       </main>
 

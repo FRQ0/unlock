@@ -10,15 +10,14 @@ export default async function Pagina() {
   const n = await numerosLoja(loja);
   const max = Math.max(1, ...n.porDia.map((d) => d.valor));
   const varMes = n.fatMesAnt ? Math.round(((n.fatMes - n.fatMesAnt) / n.fatMesAnt) * 100) : null;
-  const plano = { essencial: 197, pro: 347, rede: 597 }[loja.plano as 'pro'] || 197;
   return (
     <>
       <div className="pn-topo"><h1>Resultados</h1></div>
       <section className="economia" style={{ marginBottom: 14 }}>
         <div style={{ position: 'relative', zIndex: 1 }}>
-          <span className="rot">O sistema se pagou?</span>
-          <strong className="num">{n.economiaMes >= plano ? `Sim, ${(n.economiaMes / plano).toFixed(1).replace('.', ',')}x` : `${Math.round((n.economiaMes / plano) * 100)}% pago`}</strong>
-          <span style={{ fontSize: 14, fontWeight: 600 }}>Economia de {brl(n.economiaMes)} contra mensalidade de {brl(plano)} · sobra {brl(Math.max(0, n.economiaMes - plano))}</span>
+          <span className="rot">Ficou no seu caixa este mês</span>
+          <strong className="num">{brl(n.economiaMes)}</strong>
+          <span style={{ fontSize: 14, fontWeight: 600 }}>É o que o aplicativo teria cobrado de taxa nos pedidos que vieram direto.</span>
         </div>
       </section>
       <div className="grade g4" style={{ marginBottom: 18 }}>
