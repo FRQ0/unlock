@@ -61,7 +61,7 @@ export default function Landing() {
       <section className="lsec" id="conta">
         <div className="lw">
           <span className="lnum">01 · A conta</span>
-          <h2 className="h1" style={{ maxWidth: '18ch' }}>Quanto do seu lucro está indo embora todo mês?</h2>
+          <h2 className="h1" style={{ maxWidth: '18ch' }}>Quanto do seu lucro está <span className="grifo">indo embora</span> todo mês?</h2>
           <p className="lead" style={{ marginTop: 14 }}>Mexa nos números. O Pede Direto custa uma mensalidade fixa: quanto mais você vende direto, mais sobra.</p>
           <Calculadora plano={PLANOS.pro.preco} />
         </div>
@@ -70,7 +70,7 @@ export default function Landing() {
       <section className="lsec claro" id="como">
         <div className="lw">
           <span className="lnum">02 · Como funciona o desmame</span>
-          <h2 className="h1" style={{ maxWidth: '20ch' }}>O iFood vira vitrine. O cliente vira seu.</h2>
+          <h2 className="h1" style={{ maxWidth: '20ch' }}>O iFood vira vitrine. O cliente vira <span className="grifo">seu</span>.</h2>
           <div className="grade g4" style={{ marginTop: 44 }}>
             {[['imprimir', 'Panfleto na sacola', 'Todo pedido do iFood leva um panfleto com QR e cupom: "na próxima, peça direto".'], ['qr', 'Cliente escaneia', 'Cai no seu cardápio, com sua marca e o cupom já aplicado.'], ['pedido', 'Pede direto', 'Paga no Pix direto na sua conta. Nome e telefone ficam com você.'], ['presente', 'Volta toda semana', 'Cartão fidelidade, lembrete do pedido de sempre e promoções.']].map(([ic, t, d], i) => (
               <div key={t} className="card passo"><div className="bola"><Ic n={ic} /></div><span className="rot" style={{ color: 'var(--laranja-fundo)' }}>Passo {i + 1}</span><h3>{t}</h3><p className="peq">{d}</p></div>
@@ -99,7 +99,7 @@ export default function Landing() {
       <section className="lsec claro">
         <div className="lw">
           <span className="lnum">04 · Lado a lado</span>
-          <h2 className="h1">iFood × Pede Direto</h2>
+          <h2 className="h1">iFood <span className="grifo">×</span> Pede Direto</h2>
           <div className="rolar">
             <table className="comp">
               <thead><tr><th></th><th>Aplicativo</th><th>Pede Direto</th></tr></thead>
@@ -114,7 +114,7 @@ export default function Landing() {
       <section className="lsec" id="planos">
         <div className="lw">
           <span className="lnum">05 · Planos</span>
-          <h2 className="h1">Troque taxa por pedido por um valor fixo.</h2>
+          <h2 className="h1">Troque taxa por pedido por um valor <span className="grifo">fixo</span>.</h2>
           <p className="lead" style={{ marginTop: 14 }}>Implantação de {brl(IMPLANTACAO)} (cardápio cadastrado, 500 panfletos e treinamento), grátis no plano anual. 14 dias de teste.</p>
           <div className="grade g3" style={{ marginTop: 40, alignItems: 'stretch' }}>
             {Object.entries(PLANOS).map(([k, p]) => (
@@ -133,7 +133,7 @@ export default function Landing() {
       <section className="lsec" id="duvidas">
         <div className="lw" style={{ maxWidth: 820 }}>
           <span className="lnum">06 · Dúvidas</span>
-          <h2 className="h1">Perguntas que todo dono faz</h2>
+          <h2 className="h1">Perguntas que <span className="grifo">todo dono</span> faz</h2>
           <div className="faq" style={{ marginTop: 30 }}>
             {[
               ['Preciso sair do iFood?', 'Não. O iFood continua trazendo cliente novo. O Pede Direto faz quem já comprou pedir direto na próxima vez.'],
@@ -150,7 +150,7 @@ export default function Landing() {
       <section style={{ padding: '80px 0' }}>
         <div className="lw">
           <div className="cta">
-            <h2>Bora fazer o cliente pedir direto com você?</h2>
+            <h2>Bora fazer o cliente pedir <span className="serif" style={{ color: 'var(--grafite)' }}>direto</span> com você?</h2>
             <div className="linha" style={{ flexWrap: 'wrap' }}>
               <Link href="/cadastro" className="btn" style={{ background: 'var(--grafite)', color: 'var(--creme)' }}>Testar grátis</Link>
               <a href={ZAP} target="_blank" rel="noopener" className="btn" style={{ background: 'var(--creme)', color: 'var(--grafite)' }}><Ic n="zap" />(34) 99777-2264</a>

@@ -33,6 +33,7 @@ export default function Quadro({ slug }: { slug: string }) {
   const vistos = useRef<Set<string> | null>(null);
 
   const carregar = useCallback(async () => {
+    if (document.hidden && vistos.current) return; // aba escondida: não gasta bateria nem dados
     try {
       const r = await fetch('/api/painel/pedidos', { cache: 'no-store' });
       if (r.status === 401) { location.href = '/entrar'; return; }
@@ -50,7 +51,7 @@ export default function Quadro({ slug }: { slug: string }) {
     } catch { setErro(true); }
   }, [som]);
 
-  useEffect(() => { carregar(); const t = setInterval(carregar, 5000); return () => clearInterval(t); }, [carregar]);
+  useEffect(() => { carregar(); const t = setInterval(carregar, 6000); const vis = () => { if (!document.hidden) carregar(); }; document.addEventListener('visibilitychange', vis); return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis); }; }, [carregar]);
   useEffect(() => { setSom(localStorage.getItem('pd_som') === '1'); }, []);
 
   async function ativarSom() {
@@ -77,7 +78,7 @@ export default function Quadro({ slug }: { slug: string }) {
   return (
     <>
       <div className="entre nao-imprime" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
-        <span className="rot">Ao vivo · atualiza a cada 5 segundos {erro && <span style={{ color: 'var(--erro)' }}>· sem conexão</span>}</span>
+        <span className="rot">Ao vivo · atualiza a cada poucos segundos {erro && <span style={{ color: 'var(--erro)' }}>· sem conexão</span>}</span>
         {!som ? <button className="btn btn-pri btn-pq" onClick={ativarSom}><Ic n="sino" />Ligar som de novo pedido</button> : <span className="tag t-ok">Som ligado</span>}
       </div>
       <div className="quadro nao-imprime">

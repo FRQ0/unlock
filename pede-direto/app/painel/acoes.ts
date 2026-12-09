@@ -1,6 +1,12 @@
 'use server';
 import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
+
+/** Atualiza a tela do painel e a vitrine pública (que fica em cache). */
+function rv(caminho: string, tipo?: 'layout' | 'page') {
+  revalidatePath(caminho, tipo);
+  revalidatePath('/[slug]', 'page');
+}
 import { db } from '@/lib/db';
 import { exigirDono, exigirLoja } from '@/lib/auth';
 import { subirArquivo } from '@/lib/upload';
@@ -45,14 +51,14 @@ export async function salvarCategoria(fd: FormData): Promise<R> {
     const { count } = await db().from('pd_categorias').select('id', { count: 'exact', head: true }).eq('loja_id', lojaId);
     await db().from('pd_categorias').insert({ loja_id: lojaId, nome, ordem: (count || 0) + 1 });
   }
-  revalidatePath('/painel/cardapio');
+  rv('/painel/cardapio');
   return { ok: true };
 }
 
 export async function excluirCategoria(id: string): Promise<R> {
   const { lojaId } = await exigirDono();
   await db().from('pd_categorias').delete().eq('id', id).eq('loja_id', lojaId);
-  revalidatePath('/painel/cardapio');
+  rv('/painel/cardapio');
   return { ok: true };
 }
 
@@ -64,7 +70,7 @@ export async function moverCategoria(id: string, dir: -1 | 1): Promise<R> {
   if (i < 0 || j < 0 || j >= lista.length) return { ok: true };
   [lista[i], lista[j]] = [lista[j], lista[i]];
   await Promise.all(lista.map((c, k) => db().from('pd_categorias').update({ ordem: k + 1 }).eq('id', c.id).eq('loja_id', lojaId)));
-  revalidatePath('/painel/cardapio');
+  rv('/painel/cardapio');
   return { ok: true };
 }
 
@@ -112,7 +118,7 @@ export async function salvarProduto(fd: FormData): Promise<R> {
       const { error } = await db().from('pd_produtos').insert({ ...dados, loja_id: lojaId, ordem: (count || 0) + 1 });
       if (error) throw error;
     }
-    revalidatePath('/painel/cardapio');
+    rv('/painel/cardapio');
     return { ok: true, msg: 'Produto salvo' };
   } catch (e) { return falha(e); }
 }
@@ -124,14 +130,14 @@ export async function alternarProduto(id: string, campo: 'ativo' | 'esgotado' | 
     if ((count || 0) >= 5) return { ok: false, erro: 'Máximo de 5 destaques.' };
   }
   await db().from('pd_produtos').update({ [campo]: valor }).eq('id', id).eq('loja_id', lojaId);
-  revalidatePath('/painel/cardapio');
+  rv('/painel/cardapio');
   return { ok: true };
 }
 
 export async function excluirProduto(id: string): Promise<R> {
   const { lojaId } = await exigirDono();
   await db().from('pd_produtos').delete().eq('id', id).eq('loja_id', lojaId);
-  revalidatePath('/painel/cardapio');
+  rv('/painel/cardapio');
   return { ok: true };
 }
 
@@ -144,21 +150,21 @@ export async function salvarBairro(fd: FormData): Promise<R> {
   const id = txt(fd.get('id'));
   if (id) await db().from('pd_bairros').update({ nome, taxa }).eq('id', id).eq('loja_id', lojaId);
   else await db().from('pd_bairros').insert({ loja_id: lojaId, nome, taxa });
-  revalidatePath('/painel/entrega');
+  rv('/painel/entrega');
   return { ok: true };
 }
 
 export async function alternarBairro(id: string, ativo: boolean): Promise<R> {
   const { lojaId } = await exigirDono();
   await db().from('pd_bairros').update({ ativo }).eq('id', id).eq('loja_id', lojaId);
-  revalidatePath('/painel/entrega');
+  rv('/painel/entrega');
   return { ok: true };
 }
 
 export async function excluirBairro(id: string): Promise<R> {
   const { lojaId } = await exigirDono();
   await db().from('pd_bairros').delete().eq('id', id).eq('loja_id', lojaId);
-  revalidatePath('/painel/entrega');
+  rv('/painel/entrega');
   return { ok: true };
 }
 
@@ -172,7 +178,7 @@ export async function salvarEntrega(fd: FormData): Promise<R> {
   await db().from('pd_lojas').update({
     horarios, aceita_entrega, aceita_retirada, pedido_minimo: Math.max(0, num(fd.get('pedido_minimo'))), tempo_entrega: txt(fd.get('tempo_entrega'), 40) || null,
   }).eq('id', lojaId);
-  revalidatePath('/painel/entrega');
+  rv('/painel/entrega');
   return { ok: true, msg: 'Horários salvos' };
 }
 
@@ -180,7 +186,7 @@ export async function mudarAbertura(modo: 'auto' | 'aberta' | 'fechada'): Promis
   const { lojaId } = await exigirLoja();
   if (!['auto', 'aberta', 'fechada'].includes(modo)) return { ok: false };
   await db().from('pd_lojas').update({ modo_abertura: modo }).eq('id', lojaId);
-  revalidatePath('/painel');
+  rv('/painel');
   return { ok: true };
 }
 
@@ -200,14 +206,14 @@ export async function salvarCupom(fd: FormData): Promise<R> {
     validade: txt(fd.get('validade')) || null,
   });
   if (error) return { ok: false, erro: error.message.includes('duplicate') ? 'Já existe um cupom com esse código.' : 'Não foi possível salvar.' };
-  revalidatePath('/painel/cupons');
+  rv('/painel/cupons');
   return { ok: true, msg: 'Cupom criado' };
 }
 
 export async function alternarCupom(id: string, ativo: boolean): Promise<R> {
   const { lojaId } = await exigirDono();
   await db().from('pd_cupons').update({ ativo }).eq('id', id).eq('loja_id', lojaId);
-  revalidatePath('/painel/cupons');
+  rv('/painel/cupons');
   return { ok: true };
 }
 
@@ -217,7 +223,7 @@ export async function salvarIfood(fd: FormData): Promise<R> {
   const mes = txt(fd.get('mes'));
   if (!/^\d{4}-\d{2}$/.test(mes)) return { ok: false, erro: 'Mês inválido.' };
   await db().from('pd_ifood_manuais').upsert({ loja_id: lojaId, mes: `${mes}-01`, pedidos: Math.max(0, Math.floor(num(fd.get('pedidos')))), valor: Math.max(0, num(fd.get('valor'))) }, { onConflict: 'loja_id,mes' });
-  revalidatePath('/painel/desmame');
+  rv('/painel/desmame');
   return { ok: true, msg: 'iFood do mês salvo' };
 }
 
@@ -232,7 +238,7 @@ export async function salvarDesmame(fd: FormData): Promise<R> {
     taxa_ifood: Math.min(50, Math.max(0, num(fd.get('taxa_ifood'), 27))), meta_direto: Math.min(100, Math.max(1, Math.floor(num(fd.get('meta_direto'), 50)))),
     cupom_sacola: cupom || null, oferta_sacola: txt(fd.get('oferta_sacola'), 90) || null,
   }).eq('id', lojaId);
-  revalidatePath('/painel/desmame');
+  rv('/painel/desmame');
   return { ok: true, msg: 'Salvo' };
 }
 
@@ -252,14 +258,14 @@ export async function criarPromocao(fd: FormData): Promise<R> {
     if (!data) cupom = null;
   }
   await db().from('pd_promocoes').insert({ loja_id: lojaId, titulo, texto, cupom_codigo: cupom });
-  revalidatePath('/painel/promocoes');
+  rv('/painel/promocoes');
   return { ok: true, msg: 'Promoção criada' };
 }
 
 export async function excluirPromocao(id: string): Promise<R> {
   const { lojaId } = await exigirDono();
   await db().from('pd_promocoes').delete().eq('id', id).eq('loja_id', lojaId);
-  revalidatePath('/painel/promocoes');
+  rv('/painel/promocoes');
   return { ok: true };
 }
 
@@ -292,7 +298,7 @@ export async function salvarConfig(fd: FormData): Promise<R> {
     if (logo) dados.logo_url = logo;
     if (capa) dados.capa_url = capa;
     await db().from('pd_lojas').update(dados).eq('id', lojaId);
-    revalidatePath('/painel', 'layout');
+    rv('/painel', 'layout');
     return { ok: true, msg: 'Configurações salvas' };
   } catch (e) { return falha(e); }
 }
@@ -313,7 +319,7 @@ export async function adicionarAtendente(fd: FormData): Promise<R> {
   if (!nome || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || senha.length < 8) return { ok: false, erro: 'Nome, e-mail válido e senha de 8+ caracteres.' };
   const { error } = await db().from('pd_usuarios').insert({ loja_id: lojaId, nome, email, senha_hash: await bcrypt.hash(senha, 10), papel: 'atendente' });
   if (error) return { ok: false, erro: error.message.includes('duplicate') ? 'Esse e-mail já tem conta.' : 'Não foi possível criar.' };
-  revalidatePath('/painel/configuracoes');
+  rv('/painel/configuracoes');
   return { ok: true, msg: 'Atendente criado' };
 }
 
@@ -321,6 +327,6 @@ export async function removerUsuario(id: string): Promise<R> {
   const { lojaId, sessao } = await exigirDono();
   if (id === sessao.uid) return { ok: false, erro: 'Você não pode remover a si mesmo.' };
   await db().from('pd_usuarios').delete().eq('id', id).eq('loja_id', lojaId).eq('papel', 'atendente');
-  revalidatePath('/painel/configuracoes');
+  rv('/painel/configuracoes');
   return { ok: true };
 }

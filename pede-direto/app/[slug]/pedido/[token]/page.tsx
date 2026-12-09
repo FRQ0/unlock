@@ -26,7 +26,7 @@ export default async function Pagina({ params }: { params: Promise<{ slug: strin
   }
   const cor = corValida(l.cor);
   return (
-    <div className="vt" style={{ ['--acento' as string]: cor, ['--acento-txt' as string]: textoSobre(cor), paddingBottom: 0 }}>
+    <div className="vt tema-claro" style={{ ['--acento' as string]: cor, ['--acento-txt' as string]: textoSobre(cor), paddingBottom: 0 }}>
       <Acompanhar
         inicial={p} pix={pix}
         loja={{ slug: l.slug, nome: l.nome, logo_url: l.logo_url, whatsapp: l.whatsapp, google_review_url: l.google_review_url, fidelidade: l.fidelidade, tem_pix: !!l.chave_pix }}

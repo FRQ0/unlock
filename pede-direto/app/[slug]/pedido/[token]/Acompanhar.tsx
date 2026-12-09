@@ -112,7 +112,7 @@ export default function Acompanhar({ inicial, pix, loja, cliente }: { inicial: P
       )}
 
       {cliente && loja.fidelidade?.tipo !== 'off' && status !== 'cancelado' && (
-        <section className="vt-fid" style={{ marginTop: 18, background: 'var(--g800)', border: '1px solid var(--g700)' }}>
+        <section className="vt-fid" style={{ marginTop: 18 }}>
           {loja.fidelidade.tipo === 'selos' ? (
             <>
               <div className="entre"><span className="rot">Cartão fidelidade</span><span className="peq">{status === 'entregue' ? 'Selo deste pedido já está no cartão' : 'O selo entra quando o pedido for entregue'}</span></div>
@@ -137,7 +137,7 @@ export default function Acompanhar({ inicial, pix, loja, cliente }: { inicial: P
           {Number(inicial.taxa_entrega) > 0 && <div className="entre peq"><span>Entrega</span><span className="num">{brl(Number(inicial.taxa_entrega))}</span></div>}
           {Number(inicial.desconto) > 0 && <div className="entre peq" style={{ color: 'var(--ok)' }}><span>Desconto</span><span className="num">− {brl(Number(inicial.desconto))}</span></div>}
           {Number(inicial.cashback_usado) > 0 && <div className="entre peq" style={{ color: 'var(--ok)' }}><span>Crédito</span><span className="num">− {brl(Number(inicial.cashback_usado))}</span></div>}
-          <div className="entre" style={{ fontWeight: 800, borderTop: '1px solid var(--g700)', paddingTop: 8 }}><span>Total · {inicial.pagamento === 'pix' ? 'Pix' : inicial.pagamento === 'dinheiro' ? 'Dinheiro' : 'Cartão'}</span><span className="num">{brl(Number(inicial.total))}</span></div>
+          <div className="entre" style={{ fontWeight: 800, borderTop: '1px solid var(--linha)', paddingTop: 8 }}><span>Total · {inicial.pagamento === 'pix' ? 'Pix' : inicial.pagamento === 'dinheiro' ? 'Dinheiro' : 'Cartão'}</span><span className="num">{brl(Number(inicial.total))}</span></div>
           {inicial.endereco && <p className="peq">{inicial.endereco.rua}, {inicial.endereco.numero}{inicial.endereco.complemento ? ` · ${inicial.endereco.complemento}` : ''} · {inicial.endereco.bairro}</p>}
         </div>
       </section>

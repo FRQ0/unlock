@@ -1,14 +1,16 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
+import { estaAberta, proximaAbertura } from '@/lib/horario';
 import { Ic } from '@/lib/icones';
 import { brl, linkWhats } from '@/lib/formato';
-import type { Bairro, Categoria, Fidelidade, Grupo, ItemCarrinho, Produto } from '@/lib/tipos';
+import type { Bairro, Categoria, Fidelidade, Grupo, ItemCarrinho, Loja, Produto } from '@/lib/tipos';
 import { criarPedido, meuPerfil, previa, type DadosPedido } from './acoes';
 
 type LojaPublica = {
   slug: string; nome: string; cor: string; logo_url: string | null; capa_url: string | null; whatsapp: string | null; instagram: string | null;
   endereco: string | null; cidade: string | null; pedido_minimo: number; tempo_entrega: string | null;
+  horarios: Loja['horarios']; modo_abertura: Loja['modo_abertura']; cancelada: boolean;
   aceita_entrega: boolean; aceita_retirada: boolean; pagamentos: { pix: boolean; dinheiro: boolean; cartao: boolean }; fidelidade: Fidelidade;
 };
 type Perfil = Awaited<ReturnType<typeof meuPerfil>>;
@@ -18,9 +20,17 @@ const precoComEscolhas = (p: Produto, esc: ItemCarrinho['escolhas']) =>
   Number(p.preco) + (p.grupos || []).reduce((s, g) => s + (esc.find((e) => e.g === g.nome)?.o || []).reduce((t, n) => t + (Number(g.opcoes.find((o) => o.nome === n)?.preco) || 0), 0), 0);
 
 export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; proxima: string; categorias: Categoria[]; produtos: Produto[]; bairros: Bairro[] }) {
-  const { loja, aberta, produtos, bairros } = props;
+  const { loja, produtos, bairros } = props;
   const router = useRouter();
-  const busca = useSearchParams();
+  // A página vem pronta do cache; aberto/fechado é conferido de novo aqui no celular, minuto a minuto.
+  const [aberta, setAberta] = useState(props.aberta);
+  const [proxima, setProxima] = useState(props.proxima);
+  useEffect(() => {
+    const ver = () => { setAberta(!loja.cancelada && estaAberta(loja)); setProxima(proximaAbertura(loja)); };
+    ver();
+    const t = setInterval(ver, 60000);
+    return () => clearInterval(t);
+  }, [loja]);
   const kCar = `pd_car_${loja.slug}`, kCli = `pd_cli_${loja.slug}`, kOri = `pd_ori_${loja.slug}`;
 
   const [carrinho, setCarrinho] = useState<Linha[]>([]);
@@ -34,6 +44,7 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
   // carrega carrinho, origem e cliente reconhecido
   useEffect(() => {
     try { setCarrinho(JSON.parse(localStorage.getItem(kCar) || '[]')); } catch {}
+    const busca = new URLSearchParams(location.search);
     const ori = busca.get('origem');
     if (ori && !localStorage.getItem(kOri)) localStorage.setItem(kOri, ori);
     const cup = busca.get('cupom');
@@ -86,7 +97,7 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
             <div style={{ minWidth: 0 }}>
               <h1 className="vt-nome">{loja.nome}</h1>
               <div className="vt-meta">
-                <span className={`tag ${aberta ? 't-ok' : 't-er'}`}>{aberta ? 'Aberto agora' : props.proxima}</span>
+                <span className={`tag ${aberta ? 't-ok' : 't-er'}`}>{aberta ? 'Aberto agora' : proxima}</span>
                 {loja.tempo_entrega && <span className="peq linha" style={{ gap: 5 }}><Ic n="relogio" className="ic ic-p" />{loja.tempo_entrega}</span>}
                 {loja.pedido_minimo > 0 && <span className="peq">Mínimo {brl(loja.pedido_minimo)}</span>}
               </div>
@@ -100,7 +111,7 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
       </header>
 
       <main className="vt-w vt-main">
-        {!aberta && <div className="aviso a-av" style={{ marginBottom: 16 }}><Ic n="relogio" /><div><b>Estamos fechados agora.</b> {props.proxima}. Dá para olhar o cardápio à vontade.</div></div>}
+        {!aberta && <div className="aviso a-av" style={{ marginBottom: 16 }}><Ic n="relogio" /><div><b>Estamos fechados agora.</b> {proxima}. Dá para olhar o cardápio à vontade.</div></div>}
         {cupomUrl && <div className="aviso a-ok" style={{ marginBottom: 16 }}><Ic n="ticket" /><div><b>Cupom {cupomUrl} guardado.</b> Ele entra sozinho no seu pedido.</div></div>}
 
         {perfil && (
@@ -332,20 +343,32 @@ function Checkout(props: {
   const [usarCb, setUsarCb] = useState(false);
   const [obs, setObs] = useState('');
   const [optIn, setOptIn] = useState(false);
-  const [tot, setTot] = useState<{ subtotal: number; taxa: number; desconto: number; cashback: number; total: number; cupomMsg?: string } | null>(null);
+  // Conta feita aqui no celular, na hora. O servidor só é consultado para cupom e crédito (e confere tudo de novo ao enviar).
+  const [extra, setExtra] = useState<{ desconto: number; cashback: number; cupomMsg?: string } | null>(null);
+  const subtotal = carrinho.reduce((s, l) => s + precoComEscolhas(mapa.get(l.produto_id)!, l.escolhas) * l.qtd, 0);
+  const taxa = tipo === 'entrega' ? Number(props.bairros.find((b) => b.id === bairroId)?.taxa || 0) : 0;
+  const desconto = extra?.desconto || 0, cashback = extra?.cashback || 0;
+  const tot = { subtotal, taxa, desconto, cashback, total: Math.max(0, Math.round((subtotal + taxa - desconto - cashback) * 100) / 100), cupomMsg: extra?.cupomMsg };
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const tokenCli = typeof window !== 'undefined' ? localStorage.getItem(`pd_cli_${loja.slug}`) : null;
 
   useEffect(() => { document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = ''; }; }, []);
+  const precisaServidor = !!cupom.trim() || usarCb;
+  const chaveCarrinho = carrinho.map((l) => l.chave + l.qtd).join('|');
+  const telPronto = tel.replace(/\D/g, '').length >= 10 ? tel.replace(/\D/g, '') : '';
   useEffect(() => {
-    if (!carrinho.length) { setTot(null); return; }
+    if (!carrinho.length || !precisaServidor) { setExtra(null); return; }
+    let vivo = true;
     const t = setTimeout(() => {
       previa(loja.slug, { carrinho: carrinho.map(({ chave: _c, ...i }) => i), tipo, bairroId, cupom, telefone: tel, tokenCliente: tokenCli, usarCashback: usarCb })
-        .then((r) => { if (r.ok) { setTot(r.dados); setErro(null); } else setErro(r.erro); });
-    }, 350);
-    return () => clearTimeout(t);
-  }, [carrinho, tipo, bairroId, cupom, tel, usarCb, loja.slug, tokenCli]);
+        .then((r) => { if (!vivo) return; setExtra(r.ok ? { desconto: r.dados.desconto, cashback: r.dados.cashback, cupomMsg: r.dados.cupomMsg } : { desconto: 0, cashback: 0, cupomMsg: r.erro }); })
+        .catch(() => {});
+    }, 600);
+    return () => { vivo = false; clearTimeout(t); };
+    // telefone só entra quando está completo: não consulta o servidor a cada dígito
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveCarrinho, tipo, bairroId, cupom, usarCb, precisaServidor, telPronto, loja.slug, tokenCli]);
 
   function mudarQtd(chave: string, d: number) {
     props.setCarrinho((c) => c.map((l) => (l.chave === chave ? { ...l, qtd: l.qtd + d } : l)).filter((l) => l.qtd > 0));
@@ -439,16 +462,16 @@ function Checkout(props: {
                 <label className="campo">Cupom<input value={cupom} onChange={(e) => setCupom(e.target.value.toUpperCase())} placeholder="Tem cupom?" /></label>
                 <label className="campo">Observação do pedido<input value={obs} onChange={(e) => setObs(e.target.value)} maxLength={300} placeholder="Ex.: interfone quebrado" /></label>
               </div>
-              {tot?.cupomMsg && <p style={{ color: 'var(--aviso)', fontSize: 13, marginTop: 6 }}>{tot.cupomMsg}</p>}
+              {tot.cupomMsg && <p style={{ color: 'var(--aviso)', fontSize: 13, marginTop: 6 }}>{tot.cupomMsg}</p>}
               {podeCashback && <label className="check" style={{ marginTop: 14 }}><input type="checkbox" checked={usarCb} onChange={(e) => setUsarCb(e.target.checked)} />Usar meu crédito de {brl(perfil!.cashback)}</label>}
               {!perfil?.opt_in && <label className="check" style={{ marginTop: 12 }}><input type="checkbox" checked={optIn} onChange={(e) => setOptIn(e.target.checked)} />Quero receber promoções da {loja.nome} pelo WhatsApp (dá para sair quando quiser).</label>}
 
               <div className="vt-totais">
-                <div className="entre"><span>Itens</span><span className="num">{brl(tot?.subtotal ?? 0)}</span></div>
-                {tipo === 'entrega' && <div className="entre"><span>Entrega</span><span className="num">{bairroId ? (tot?.taxa ? brl(tot.taxa) : 'Grátis') : '—'}</span></div>}
-                {!!tot?.desconto && <div className="entre" style={{ color: 'var(--ok)' }}><span>Desconto</span><span className="num">− {brl(tot.desconto)}</span></div>}
-                {!!tot?.cashback && <div className="entre" style={{ color: 'var(--ok)' }}><span>Seu crédito</span><span className="num">− {brl(tot.cashback)}</span></div>}
-                <div className="entre vt-total"><span>Total</span><span className="num">{brl(tot?.total ?? 0)}</span></div>
+                <div className="entre"><span>Itens</span><span className="num">{brl(tot.subtotal ?? 0)}</span></div>
+                {tipo === 'entrega' && <div className="entre"><span>Entrega</span><span className="num">{bairroId ? (tot.taxa ? brl(tot.taxa) : 'Grátis') : '—'}</span></div>}
+                {!!tot.desconto && <div className="entre" style={{ color: 'var(--ok)' }}><span>Desconto</span><span className="num">− {brl(tot.desconto)}</span></div>}
+                {!!tot.cashback && <div className="entre" style={{ color: 'var(--ok)' }}><span>Seu crédito</span><span className="num">− {brl(tot.cashback)}</span></div>}
+                <div className="entre vt-total"><span>Total</span><span className="num">{brl(tot.total ?? 0)}</span></div>
               </div>
             </>
           )}
@@ -456,7 +479,7 @@ function Checkout(props: {
         </div>
         <div className="vt-folha-pe">
           <button className="btn btn-acento btn-bloco" disabled={!carrinho.length || enviando || !props.aberta}>
-            {!props.aberta ? 'Loja fechada agora' : enviando ? 'Enviando…' : <>Fazer pedido · <span className="num">{brl(tot?.total ?? 0)}</span></>}
+            {!props.aberta ? 'Loja fechada agora' : enviando ? 'Enviando…' : <>Fazer pedido · <span className="num">{brl(tot.total ?? 0)}</span></>}
           </button>
         </div>
       </form>
