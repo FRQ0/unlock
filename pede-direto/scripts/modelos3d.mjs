@@ -83,7 +83,8 @@ function espalhar(n, raio, seed, minDist = 0.22) {
 }
 
 // ---------- montagem do arquivo ----------
-async function gerar(partes) {
+// cm = maior medida real do prato; o arquivo sai em metros, então o AR já abre em tamanho real.
+async function gerar(partes, cm) {
   const doc = new Document();
   const buf = doc.createBuffer();
   const mesh = doc.createMesh('prato');
@@ -96,7 +97,10 @@ async function gerar(partes) {
       .setMaterial(mat);
     mesh.addPrimitive(prim);
   }
-  const node = doc.createNode('prato').setMesh(mesh);
+  let max = 0;
+  for (const { geo } of partes) for (let i = 0; i < geo.pos.length; i += 3) max = Math.max(max, Math.abs(geo.pos[i]) * 2, Math.abs(geo.pos[i + 2]) * 2);
+  const f = cm / 100 / max;
+  const node = doc.createNode('prato').setMesh(mesh).setScale([f, f, f]);
   doc.createScene('cena').addChild(node);
   return new NodeIO().writeBinary(doc);
 }
@@ -118,7 +122,7 @@ function pizza(tipo) {
     partes.push({ geo: juntar(espalhar(8, 0.68, 41, 0.15).map(([x, z], i) => caixa({ w: 0.16, h: 0.015, d: 0.07, x, y: 0.245, z, rot: i }))), cor: hex('#2F8A3A'), rug: 0.6 }); // manjericão
     partes.push({ geo: juntar(espalhar(6, 0.62, 77, 0.2).map(([x, z]) => cilindro({ r: 0.1, h: 0.02, y: 0.235, x, z, seg: 20 }))), cor: hex('#FFF4DC'), rug: 0.4 }); // mussarela de búfala
   }
-  return gerar(partes);
+  return gerar(partes, 30); // pizza média, 30 cm
 }
 
 function burger() {
@@ -137,7 +141,7 @@ function burger() {
     { geo: cilindro({ r: 0.95, h: 0.22, y: 0.7 }), cor: hex('#C98B42'), rug: 0.8 },                   // pão de cima (base)
     { geo: esfera({ r: 0.95, y: 0.92, sy: 0.5, meia: true, seg: 40 }), cor: hex('#D2934A'), rug: 0.7 }, // pão de cima (cúpula)
     { geo: juntar(gergelim), cor: hex('#FBF1D8'), rug: 0.5 },
-  ]);
+  ], 12); // lanche com 12 cm de largura
 }
 
 // ---------- envio ----------
@@ -145,13 +149,14 @@ const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_R
 const { data: loja } = await sb.from('pd_lojas').select('id').eq('slug', 'pizzaria-do-beto').single();
 if (!loja) throw new Error('Rode o seed antes (loja pizzaria-do-beto).');
 
+const cm = { Calabresa: 30, Margherita: 30, 'X-Bacon da Casa': 12 };
 const modelos = { Calabresa: await pizza('calabresa'), Margherita: await pizza('margherita'), 'X-Bacon da Casa': await burger() };
 for (const [nome, bin] of Object.entries(modelos)) {
   const caminho = `${loja.id}/3d/${nome.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.glb`;
   const up = await sb.storage.from('pede-direto').upload(caminho, Buffer.from(bin), { contentType: 'model/gltf-binary', upsert: true });
   if (up.error) throw up.error;
   const url = sb.storage.from('pede-direto').getPublicUrl(caminho).data.publicUrl + `?v=${Date.now()}`;
-  const { error } = await sb.from('pd_produtos').update({ modelo_url: url, video_url: null, destaque: true }).eq('loja_id', loja.id).eq('nome', nome);
+  const { error } = await sb.from('pd_produtos').update({ modelo_url: url, video_url: null, destaque: true, tamanho_cm: cm[nome] }).eq('loja_id', loja.id).eq('nome', nome);
   if (error) throw error;
   console.log(`${nome}: ${(bin.byteLength / 1024).toFixed(0)} KB`);
 }
@@ -170,3 +175,13 @@ for (const p of prods) {
   await sb.from('pd_produtos').update({ sugestoes: sugs }).eq('id', p.id);
 }
 console.log('sugestões ligadas');
+
+// Tamanhos da pizza com a medida no nome: o 3D na mesa muda de tamanho conforme a opção escolhida.
+const novos = { 'Média (6 fatias)': 'Média (6 fatias · 30 cm)', 'Grande (8 fatias)': 'Grande (8 fatias · 35 cm)', 'Gigante (12 fatias)': 'Gigante (12 fatias · 45 cm)' };
+const { data: comGrupos } = await sb.from('pd_produtos').select('id,grupos').eq('loja_id', loja.id);
+for (const p of comGrupos) {
+  let mudou = false;
+  const grupos = (p.grupos || []).map((g) => ({ ...g, opcoes: g.opcoes.map((o) => (novos[o.nome] ? ((mudou = true), { ...o, nome: novos[o.nome] }) : o)) }));
+  if (mudou) await sb.from('pd_produtos').update({ grupos }).eq('id', p.id);
+}
+console.log('tamanhos com cm');

@@ -26,7 +26,7 @@ describe('pix', () => {
 
 const pizza: Produto = {
   id: 'p1', loja_id: 'l', categoria_id: null, nome: 'Calabresa', descricao: '', preco: 50, foto_url: null, video_url: null, modelo_url: null,
-  destaque: false, ativo: true, esgotado: false, ordem: 0, sugestoes: [],
+  destaque: false, ativo: true, esgotado: false, ordem: 0, sugestoes: [], tamanho_cm: null,
   grupos: [
     { nome: 'Tamanho', min: 1, max: 1, opcoes: [{ nome: 'Média', preco: 0 }, { nome: 'Grande', preco: 10 }] },
     { nome: 'Borda', min: 0, max: 1, opcoes: [{ nome: 'Catupiry', preco: 8 }] },

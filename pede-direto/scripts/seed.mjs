@@ -52,7 +52,7 @@ const cats = must(await sb.from('pd_categorias').insert([
 const C = Object.fromEntries(cats.map((c) => [c.nome, c.id]));
 
 const tamanhoBorda = [
-  { nome: 'Tamanho', min: 1, max: 1, opcoes: [{ nome: 'Média (6 fatias)', preco: 0 }, { nome: 'Grande (8 fatias)', preco: 12 }, { nome: 'Gigante (12 fatias)', preco: 24 }] },
+  { nome: 'Tamanho', min: 1, max: 1, opcoes: [{ nome: 'Média (6 fatias · 30 cm)', preco: 0 }, { nome: 'Grande (8 fatias · 35 cm)', preco: 12 }, { nome: 'Gigante (12 fatias · 45 cm)', preco: 24 }] },
   { nome: 'Borda recheada', min: 0, max: 1, opcoes: [{ nome: 'Catupiry', preco: 9 }, { nome: 'Cheddar', preco: 9 }, { nome: 'Chocolate', preco: 11 }] },
 ];
 const pizzas = [
@@ -120,7 +120,7 @@ for (let i = 0; i < nomes.length; i++) {
     const p = pz[(i + k) % pz.length];
     const grande = (i + k) % 2 === 0;
     const unit = Number(p.preco) + (grande ? 12 : 0) + (i % 4 === 0 ? 9 : 0);
-    const itens = [{ produto_id: p.id, nome: p.nome, qtd: 1, preco_unit: unit, total: unit, escolhas: [{ g: 'Tamanho', o: [grande ? 'Grande (8 fatias)' : 'Média (6 fatias)'] }, ...(i % 4 === 0 ? [{ g: 'Borda recheada', o: ['Catupiry'] }] : [])] }];
+    const itens = [{ produto_id: p.id, nome: p.nome, qtd: 1, preco_unit: unit, total: unit, escolhas: [{ g: 'Tamanho', o: [grande ? 'Grande (8 fatias · 35 cm)' : 'Média (6 fatias · 30 cm)'] }, ...(i % 4 === 0 ? [{ g: 'Borda recheada', o: ['Catupiry'] }] : [])] }];
     if (k % 2 === 0) { const bb = beb[k % beb.length]; itens.push({ produto_id: bb.id, nome: bb.nome, qtd: 1, preco_unit: Number(bb.preco), total: Number(bb.preco), escolhas: [] }); }
     const subtotal = itens.reduce((s, x) => s + x.total, 0);
     const tot = Math.round((subtotal + Number(b.taxa)) * 100) / 100;

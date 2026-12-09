@@ -5,7 +5,7 @@ export type Produto = {
   id: string; loja_id: string; categoria_id: string | null; nome: string; descricao: string | null;
   preco: number; foto_url: string | null; video_url: string | null; modelo_url: string | null;
   destaque: boolean; ativo: boolean; esgotado: boolean; ordem: number; grupos: Grupo[];
-  sugestoes: string[];
+  sugestoes: string[]; tamanho_cm: number | null;
 };
 
 export type Categoria = { id: string; loja_id: string; nome: string; ordem: number };

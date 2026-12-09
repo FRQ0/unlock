@@ -109,6 +109,8 @@ export async function salvarProduto(fd: FormData): Promise<R> {
       sugs = sugs.filter((x) => ok.has(x));
     }
     dados.sugestoes = sugs;
+    const cm = num(fd.get('tamanho_cm'));
+    dados.tamanho_cm = cm >= 3 && cm <= 200 ? cm : null;
     const foto = await subirArquivo(lojaId, fd.get('foto'), ['imagem']);
     const video = await subirArquivo(lojaId, fd.get('video'), ['video']);
     const modelo = await subirArquivo(lojaId, fd.get('modelo'), ['3d']);

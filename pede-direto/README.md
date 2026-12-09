@@ -13,6 +13,7 @@ O iFood vira vitrine; o sistema faz o desmame.
 ## O que tem
 - **Cardápio da loja** (`/nome-da-loja`): cardápio simples e rápido, carrinho, entrega por bairro ou retirada, cupom, cliente reconhecido no segundo pedido ("Pedir de novo").
 - **Ver em 3D**: nos carros-chefe, o cliente toca em "Ver em 3D" e gira o prato com o dedo. O visualizador só baixa nesse toque, para não pesar a loja. O dono envia o arquivo `.glb` no cardápio do painel.
+- **Na sua mesa, em tamanho real**: no celular, o 3D tem o botão "Ver na sua mesa". Abre a câmera e põe o prato em cima da mesa do cliente no tamanho de verdade (AR: Android pelo Google/ARCore, iPhone pelo Safari). O tamanho vem do campo "Tamanho real (cm)" do produto, ou do "cm" no nome da opção escolhida (ex.: "Grande (8 fatias · 35 cm)"): trocar o tamanho muda a pizza na mesa.
 - **Combina com (sugestão de acompanhamento)**: na tela do produto e no carrinho aparecem até 3 itens para adicionar com um toque. O dono escolhe por produto no painel; sem escolha, a loja sugere bebidas e sobremesas sozinha. Em **Resultados**, o painel mostra quanto as sugestões venderam a mais no mês.
 - **Pix copia e cola** com o valor certo, direto na conta da loja (sem API, sem taxa). A loja confirma no painel.
 - **Acompanhamento do pedido** em tempo real, avaliação depois da entrega e botão para o Google.

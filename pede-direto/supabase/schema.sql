@@ -71,7 +71,8 @@ create table if not exists pd_produtos (
   esgotado boolean not null default false,
   ordem int not null default 0,
   grupos jsonb not null default '[]'::jsonb,
-  sugestoes uuid[] not null default '{}' -- "combina com": itens sugeridos junto com este
+  sugestoes uuid[] not null default '{}', -- "combina com": itens sugeridos junto com este
+  tamanho_cm numeric                       -- maior medida real do prato, para o 3D na mesa em tamanho real
 );
 create index if not exists pd_produtos_loja on pd_produtos(loja_id);
 
@@ -213,3 +214,4 @@ on conflict (id) do nothing;
 
 -- migração: sugestão de acompanhamento
 alter table pd_produtos add column if not exists sugestoes uuid[] not null default '{}';
+alter table pd_produtos add column if not exists tamanho_cm numeric;

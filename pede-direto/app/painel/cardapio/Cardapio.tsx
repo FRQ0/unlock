@@ -118,8 +118,11 @@ function Editor({ p, categorias, produtos, onFechar }: { p: Produto | null; cate
           </div>
           <div className="card" style={{ padding: 14, background: 'var(--grafite)' }}>
             <span className="rot">Ver em 3D (opcional)</span>
-            <p className="peq" style={{ margin: '6px 0 10px' }}>Arquivo .glb até 4 MB. O cliente toca em “Ver em 3D” e gira o prato com o dedo. Use nos carros-chefe.</p>
-            <label className="campo">Modelo 3D (.glb)<input type="file" name="modelo" accept=".glb,model/gltf-binary" />{p?.modelo_url && <span className="check" style={{ fontWeight: 500 }}><input type="checkbox" name="tirar_modelo" />Remover 3D</span>}</label>
+            <p className="peq" style={{ margin: '6px 0 10px' }}>Arquivo .glb até 4 MB. O cliente toca em “Ver em 3D”, gira o prato com o dedo e pode colocar na mesa dele, pela câmera, em tamanho real. Use nos carros-chefe.</p>
+            <div className="grade" style={{ gridTemplateColumns: '1fr 170px' }}>
+              <label className="campo">Modelo 3D (.glb)<input type="file" name="modelo" accept=".glb,model/gltf-binary" />{p?.modelo_url && <span className="check" style={{ fontWeight: 500 }}><input type="checkbox" name="tirar_modelo" />Remover 3D</span>}</label>
+              <label className="campo">Tamanho real (cm)<input name="tamanho_cm" inputMode="decimal" defaultValue={p?.tamanho_cm ? String(p.tamanho_cm).replace('.', ',') : ''} placeholder="Ex.: 30" /><small>Maior medida: diâmetro da pizza, largura do lanche. Se a opção de tamanho tiver “cm” no nome (ex.: Grande 35 cm), vale ela.</small></label>
+            </div>
           </div>
 
           <div>

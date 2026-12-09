@@ -243,18 +243,51 @@ function Midia({ p }: { p: Produto }) {
   );
 }
 
-/** Foto do prato; com 3D, o botão "Ver em 3D" baixa o visualizador só quando o cliente toca. */
-function Midia3D({ p }: { p: Produto }) {
+/** Tamanho real do prato em cm: "35 cm" no nome da opção escolhida vale mais que o do cadastro. */
+function tamanhoReal(p: Produto, escolhas: ItemCarrinho['escolhas']): number | null {
+  for (const e of escolhas) for (const n of e.o) { const m = /(\d{1,3}(?:[.,]\d)?)\s?cm\b/i.exec(n); if (m) return Number(m[1].replace(',', '.')); }
+  return p.tamanho_cm ? Number(p.tamanho_cm) : null;
+}
+
+declare module 'react' {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
+  namespace JSX { interface IntrinsicElements { 'model-viewer': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement> & Record<string, unknown> } }
+}
+
+type MV = HTMLElement & { getDimensions(): { x: number; y: number; z: number } };
+
+/** Foto do prato; com 3D, o botão "Ver em 3D" baixa o visualizador só quando o cliente toca.
+ *  No celular, o 3D tem "Ver na sua mesa": abre a câmera e põe o prato em cima da mesa em tamanho real (AR). */
+function Midia3D({ p, cm }: { p: Produto; cm: number | null }) {
   const [estado, setEstado] = useState<'foto' | 'carregando' | '3d' | 'erro'>('foto');
+  // Escala aplicada ao modelo. Vai já na criação do visualizador (mudar depois de carregado dispara
+  // um erro do model-viewer 4.4), então trocar a escala recria o visualizador; o arquivo vem do cache.
+  const [escala, setEscala] = useState(1);
+  const [base, setBase] = useState(0); // maior medida do modelo como veio no arquivo (metros)
+  const ref = useRef<MV | null>(null);
   async function ver() {
     setEstado('carregando');
     try { await import('@google/model-viewer'); setEstado('3d'); } catch { setEstado('erro'); }
   }
+  useEffect(() => {
+    const mv = ref.current; if (estado !== '3d' || !mv) return;
+    const aoCarregar = () => { const d = mv.getDimensions(); setBase(Math.max(d.x, d.y, d.z) / escala || 0); };
+    mv.addEventListener('load', aoCarregar);
+    return () => mv.removeEventListener('load', aoCarregar);
+  }, [estado, escala]);
+  useEffect(() => {
+    if (!base || !cm) return;
+    const alvo = cm / 100 / base;
+    if (Math.abs(alvo / escala - 1) > 0.01) setEscala(alvo);
+  }, [base, cm, escala]);
   return (
     <div className="vt-midia">
       {estado === '3d' ? (
-        // @ts-expect-error web component (model-viewer)
-        <model-viewer src={p.modelo_url} poster={p.foto_url || undefined} alt={`${p.nome} em 3D`} camera-controls camera-orbit="0deg 58deg auto" min-camera-orbit="auto 20deg auto" max-camera-orbit="auto 80deg auto" auto-rotate auto-rotate-delay="0" rotation-per-second="24deg" interaction-prompt="none" shadow-intensity="1" exposure="1.05" disable-zoom touch-action="pan-y" style={{ width: '100%', height: '100%', background: 'radial-gradient(circle at 50% 40%, #2a303a, #0e1116 75%)' }} />
+        <model-viewer key={escala} ref={ref} src={p.modelo_url} poster={p.foto_url || undefined} alt={`${p.nome} em 3D`} camera-controls camera-orbit="0deg 58deg auto" min-camera-orbit="auto 20deg auto" max-camera-orbit="auto 80deg auto" auto-rotate auto-rotate-delay="0" rotation-per-second="24deg" interaction-prompt="none" shadow-intensity="1" exposure="1.05" disable-zoom touch-action="pan-y"
+          ar ar-modes="webxr scene-viewer quick-look" ar-scale="fixed" ar-placement="floor" scale={escala === 1 ? undefined : `${escala} ${escala} ${escala}`}
+          style={{ width: '100%', height: '100%', background: 'radial-gradient(circle at 50% 40%, #2a303a, #0e1116 75%)' }}>
+          <button slot="ar-button" type="button" className="vt-ver3d vt-mesa"><Ic n="cubo" />Ver na sua mesa{cm ? ` · ${String(cm).replace('.', ',')} cm` : ''}</button>
+        </model-viewer>
       ) : p.foto_url ? <img src={p.foto_url} alt="" decoding="async" /> : <div className="vt-sem-foto"><Ic n="cardapio" /></div>}
       {p.modelo_url && estado !== '3d' && (
         <button type="button" className="vt-ver3d" onClick={ver} disabled={estado === 'carregando'}>
@@ -320,7 +353,7 @@ function ModalProduto({ p, todos, aberta, onFechar, onAdicionar }: { p: Produto;
       <div className="vt-folha entra" role="dialog" aria-modal="true" aria-label={p.nome} onClick={(e) => e.stopPropagation()}>
         <button className="vt-fechar" onClick={onFechar} aria-label="Fechar"><Ic n="x" /></button>
         <div className="vt-folha-corpo">
-          {(p.foto_url || p.modelo_url) && <div className="vt-folha-midia"><Midia3D p={p} /></div>}
+          {(p.foto_url || p.modelo_url) && <div className="vt-folha-midia"><Midia3D p={p} cm={tamanhoReal(p, escolhas)} /></div>}
           <h2 className="h2">{p.nome}</h2>
           {p.descricao && <p className="peq" style={{ marginTop: 6 }}>{p.descricao}</p>}
           {grupos.map((g) => (
