@@ -1,0 +1,37 @@
+QUEIROZ GESTÃO · KIT DA MARCA
+Sistemas e gestão para o comércio · Frutal-MG
+
+LOGO
+  Símbolo "qz": q + z unidos. O z em laranja é a assinatura da marca.
+  logos/logo-fundo-escuro.svg   ícone laranja + "queiroz" creme + GESTÃO laranja (padrão)
+  logos/logo-fundo-claro.svg    ícone grafite + "queiroz" grafite + GESTÃO laranja profundo
+  logos/icone-laranja.svg       app, favicon, foto de perfil
+  logos/icone-escuro.svg        q creme e z laranja, sobre grafite
+  logos/icone-creme.svg         q grafite e z laranja, sobre creme
+  logos/icone-circulo.svg       selo redondo
+  logos/simbolo-*.svg           só o "qz", sem fundo
+  Área livre: no mínimo a altura do "z" em volta do logo.
+  Tamanho mínimo: ícone 24 px; logo horizontal 120 px de largura.
+  Não: esticar, girar, trocar as cores, pôr sombra, contorno ou o logo sobre foto sem fundo.
+
+CORES
+  Laranja Queiroz   #FE693B   destaque, botões, o z do símbolo (10%)
+  Laranja Profundo  #DC5F25   laranja em texto sobre fundo claro, hover
+  Pêssego           #FFB59A   brilhos, gradientes, ilustrações
+  Grafite           #0E1116   fundo do modo escuro, texto no claro (60%)
+  Grafite 2         #171B22   cards no escuro
+  Linha             #2A303A   bordas no escuro
+  Creme             #F3EEE6   fundo do modo claro, texto no escuro (30%)
+  Creme 2           #E8E1D5   cards no claro
+  Cinza texto       #9BA1AB   texto secundário no escuro
+  Status (só em sistema): Verde #2FBF71 · Amarelo #F2B33D · Vermelho #EF4E4E
+
+FONTES (grátis no Google Fonts)
+  Títulos:  Outfit 700/800, minúsculo ou normal, espaçamento -0.03em (parente da letra do logo)
+  Destaque: Instrument Serif itálico, 1 ou 2 palavras por título
+  Texto:    Geist 400/500
+  Rótulos:  Geist Mono, MAIÚSCULO, espaçamento .14em (ex.: GESTÃO, // SERVIÇOS)
+
+ESTILO
+  Moderno, quente e direto. Grafite com brilho laranja, grão suave, cantos bem arredondados,
+  vidro fosco no topo, peças 3D do "qz", animação suave (nada piscando).
