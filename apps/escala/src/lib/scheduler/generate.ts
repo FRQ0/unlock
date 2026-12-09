@@ -51,7 +51,7 @@ export function normalize(input: ScheduleInput, grid: Grid | undefined): Grid {
   return g;
 }
 
-type Cand = { t: string | null; r?: string };
+type Cand = { t: string | null; r?: string; fora?: boolean };
 
 export interface GenerateOptions {
   seed?: number;
@@ -126,7 +126,31 @@ export function generateSchedule(input: ScheduleInput, opts: GenerateOptions = {
     const T = T0 * Math.pow(T1 / T0, it / iterations);
     const mv = rand();
     const undo: [number, number, Cell][] = [];
-    if (mv < 0.5) {
+    if (mv < 0.12) {
+      // muda a folga de dia e acerta o turno dos dias de trabalho em volta (11h de descanso entre um e outro)
+      const [i, d] = cells[Math.floor(rand() * cells.length)];
+      const row = grid[emps[i].id];
+      const opts = cands[i][d].filter((c) => c.t);
+      if (!opts.length) continue;
+      const c = opts[Math.floor(rand() * opts.length)];
+      undo.push([i, d, row[d]]);
+      if (!row[d].t) {
+        const trab = [0, 1, 2, 3, 4, 5, 6].filter((x) => x !== d && row[x].t && mutable[i][x]);
+        if (!trab.length) continue;
+        const d2 = trab[Math.floor(rand() * trab.length)];
+        undo.push([i, d2, row[d2]]);
+        set(i, d2, { t: null });
+      }
+      set(i, d, c);
+      for (const dir of [-1, 1]) {
+        for (let k = d + dir; k >= 0 && k < 7 && row[k].t && mutable[i][k]; k += dir) {
+          const same = cands[i][k].find((x) => x.t === c.t && x.r === c.r);
+          if (!same || row[k].t === c.t) break;
+          undo.push([i, k, row[k]]);
+          set(i, k, same);
+        }
+      }
+    } else if (mv < 0.5) {
       const [i, d] = cells[Math.floor(rand() * cells.length)];
       const list = cands[i][d];
       const c = list[Math.floor(rand() * list.length)];
@@ -250,7 +274,7 @@ function greedy(ctx: Ctx, grid: Grid, mutable: boolean[][], cands: Cand[][][], r
         if (worked[i] >= maxDays[i]) return;
         if (d === 6 && sundayBlocked[i]) return;
         for (const c of cands[i][d]) {
-          if (!c.t || c.r !== roleId) continue;
+          if (!c.t || c.r !== roleId || c.fora) continue;
           const t = ctx.tpl.get(c.t)!;
           if (t.start > bestS * SLOT || t.start + span(t) <= bestS * SLOT) continue;
           const h = workHours(t);
@@ -292,7 +316,8 @@ function fillNoOff(ctx: Ctx, grid: Grid, mutable: boolean[][], cands: Cand[][][]
     const days = [0, 1, 2, 3, 4, 5, 6].filter((d) => ctx.naoFolga.has(`${e.id}|${d}`));
     for (const d of days) {
       if (!mutable[i][d] || grid[e.id][d].t) continue;
-      const opts = cands[i][d].filter((c) => c.t);
+      const todos = cands[i][d].filter((c) => c.t);
+      const opts = todos.some((c) => !c.fora) ? todos.filter((c) => !c.fora) : todos;
       if (!opts.length) continue;
       // abre espaço: tira o dia trabalhado com mais gente sobrando (vira a folga da semana)
       const worked = grid[e.id].filter((c) => c.t).length;

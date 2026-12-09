@@ -1,7 +1,5 @@
 'use client';
-import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { faltaGente } from '@/lib/diagnostico';
 import { Janela, Topo } from '@/components/ui';
 import { addDays, dayMonth, longDate, parse, today, weekDates, weekStartOf } from '@/lib/dates';
 import { holidayOn, hoursOf, tplMap, tplOptions } from '@/lib/derive';
@@ -56,7 +54,6 @@ export default function Escala() {
   const input = useMemo(() => buildInput(data, ws), [data, ws]);
   const grid = useMemo(() => (s ? normalize(input, s.grid) : null), [input, s]);
   const viol = useMemo(() => (grid ? validateSchedule(input, grid) : []), [input, grid]);
-  const falta = useMemo(() => faltaGente(input), [input]);
   if (!s || !grid) return <Topo />;
 
   const law = input.law;
@@ -68,9 +65,9 @@ export default function Escala() {
   const semFuncao = emps.filter((e) => !data.roles.some((r) => r.id === e.roles[0]));
   if (semFuncao.length) grupos.push({ r: { id: '-', name: 'Equipe' }, emps: semFuncao });
   const erros = viol.filter((v) => v.severity === 'erro');
-  const semGente = new Set(falta.map((f) => f.role));
-  const descobertos = erros.filter((v) => v.code === 'COBERTURA' && v.role && semGente.has(v.role)).map((v) => v.message);
-  const corrigiveis = erros.filter((v) => !(v.code === 'COBERTURA' && v.role && semGente.has(v.role)));
+  // com a equipe que tem, o que não dá para cobrir não é "problema": o motor já divide a falta entre os dias
+  const cobertura = [...new Set(erros.filter((v) => v.code === 'COBERTURA').map((v) => v.message))];
+  const corrigiveis = erros.filter((v) => v.code !== 'COBERTURA');
   const alertas = viol.filter((v) => v.severity === 'alerta');
   const errCell = new Set(erros.filter((v) => v.employeeId && v.day !== undefined).map((v) => `${v.employeeId}:${v.day}`));
   const ausencia = (emp: string, day: number): Unavailability | undefined => data.unavailability.find((u) => u.employeeId === emp && u.date === dates[day]);
@@ -140,41 +137,6 @@ export default function Escala() {
           </div>
         </div>
 
-        {falta.length > 0 && (
-          <div className="confere falta">
-            <span className="ic">!</span>
-            <div>
-              <b>
-                {corrigiveis.some((v) => v.code === 'FOLGAS')
-                  ? 'Falta gente para o mínimo.'
-                  : `Todo mundo já está na escala, com ${law.daysOff} folgas. Mesmo assim falta gente para o mínimo.`}
-              </b>
-              <p>
-                {falta.map((f, i) => (
-                  <span key={f.role}>
-                    {i > 0 && ' · '}
-                    <strong>{f.nome}</strong>
-                    {f.falta ? ` (falta${f.falta > 1 ? 'm' : ''} ${f.falta})` : ''}
-                  </span>
-                ))}
-                . Dá para contratar, baixar o mínimo em Horários e regras ou aceitar esses horários sem gente.
-              </p>
-              {descobertos.length > 0 && (
-                <details>
-                  <summary>Ver os {descobertos.length} horários que ficam descobertos</summary>
-                  <ul>
-                    {descobertos.map((m) => (
-                      <li key={m}>{m}</li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </div>
-            <Link className="btn" href="/horarios/">
-              Mudar o mínimo
-            </Link>
-          </div>
-        )}
         {corrigiveis.length > 0 && (
           <div className="confere ruim">
             <span className="ic">!</span>
@@ -206,15 +168,25 @@ export default function Escala() {
             </div>
           </div>
         )}
-        {!erros.length && !alertas.length && (
+        {!corrigiveis.length && (
           <div className="confere ok">
             <span className="ic">✓</span>
             <div>
-              <b>Escala certa, pode imprimir</b>
+              <b>Escala pronta, pode imprimir</b>
               <p>
-                Todo mundo com {law.daysOff} folgas, ninguém passa de {law.maxWeek}h na semana e sempre tem gente suficiente em cada horário. Clique em
-                qualquer dia para mudar.
+                Todo mundo com {law.daysOff} folgas na semana, sem folga seguida, e ninguém passa de {law.maxWeek}h. Clique em qualquer dia para mudar.
               </p>
+              {cobertura.length > 0 && (
+                <details>
+                  <summary>Onde fica com menos gente que o mínimo</summary>
+                  <p>Com a equipe que você tem não dá para cobrir todo o mínimo. O sistema dividiu a falta entre os dias, para nenhum dia ficar muito vazio.</p>
+                  <ul>
+                    {cobertura.map((m) => (
+                      <li key={m}>{m}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </div>
           </div>
         )}

@@ -18,6 +18,7 @@ export const W = {
   MISSING_DAY: 400000, // CLT com mais folgas do que o regime (5x2 = exatamente 2 folgas)
   FOLGA_SEGUIDA: 10000, // as 2 folgas não podem ser em dias seguidos
   SPREAD: 300, // por par de colegas da mesma turma folgando no mesmo dia
+  OUTRO_TURNO: 200000, // fora do turno da pessoa: só quando é o único jeito de cumprir a lei (ex.: sábado de manhã antes do domingo)
 };
 
 export interface Ctx {
@@ -34,7 +35,7 @@ export interface Ctx {
   closed: Set<number>;
   fixo: Set<string>; // `${empId}|${dia}`: folga fixa combinada
   naoFolga: Set<string>; // `${empId}|${dia}`: dia em que a pessoa não pode folgar
-  opcoes: Map<string, { t: string; r: string }[]>; // `${empId}|${dia}` → turnos possíveis
+  opcoes: Map<string, { t: string; r: string; fora?: boolean }[]>; // `${empId}|${dia}` → turnos possíveis (fora = fora do turno da pessoa)
   turma: Map<string, string>; // empId → função + turno (quem reveza folga entre si)
   baseline?: Grid;
   stabilityWeight: number;
@@ -98,12 +99,15 @@ export function prepare(input: ScheduleInput, baseline?: Grid, stabilityWeight =
     ctx.turma.set(e.id, `${e.roles[0] ?? ''}|${e.turno ?? ''}`);
     const domingoBloq = isLawEmployee(e) && (input.prev?.sundayStreak[e.id] ?? e.sundayStreak) >= input.law.sundayEveryN - 1;
     for (let d = 0; d < 7; d++) {
-      const list: { t: string; r: string }[] = [];
-      if (!closed.has(d) && !(d === 6 && domingoBloq))
-        for (const t of input.templates) {
-          if (e.turno && input.templates.some((x) => x.id === e.turno) && t.id !== e.turno) continue;
-          for (const r of e.roles) if (cabe(ctx, e, d, t, r) && cellProblems(ctx, e, d, t, r).length === 0) list.push({ t: t.id, r });
-        }
+      const list: { t: string; r: string; fora?: boolean }[] = [];
+      const t0 = e.turno ? input.templates.find((x) => x.id === e.turno) : undefined;
+      if (!closed.has(d) && !(d === 6 && domingoBloq)) {
+        // o turno dela não existe nesse dia (ex.: domingo à tarde fechado): trabalha no turno da função que cabe, sem custo
+        const livre = !t0 || !e.roles.some((r) => cabe(ctx, e, d, t0, r));
+        for (const t of input.templates)
+          for (const r of e.roles)
+            if (cabe(ctx, e, d, t, r) && cellProblems(ctx, e, d, t, r).length === 0) list.push(livre || t.id === t0!.id ? { t: t.id, r } : { t: t.id, r, fora: true });
+      }
       ctx.opcoes.set(`${e.id}|${d}`, list);
     }
   }
@@ -249,6 +253,7 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
       }
       lastEnd = d * 1440 + t.start + span(t);
       if (e.preferOffWeekdays.includes(d)) cost += W.PREFER_OFF;
+      if (e.turno && cell.t !== e.turno && ctx.opcoes.get(`${e.id}|${d}`)?.some((o) => o.t === cell.t && o.fora)) cost += W.OUTRO_TURNO;
       if (e.kind === 'dono') cost += W.OWNER_SHIFT;
       // cobertura
       const ri = cell.r ? ctx.roleIdx.get(cell.r) : undefined;
@@ -407,7 +412,8 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
         const ideal = inRange ? id[s] : 0;
         const missing = inRange && have < need;
         if (inRange) {
-          if (missing) cost += W.COVER_MISSING * (need - have);
+          // a falta cresce mais que linear: melhor faltar 1 em dois dias do que 2 num dia só
+          if (missing) cost += (W.COVER_MISSING * (need - have) * (need - have + 1)) / 2;
           else if (have < ideal) cost += W.BELOW_IDEAL * (ideal - have);
           const cap = def[s] ? Math.max(ideal, need) : 0;
           if (have > cap) cost += W.SURPLUS * (have - cap);

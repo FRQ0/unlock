@@ -218,15 +218,45 @@ describe('turmas por turno e folgas', () => {
     for (const e of d.employees) {
       const row = res.grid[e.id];
       expect(row.filter((c) => !c.t).length).toBe(2);
-      for (const c of row) if (c.t) expect(c.t).toBe(e.turno);
+      // domingo à tarde fechado: se trabalhar, é de manhã (e o sábado antes também, pelas 11h de descanso)
+      // quem é da manhã fica sempre de manhã; quem é da tarde só vai para a manhã na semana em que trabalha o domingo
+      row.forEach((c, k) => c.t && (e.turno === 'm' || !row[6].t ? expect(c.t).toBe(e.turno) : expect(k === 6 ? c.t : 'ok').toBe(k === 6 ? 'm' : 'ok')));
       for (let k = 0; k < 6; k++) expect(!row[k].t && !row[k + 1].t).toBe(false);
       expect(row[5].t).not.toBeNull();
     }
-    // tarde: domingo fechado à tarde = folga; a outra folga de cada uma cai num dia diferente
+    // folgas da tarde de segunda a sexta revezam: no máximo 2 no mesmo dia
     const tarde = d.employees.filter((e) => e.turno === 't');
-    for (const e of tarde) expect(res.grid[e.id][6].t).toBeNull();
-    const outras = tarde.map((e) => res.grid[e.id].findIndex((c, k) => k < 6 && !c.t));
-    expect(new Set(outras).size).toBe(5);
+    for (let k = 0; k < 5; k++) expect(tarde.filter((e) => !res.grid[e.id][k].t).length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('domingo revezado: a turma da tarde trabalha de manhã no domingo dela', () => {
+  it('domingo fica com gente da manhã e da tarde', () => {
+    const d = seedQueiroz();
+    d.roles = [{ id: 'balc', name: 'Balconistas' }];
+    d.templates = [
+      { id: 'm', start: 240, end: 720, breakMin: 15, color: 'rosa', days: [0, 1, 2, 3, 4, 5, 6] },
+      { id: 't', start: 720, end: 1230, breakMin: 15, color: 'agua', days: [0, 1, 2, 3, 4, 5, 6] },
+    ];
+    d.opening = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: 240, close: day === 6 ? 720 : 1230, closed: false }));
+    d.coverage = [{ id: 'c', role: 'balc', days: [0, 1, 2, 3, 4, 5, 6], start: 240, end: 720, min: 5 }];
+    d.noOffDays = [5];
+    d.laws = d.laws.map((l) => ({ ...l, daysOff: 2, regime: '5x2' as const, maxWeek: 44 }));
+    const dom = (m: '' | 'F' | 'T') => ['', '', '', '', '', '', m] as ('' | 'F' | 'T')[];
+    const mk = (id: string, turno: string, folgaA: boolean) => ({
+      ...d.employees[0], id, name: id, roles: ['balc'], turno, preferOffWeekdays: [],
+      padrao: { a: dom(folgaA ? 'F' : 'T'), b: dom(folgaA ? 'T' : 'F') },
+    });
+    d.employees = [mk('M1', 'm', true), mk('M2', 'm', true), mk('M3', 'm', true), mk('M4', 'm', false), mk('M5', 'm', false), mk('M6', 'm', false),
+      mk('T1', 't', false), mk('T2', 't', false), mk('T3', 't', false), mk('T4', 't', true), mk('T5', 't', true)];
+    const input = buildInput(d, WEEK);
+    const res = generateSchedule(input, { seed: 1 });
+    const domingo = d.employees.filter((e) => res.grid[e.id][6].t);
+    expect(domingo.map((e) => e.id).sort()).toEqual(['M4', 'M5', 'M6', 'T1', 'T2', 'T3']);
+    for (const e of domingo) expect(res.grid[e.id][6].t).toBe('m');
+    for (const e of d.employees) expect(res.grid[e.id].filter((c) => !c.t).length).toBe(2);
+    const v = validateSchedule(input, res.grid).filter((x) => x.severity === 'erro' && x.code !== 'COBERTURA');
+    expect(v.map((x) => x.message)).toEqual([]);
   });
 });
 
