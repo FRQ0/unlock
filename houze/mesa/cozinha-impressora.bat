@@ -3,7 +3,7 @@ chcp 65001 >nul
 title Sushi Houze - Cozinha com impressora
 rem Abre a tela da cozinha como programa e imprime os pedidos direto na impressora padrao,
 rem sem janela de impressao (opcao --kiosk-printing do Chrome/Edge).
-set "URL=https://sushi-houze-cardapio.vercel.app/cozinha.html?imprimir=1"
+set "URL=https://sushi-houze.vercel.app/mesa/cozinha.html?imprimir=1"
 set "PERFIL=%LOCALAPPDATA%\HouzeCozinha"
 set "NAV="
 reg query "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" >nul 2>&1 && set "NAV=chrome"

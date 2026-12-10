@@ -1,0 +1,7 @@
+{
+  "name": "sushi-houze",
+  "private": true,
+  "type": "module",
+  "description": "Sushi Höuze: salão (cardápio da mesa, garçom, cozinha) e delivery num site só",
+  "dependencies": { "web-push": "^3.6.7" }
+}

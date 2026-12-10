@@ -2,7 +2,7 @@
 // Cada aparelho liga ou desliga por conta própria (botão do sininho no topo da tela).
 import { CONFIG, db } from "./sistema.js";
 
-const PUBLICA = "BNREDBeqIAYJrY-atShzM_7iwc0DB90xlAyGm7iezfzAAxvjR7Cgp12uObe7qBh-uYLWI9uWJ9v8LdpOHDHXLM0";
+const PUBLICA = "BNXvdPu6XI37ZAkDSXEVXHhprskmzNeydDzMyKbNrhqWyWf0_DPc57R-qCGRVIYWtL2IEdyPNBTGDa1VXPCiJeY";
 export const TEM_AVISO = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const emApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const ehIphone = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

@@ -3,13 +3,24 @@
 // ou pedido existe e é de agora, monta a mensagem e manda para os aparelhos que ligaram as notificações.
 import webpush from "web-push";
 
-const BANCO = "https://unlock-cardapio-default-rtdb.firebaseio.com";
-const LOJAS = ["sushihouse", "unlock"];
-const PUBLICA = "BNREDBeqIAYJrY-atShzM_7iwc0DB90xlAyGm7iezfzAAxvjR7Cgp12uObe7qBh-uYLWI9uWJ9v8LdpOHDHXLM0";
+// Banco: Supabase (tabelas hz_). A chave service_role fica só aqui no servidor (variável de ambiente).
+const URL_SB = process.env.SUPABASE_URL, CHAVE = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const LOJAS = ["sushihouse"];
+const PUBLICA = "BNXvdPu6XI37ZAkDSXEVXHhprskmzNeydDzMyKbNrhqWyWf0_DPc57R-qCGRVIYWtL2IEdyPNBTGDa1VXPCiJeY";
 const VALE_MS = 3 * 60e3;          // só avisa de coisa criada nos últimos 3 minutos
 const jaAvisados = new Map();      // evita mandar o mesmo aviso duas vezes (enquanto a função está quente)
 
-const ler = async cam => { const r = await fetch(`${BANCO}/${cam}.json`); return r.ok ? r.json() : null; };
+const sb = (caminho, init = {}) => fetch(`${URL_SB}/rest/v1/${caminho}`, { ...init, headers: { apikey: CHAVE, Authorization: `Bearer ${CHAVE}`, ...(init.headers || {}) } });
+// lê uma linha do salão: coleção + id (ex.: pedidos/abc)
+const ler = async (loja, col, id) => {
+  const r = await sb(`hz_no?select=valor&loja=eq.${encodeURIComponent(loja)}&caminho=eq.${encodeURIComponent(`${col}/${id}`)}`);
+  return r.ok ? (await r.json())[0]?.valor ?? null : null;
+};
+const aparelhosDa = async loja => {
+  const r = await sb(`hz_aviso?select=id,valor&loja=eq.${encodeURIComponent(loja)}`);
+  return r.ok ? (await r.json()).map(a => [a.id, a.valor]) : [];
+};
+const apagarAparelho = (loja, id) => sb(`hz_aviso?loja=eq.${encodeURIComponent(loja)}&id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
 const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 
 function mensagem(tipo, v) {
@@ -37,7 +48,7 @@ export default async function handler(req, res) {
   const chave = `${loja}/${tipo}/${id}`;
   if (jaAvisados.has(chave)) return res.json({ ok: true, repetido: true });
 
-  const v = await ler(`lojas/${loja}/${tipo === "pronto" ? "pedidos" : tipo}/${id}`);
+  const v = await ler(loja, tipo === "pronto" ? "pedidos" : tipo, id);
   const quando = tipo === "pronto" ? v?.tPronto : v?.criado;
   if (!v || !quando || Math.abs(Date.now() - quando) > VALE_MS || (tipo === "pronto" && v.status !== "pronto") || (tipo === "pedidos" && v.status !== "novo") || (tipo !== "pedidos" && tipo !== "pronto" && v.status !== "aberto"))
     return res.json({ ok: false, motivo: "nada novo" });
@@ -45,14 +56,14 @@ export default async function handler(req, res) {
   for (const [k, t] of jaAvisados) if (Date.now() - t > VALE_MS) jaAvisados.delete(k);
 
   const m = mensagem(tipo, v);
-  const aparelhos = Object.entries(await ler(`avisos/${loja}`) || {}).filter(([, a]) => a?.papel === m.papel && a.endpoint && a.keys);
-  webpush.setVapidDetails("https://unlock-cardapio.vercel.app", PUBLICA, process.env.VAPID_PRIVATE);
-  const pagina = m.papel === "cozinha" ? "cozinha.html" : "garcom.html";
+  const aparelhos = (await aparelhosDa(loja)).filter(([, a]) => a?.papel === m.papel && a.endpoint && a.keys);
+  webpush.setVapidDetails("https://sushi-houze.vercel.app", PUBLICA, process.env.VAPID_PRIVATE);
+  const pagina = m.papel === "cozinha" ? "/mesa/cozinha.html" : "/mesa/garcom.html";
   const carga = JSON.stringify({ titulo: m.titulo, corpo: m.corpo, tag: chave, url: pagina, som: m.som });
   let enviados = 0;
   await Promise.all(aparelhos.map(async ([aid, a]) => {
     try { await webpush.sendNotification({ endpoint: a.endpoint, keys: a.keys }, carga, { TTL: 300, urgency: "high" }); enviados++; }
-    catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await fetch(`${BANCO}/avisos/${loja}/${aid}.json`, { method: "DELETE" }).catch(() => {}); }
+    catch (e) { if (e.statusCode === 404 || e.statusCode === 410) await apagarAparelho(loja, aid).catch(() => {}); }
   }));
   res.json({ ok: true, enviados });
 }

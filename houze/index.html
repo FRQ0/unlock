@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08060E">
+<title>Sushi Höuze · sushi bar e delivery · Frutal-MG</title>
+<meta name="description" content="Peça o seu sushi direto do Sushi Höuze, sem aplicativo. No restaurante, o cardápio abre pela plaquinha da mesa.">
+<link rel="icon" href="/mesa/icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@1,800;1,900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#08060E;--bg2:#15131C;--bg3:#1E1B27;--lime:#00BF00;--cyan:#F2A65A;--ink:#F4F1EA;--mute:#A9A5B4;--line:rgba(244,241,234,.1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  .pg{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:max(22px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom))}
+  .capa{position:relative;border-radius:28px;overflow:hidden;aspect-ratio:4/3.4;background:#000}
+  .capa video,.capa img.f{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
+  .capa:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,6,14,.1) 30%,rgba(8,6,14,.95))}
+  .capa .t{position:absolute;left:20px;right:20px;bottom:20px;z-index:1}
+  .logo{width:64px;height:64px;border-radius:50%;border:2px solid var(--lime);margin-bottom:12px}
+  .tag{font-family:Nunito;font-style:italic;font-weight:800;font-size:12px;letter-spacing:.2em;color:var(--lime)}
+  h1{font-family:Nunito;font-style:italic;font-weight:900;font-size:34px;line-height:1.02;margin-top:6px}
+  h1 span{color:var(--lime)}
+  .estado{display:inline-flex;align-items:center;gap:8px;margin-top:12px;font-size:13.5px;color:var(--mute)}
+  .estado i{width:8px;height:8px;border-radius:50%;background:var(--mute)}.estado.on i{background:var(--lime);box-shadow:0 0 0 4px rgba(0,191,0,.2)}
+  .acoes{display:grid;gap:12px;margin-top:18px}
+  .cta{display:flex;align-items:center;gap:14px;padding:18px;border-radius:22px;text-decoration:none;color:var(--ink);background:var(--bg2);border:1px solid var(--line)}
+  .cta.princ{background:var(--lime);color:#08060E;border:0}
+  .cta .ic{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;font-size:24px;background:rgba(255,255,255,.08);flex:none}
+  .cta.princ .ic{background:rgba(0,0,0,.12)}
+  .cta b{display:block;font-family:Nunito;font-style:italic;font-weight:900;font-size:19px}
+  .cta span{display:block;font-size:13.5px;opacity:.8;margin-top:2px}
+  .cta .seta{margin-left:auto;font-size:22px;opacity:.7}
+  .mesa{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:22px;border:1px dashed rgba(242,166,90,.45);background:rgba(242,166,90,.06)}
+  .mesa .ic{font-size:24px}.mesa b{font-family:Nunito;font-style:italic;font-weight:900;font-size:17px;color:var(--cyan)}.mesa p{font-size:13.5px;color:var(--mute);margin-top:3px;line-height:1.45}
+  .info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .info div{padding:14px;border-radius:18px;background:var(--bg2);font-size:13px;color:var(--mute)}.info b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}
+  footer{margin-top:auto;padding-top:24px;display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--mute)}
+  footer a{color:var(--mute)}
+</style>
+</head>
+<body>
+<main class="pg">
+  <section class="capa">
+    <video src="/mesa/entrada.mp4" autoplay muted loop playsinline preload="metadata" poster="/mesa/fotos/c08.jpg"></video>
+    <div class="t">
+      <img class="logo" src="/mesa/logo.png" alt="Sushi Höuze">
+      <div class="tag">// sushi bar e delivery</div>
+      <h1>Sushi Höuze.<br><span>Peça direto com a gente.</span></h1>
+      <div class="estado" id="estado"><i></i><span>Carregando horário…</span></div>
+    </div>
+  </section>
+
+  <div class="acoes">
+    <a class="cta princ" href="/sushi-houze">
+      <span class="ic">🛵</span>
+      <div><b>Pedir em casa</b><span>Delivery próprio, Pix direto pra gente, sem taxa de aplicativo</span></div>
+      <span class="seta">→</span>
+    </a>
+    <div class="mesa">
+      <span class="ic">🍣</span>
+      <div><b>Está no restaurante?</b><p>Aponte a câmera para a plaquinha da sua mesa (ou encoste o celular). O cardápio abre, você chama o garçom e pede a conta por ali.</p></div>
+    </div>
+    <a class="cta" href="/sushi-houze">
+      <span class="ic">📖</span>
+      <div><b>Ver o cardápio</b><span>Os 204 itens, com fotos</span></div>
+      <span class="seta">→</span>
+    </a>
+  </div>
+
+  <div class="info">
+    <div><b>Horário</b><span id="horario">Ter. a dom. · 18h às 23h30</span></div>
+    <div><b>Frutal-MG</b>Entrega na cidade toda</div>
+  </div>
+
+  <footer>
+    <span>Sistema sob medida · Queiroz Gestão</span>
+    <span><a href="/mesa/equipe.html">Equipe</a> · <a href="/central">Dono</a></span>
+  </footer>
+</main>
+<script>
+  // aberto agora? (mesma regra do delivery: terça a domingo, 18h às 23h30; sexta e sábado até 0h)
+  (function () {
+    const agora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
+    const d = agora.getDay(), min = agora.getHours() * 60 + agora.getMinutes();
+    const fecha = d === 5 || d === 6 ? 24 * 60 : 23 * 60 + 30;
+    const aberto = d !== 1 && min >= 18 * 60 && min < fecha;
+    const el = document.getElementById('estado');
+    el.classList.toggle('on', aberto);
+    el.lastElementChild.textContent = aberto ? 'Aberto agora · peça já' : d === 1 ? 'Fechado hoje · abre amanhã às 18h' : min < 18 * 60 ? 'Abre hoje às 18h' : 'Fechado agora · abre amanhã às 18h';
+  })();
+</script>
+</body>
+</html>

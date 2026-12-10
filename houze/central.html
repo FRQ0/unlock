@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08060E">
+<meta name="robots" content="noindex">
+<title>Central do dono · Sushi Höuze</title>
+<link rel="icon" href="/mesa/icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#08060E;--bg2:#15131C;--bg3:#1E1B27;--lime:#00BF00;--cyan:#F2A65A;--amber:#ffb547;--red:#ff5470;--ink:#F4F1EA;--mute:#A9A5B4;--line:rgba(244,241,234,.1)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  .pg{max-width:980px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 40px}
+  .top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .top img{width:42px;height:42px;border-radius:50%}
+  .top b{display:block;font-family:Nunito;font-style:italic;font-weight:900;font-size:20px}
+  .top span{font-size:12.5px;color:var(--mute)}
+  .top button{margin-left:auto}
+  .tag{font-family:Nunito;font-style:italic;font-weight:800;font-size:12px;letter-spacing:.2em;color:var(--lime)}
+  h2{font-family:Nunito;font-style:italic;font-weight:900;font-size:19px;margin:22px 0 10px}
+  .btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:600 14px Inter;cursor:pointer;text-decoration:none}
+  .btn.lime{background:var(--lime);border:0;color:#08060E;font-family:Nunito;font-style:italic;font-weight:900}
+  .grade{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+  .card{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:16px}
+  .card small{display:block;color:var(--mute);font-size:12.5px}
+  .card .v{font-family:Nunito;font-style:italic;font-weight:900;font-size:30px;margin-top:4px;font-variant-numeric:tabular-nums}
+  .card .s{color:var(--mute);font-size:12.5px;margin-top:4px}
+  .card.total{background:linear-gradient(135deg,rgba(0,191,0,.18),rgba(0,191,0,.04));border-color:rgba(0,191,0,.35)}
+  .card.total .v{color:var(--lime);font-size:36px}
+  .lista{display:grid;gap:8px}
+  .li{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:14px}
+  .li b{font-family:Nunito;font-style:italic;font-weight:900}
+  .li .st{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--bg3)}
+  .st.novo{color:var(--cyan)}.st.preparo{color:var(--amber)}.st.saiu{color:var(--lime)}
+  .vazio{color:var(--mute);font-size:13.5px;padding:12px 2px}
+  .cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .atalhos{display:flex;flex-wrap:wrap;gap:8px}
+  .caixa{margin-top:6px;font-size:13.5px;color:var(--mute)}
+  .gate{min-height:80dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px}
+  .gate img{width:80px;height:80px;border-radius:50%}
+  .gate h1{font-family:Nunito;font-style:italic;font-weight:900;font-size:26px}
+  .gate p{color:var(--mute);max-width:300px}
+  .pin{display:flex;gap:12px;margin:6px 0}.pin span{width:16px;height:16px;border-radius:50%;border:2px solid var(--mute)}.pin span.f{background:var(--lime);border-color:var(--lime)}
+  .pin.err{animation:treme .35s}@keyframes treme{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .keys{display:grid;grid-template-columns:repeat(3,72px);gap:10px}
+  .keys button{height:64px;border-radius:20px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font:800 italic 24px Nunito;cursor:pointer}
+  .att{font-size:12px;color:var(--mute);margin-top:18px}
+</style>
+</head>
+<body>
+<main class="pg" id="app"></main>
+<script>
+const $ = s => document.querySelector(s);
+const brl = v => (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const minutos = t => Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000));
+const STATUS = { novo: 'Novo', preparo: 'Preparando', saiu: 'Saiu' };
+let timer = null;
+
+function gate(msg) {
+  clearInterval(timer);
+  $('#app').innerHTML = `<div class="gate"><img src="/mesa/icone.png" alt=""><div class="tag">// central do dono</div><h1>Sushi Höuze</h1>
+    <p id="msg">${msg || 'Digite o seu PIN de dono para ver o salão e o delivery juntos.'}</p>
+    <div class="pin" id="pin"><span></span><span></span><span></span><span></span></div>
+    <div class="keys">${[1,2,3,4,5,6,7,8,9,'',0,'⌫'].map(k => k === '' ? '<span></span>' : `<button data-k="${k}">${k}</button>`).join('')}</div></div>`;
+  let v = '', ocupado = false;
+  const pintar = () => $('#pin').querySelectorAll('span').forEach((x, i) => x.classList.toggle('f', i < v.length));
+  $('.keys').onclick = async e => {
+    const k = e.target.closest('button')?.dataset.k; if (k == null || ocupado) return;
+    v = k === '⌫' ? v.slice(0, -1) : (v + k).slice(0, 4); pintar();
+    if (v.length < 4) return;
+    ocupado = true;
+    const r = await fetch('/api/central', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: v }) });
+    ocupado = false;
+    if (r.ok) return carregar();
+    const j = await r.json().catch(() => ({}));
+    $('#pin').classList.remove('err'); void $('#pin').offsetWidth; $('#pin').classList.add('err');
+    $('#msg').textContent = j.erro || 'PIN errado.'; v = ''; setTimeout(pintar, 300);
+  };
+}
+
+async function carregar() {
+  const r = await fetch('/api/central', { cache: 'no-store' });
+  if (r.status === 401) return gate();
+  if (!r.ok) { $('#app').innerHTML = `<div class="gate"><p>${esc((await r.json().catch(() => ({}))).erro || 'Erro ao carregar.')}</p><button class="btn" onclick="carregar()">Tentar de novo</button></div>`; return; }
+  desenhar(await r.json());
+  clearInterval(timer); timer = setInterval(() => document.visibilityState === 'visible' && carregar(), 15000);
+}
+
+function desenhar(d) {
+  const h = d.hoje;
+  $('#app').innerHTML = `
+    <div class="top"><img src="/mesa/icone.png" alt=""><div><b>Central do dono</b><span>Sushi Höuze · salão + delivery</span></div>
+      <button class="btn" id="sair">Sair</button></div>
+    <div class="tag">// hoje</div>
+    <div class="grade" style="margin-top:10px">
+      <div class="card total"><small>Vendeu hoje (salão + delivery)</small><div class="v">${brl(h.total)}</div><div class="s">${h.salao.contas + h.delivery.pedidos} vendas</div></div>
+      <div class="card"><small>Salão</small><div class="v">${brl(h.salao.total)}</div><div class="s">${h.salao.contas} contas · ticket ${brl(h.ticketSalao)}</div></div>
+      <div class="card"><small>Delivery próprio</small><div class="v">${brl(h.delivery.total)}</div><div class="s">${h.delivery.pedidos} pedidos · ticket ${brl(h.ticketDelivery)}</div></div>
+      <div class="card"><small>Cozinha agora</small><div class="v">${d.cozinha.novo + d.cozinha.preparando}</div><div class="s">${d.cozinha.novo} na fila · ${d.cozinha.preparando} preparando · ${d.cozinha.pronto} prontos</div></div>
+    </div>
+    <div class="cols">
+      <div><h2>Salão ao vivo</h2><div class="lista">
+        ${d.mesasAbertas.map(m => `<div class="li"><span><b>Mesa ${esc(m.mesa)}</b> · há ${minutos(m.desde)} min</span><span>${brl(m.total)}</span></div>`).join('') || '<div class="vazio">Nenhuma mesa com conta aberta.</div>'}
+        ${d.chamadosAbertos.map(c => `<div class="li" style="border-color:rgba(242,166,90,.4)"><span><b>Mesa ${esc(c.mesa)}</b> ${c.tipo === 'conta' ? 'pediu a conta' : 'chamou o garçom'}</span><span>há ${minutos(c.criado)} min</span></div>`).join('')}
+      </div></div>
+      <div><h2>Delivery agora</h2><div class="lista">
+        ${d.deliveryAgora.map(p => `<div class="li"><span><b>#${p.numero}</b> · ${p.tipo === 'retirada' ? 'retirada' : esc(p.bairro || '')} · há ${minutos(p.criado)} min</span><span class="st ${p.status}">${STATUS[p.status]}</span></div>`).join('') || '<div class="vazio">Nenhum pedido em andamento.</div>'}
+      </div></div>
+    </div>
+    <h2>Ficou no seu caixa este mês</h2>
+    <div class="card"><small>Comissão que o delivery próprio deixou de pagar ao iFood (${d.mes.taxa}%)</small><div class="v" style="color:var(--lime)">${brl(d.mes.ficouNoCaixa)}</div>
+      <div class="caixa">Sobre ${brl(d.mes.delivery)} vendidos pelo link próprio este mês.</div></div>
+    <h2>Abrir as telas</h2>
+    <div class="atalhos">
+      <a class="btn" href="/mesa/dono.html">📊 Painel do salão</a>
+      <a class="btn" href="/mesa/garcom.html">🛎 Garçom</a>
+      <a class="btn" href="/mesa/cozinha.html">🍣 Cozinha</a>
+      <a class="btn" href="/painel">🛵 Painel do delivery</a>
+      <a class="btn" href="/sushi-houze">🔗 Loja do delivery</a>
+    </div>
+    <div class="att">Atualiza sozinho a cada 15 segundos · ${new Date(d.agora).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</div>`;
+  $('#sair').onclick = async () => { await fetch('/api/central', { method: 'DELETE' }); gate(); };
+}
+carregar();
+</script>
+</body>
+</html>

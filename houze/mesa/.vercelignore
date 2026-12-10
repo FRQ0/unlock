@@ -1,9 +1,0 @@
-.vercel
-.env*
-.gitignore
-*.md
-regras-firebase.json
-proposta
-proposta.html
-unlock.png
-queiroz.png

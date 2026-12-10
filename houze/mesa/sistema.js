@@ -26,24 +26,13 @@ export const CONFIG = {
 };
 
 // ---------- BANCO EM TEMPO REAL ----------
-// Cole aqui a configuração do Firebase (Realtime Database) para os aparelhos
-// conversarem entre si pela internet. Enquanto estiver null, roda em "modo local":
-// as abas abertas no MESMO aparelho conversam entre si (bom para testar e demonstrar).
-export const FIREBASE = {
-  apiKey: "AIzaSyD83HpTmqH47pYfrZCvbwEF2oT5sWs_cww",
-  authDomain: "unlock-cardapio.firebaseapp.com",
-  databaseURL: "https://unlock-cardapio-default-rtdb.firebaseio.com",
-  projectId: "unlock-cardapio",
-  storageBucket: "unlock-cardapio.firebasestorage.app",
-  messagingSenderId: "435883386465",
-  appId: "1:435883386465:web:1c4338db44337937be2c20",
+// Supabase (Postgres + Realtime), no mesmo banco do delivery. Antes era Firebase.
+// A chave abaixo é a pública (anon): o banco só deixa LER a operação do salão;
+// toda escrita passa pela função hz_gravar, que confere as regras (ver supabase/hz.sql).
+export const SUPABASE = {
+  url: "https://dbsxytxwakxfcespitll.supabase.co",
+  chave: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRic3h5dHh3YWt4ZmNlc3BpdGxsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1MjY1MDIsImV4cCI6MjExMTEwMjUwMn0.VYQgxa3GHXKmdHaa-8uBlq9F9apxJTFnttI4Ejm3dww",
 };
-/* Exemplo:
-export const FIREBASE = {
-  apiKey: "...", authDomain: "....firebaseapp.com",
-  databaseURL: "https://....firebasedatabase.app", projectId: "...", appId: "...",
-};
-*/
 
 // ---------- CARDÁPIO ----------
 import DADOS from "./cardapio-dados.js";
@@ -78,19 +67,171 @@ function bancoLocal() {
   };
 }
 
-async function bancoFirebase(cfg) {
-  const V = "10.12.2";
-  const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
-  const D = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
-  const fdb = D.getDatabase(initializeApp(cfg));
-  const r = cam => D.ref(fdb, cam?.startsWith("/") ? cam.slice(1) : cam ? `${RAIZ}/${cam}` : RAIZ); // "/x" = fora da loja
+// carrega o supabase-js (cópia local, sem depender de CDN)
+const carregarScript = src => new Promise((ok, erro) => {
+  if (window.supabase) return ok();
+  const el = document.createElement("script"); el.src = new URL(src, import.meta.url).href; el.onload = ok; el.onerror = erro; document.head.appendChild(el);
+});
+// tira os null de dentro dos objetos (o Firebase fazia isso sozinho)
+const limpar = v => {
+  if (Array.isArray(v)) return v.map(limpar);
+  if (v && typeof v === "object") { const o = {}; for (const [k, x] of Object.entries(v)) if (x != null) o[k] = limpar(x); return o; }
+  return v;
+};
+// grava val no caminho dentro de obj (cria os níveis que faltam; null apaga)
+const jset = (obj, path, val) => {
+  const o = obj && typeof obj === "object" && !Array.isArray(obj) ? { ...obj } : {};
+  const [k, ...resto] = path;
+  if (!resto.length) { if (val == null) delete o[k]; else o[k] = val; return o; }
+  const f = jset(o[k], resto, val);
+  if (Object.keys(f).length) o[k] = f; else delete o[k];
+  return o;
+};
+
+async function bancoSupabase(cfg) {
+  await carregarScript("./vendor/supabase.js");
+  const sb = window.supabase.createClient(cfg.url, cfg.chave, { auth: { persistSession: false, autoRefreshToken: false } });
+  const L = CONFIG.loja;
+  const cache = new Map();      // coleção -> Map(chave -> { v, t })
+  const carregando = new Map(); // coleção -> Promise (com a fila de eventos que chegaram durante a carga)
+  const ouvintes = new Set();   // { segs, cb, ultimo }
+
+  const valorDe = segs => {
+    const col = cache.get(segs[0]); if (!col) return null;
+    if (segs.length === 1) { if (!col.size) return null; const o = {}; for (const [k, x] of col) o[k] = x.v; return o; }
+    let v = col.get(segs[1])?.v;
+    for (const k of segs.slice(2)) v = v == null ? undefined : v[k];
+    return v ?? null;
+  };
+  const avisar = colecao => ouvintes.forEach(o => {
+    if (o.segs[0] !== colecao) return;
+    const v = valorDe(o.segs), j = JSON.stringify(v);
+    if (j === o.ultimo) return; o.ultimo = j; o.cb(clone(v));
+  });
+  const linha = (col, k, row) => { const c = cache.get(col); if (!c) return; if (row) c.set(k, { v: row.valor, t: row.atualizado }); else c.delete(k); };
+  function aoMudar(ev) {
+    const row = ev.eventType === "DELETE" ? null : ev.new;
+    const caminho = (row || ev.old || {}).caminho; if (!caminho) return;
+    const i = caminho.indexOf("/"), col = caminho.slice(0, i), k = caminho.slice(i + 1);
+    if (carregando.has(col)) { carregando.get(col).fila.push(ev); return; }
+    if (!cache.has(col)) return;
+    linha(col, k, row); avisar(col);
+  }
+  async function carregar(col) {
+    if (cache.has(col)) return;
+    if (carregando.has(col)) return carregando.get(col).p;
+    const fila = [];
+    const p = (async () => {
+      const mapa = new Map();
+      for (let de = 0; ; de += 1000) {
+        const { data, error } = await sb.from("hz_no").select("caminho,valor,atualizado").eq("loja", L).eq("colecao", col).range(de, de + 999);
+        if (error) throw error;
+        data.forEach(r => mapa.set(r.caminho.slice(col.length + 1), { v: r.valor, t: r.atualizado }));
+        if (data.length < 1000) break;
+      }
+      cache.set(col, mapa); carregando.delete(col);
+      // eventos que chegaram enquanto carregava: aplica os mais novos que a foto
+      for (const ev of fila) {
+        const row = ev.eventType === "DELETE" ? null : ev.new, cam = (row || ev.old).caminho, k = cam.slice(col.length + 1);
+        if (row && (mapa.get(k)?.t || 0) > row.atualizado) continue;
+        linha(col, k, row);
+      }
+    })();
+    carregando.set(col, { p, fila });
+    try { await p; } catch (e) { carregando.delete(col); throw e; }
+  }
+  // recarrega uma coleção (depois de um erro de gravação, para desfazer o que foi mostrado antes da hora)
+  const recarregar = async col => { cache.delete(col); await carregar(col).catch(() => {}); avisar(col); };
+
+  await new Promise(ok => {
+    const t = setTimeout(ok, 4000);
+    sb.channel(`hz:${L}`).on("postgres_changes", { event: "*", schema: "public", table: "hz_no", filter: `loja=eq.${L}` }, aoMudar)
+      .subscribe(st => { if (st === "SUBSCRIBED") { clearTimeout(t); ok(); } });
+  });
+
+  // caminhos que no Firebase ficavam fora da loja ("/cartoes/<loja>/k", "/avisos/...", "/entradas/...")
+  const fora = cam => { const m = /^\/(\w+)\/[^/]+\/?(.*)$/.exec(cam || ""); return m ? { tipo: m[1], resto: m[2] } : null; };
+  const rel = cam => { const f = fora(cam); return f ? (f.tipo === "cartoes" ? `cartoes/${f.resto}` : null) : String(cam).replace(/^\/+/, ""); };
+
+  // cartão fidelidade: só se lê pela chave (ninguém lista todos); atualiza a cada 15 s e depois de gravar
+  const cartoes = new Map(); // k -> Set(cb)
+  async function lerCartao(k) {
+    const { data } = await sb.rpc("hz_ler_cartao", { p_loja: L, p_k: k });
+    cartoes.get(k)?.forEach(cb => cb(clone(data ?? null)));
+  }
+
+  // aplica na tela antes de o banco confirmar (igual o Firebase fazia)
+  function local(ops) {
+    const mexeu = new Set();
+    for (const { c, v } of ops) {
+      const segs = c.split("/"), col = cache.get(segs[0]); if (!col) continue;
+      mexeu.add(segs[0]);
+      if (segs.length === 1) { col.clear(); if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) col.set(k, { v: x, t: Date.now() }); }
+      else if (segs.length === 2) { if (v == null) col.delete(segs[1]); else col.set(segs[1], { v, t: Date.now() }); }
+      else { const n = jset(col.get(segs[1])?.v, segs.slice(2), v); if (Object.keys(n).length) col.set(segs[1], { v: n, t: Date.now() }); else col.delete(segs[1]); }
+    }
+    mexeu.forEach(avisar);
+    return mexeu;
+  }
+  async function gravar(ops) {
+    ops = ops.map(o => ({ c: o.c, v: o.v == null ? null : limpar(o.v) }));
+    const mexeu = local(ops);
+    const { error } = await sb.rpc("hz_gravar", { p_loja: L, p_ops: ops });
+    if (error) { mexeu.forEach(recarregar); throw new Error(error.message); }
+    ops.filter(o => o.c.startsWith("cartoes/")).forEach(o => lerCartao(o.c.split("/")[1]));
+  }
+  const juntar = (cam, k) => `${cam.replace(/\/+$/, "")}/${k}`;
+
   return {
     modo: "online",
-    on(cam, cb) { return D.onValue(r(cam), s => cb(s.val())); },
-    async add(cam, obj) { const n = D.push(r(cam)); await D.set(n, obj); if (AVISA.includes(cam)) avisarCelulares(cam, n.key); return n.key; },
-    async set(cam, val) { await D.set(r(cam), val ?? null); },
-    async patch(cam, obj) { await D.update(r(cam), obj); const m = /^pedidos\/([^/]+)$/.exec(cam); if (m && obj.status === "pronto") avisarCelulares("pronto", m[1]); },
-    async del(cam) { await D.remove(r(cam)); },
+    on(cam, cb) {
+      const f = fora(cam);
+      if (f?.tipo === "cartoes") {
+        const k = f.resto; if (!cartoes.has(k)) cartoes.set(k, new Set());
+        cartoes.get(k).add(cb); lerCartao(k);
+        const iv = setInterval(() => lerCartao(k), 15e3);
+        return () => { clearInterval(iv); cartoes.get(k)?.delete(cb); };
+      }
+      if (f) { cb(null); return () => {}; } // segredos/entradas/avisos: ninguém lê
+      const o = { segs: rel(cam).split("/").filter(Boolean), cb, ultimo: undefined };
+      ouvintes.add(o);
+      carregar(o.segs[0]).then(() => { if (!ouvintes.has(o)) return; const v = valorDe(o.segs); o.ultimo = JSON.stringify(v); cb(clone(v)); })
+        .catch(e => console.warn("Não deu para ler", cam, e));
+      return () => ouvintes.delete(o);
+    },
+    async add(cam, obj) {
+      const id = novoId();
+      await gravar([{ c: juntar(rel(cam), id), v: obj }]);
+      if (AVISA.includes(rel(cam))) avisarCelulares(rel(cam), id);
+      return id;
+    },
+    async set(cam, val) {
+      const f = fora(cam);
+      if (f?.tipo === "entradas") { // conferir o PIN: o banco diz se bate
+        const { data, error } = await sb.rpc("hz_conferir_pin", { p_loja: L, p_uid: val.uid, p_papel: val.papel, p_pin: String(val.pin) });
+        if (error || !data) throw new Error("PIN errado"); return;
+      }
+      if (f?.tipo === "avisos") { const { error } = await sb.rpc("hz_aviso_gravar", { p_loja: L, p_id: f.resto, p_valor: val ?? null }); if (error) throw new Error(error.message); return; }
+      await gravar([{ c: rel(cam), v: val ?? null }]);
+    },
+    async patch(cam, obj) {
+      if (cam === "/") { // equipe: nome + PIN juntos, conferidos pelo PIN do dono
+        const kSeg = Object.keys(obj).find(k => k.startsWith("segredos/")), kPub = Object.keys(obj).find(k => k.includes("/equipe/"));
+        const uid = kSeg.split("/").pop();
+        const { error } = await sb.rpc("hz_salvar_pessoa", { p_loja: L, p_uid: uid, p_seg: limpar(obj[kSeg]), p_pub: obj[kPub] ? limpar(obj[kPub]) : null });
+        if (error) throw new Error(error.message);
+        return;
+      }
+      const base = rel(cam);
+      await gravar(Object.entries(obj).map(([k, v]) => ({ c: juntar(base, k), v })));
+      const m = /^pedidos\/([^/]+)$/.exec(base); if (m && obj.status === "pronto") avisarCelulares("pronto", m[1]);
+    },
+    async del(cam) {
+      const f = fora(cam);
+      if (f?.tipo === "entradas") return;
+      if (f?.tipo === "avisos") { await sb.rpc("hz_aviso_gravar", { p_loja: L, p_id: f.resto, p_valor: null }); return; }
+      await gravar([{ c: rel(cam), v: null }]);
+    },
   };
 }
 // chamado, pedido para aprovar, pedido para a cozinha e pedido pronto: avisa os celulares da equipe
@@ -107,7 +248,7 @@ if (pLocal === "1") localStorage.setItem("unlock-modo-local", "1");
 if (pLocal === "0") localStorage.removeItem("unlock-modo-local");
 const forcarLocal = localStorage.getItem("unlock-modo-local") === "1";
 
-export const db = FIREBASE && !forcarLocal ?await bancoFirebase(FIREBASE).catch(e => { console.warn("Firebase falhou, usando modo local", e); return bancoLocal(); }) : bancoLocal();
+export const db = SUPABASE && !forcarLocal ? await bancoSupabase(SUPABASE).catch(e => { console.warn("Banco online falhou, usando modo local", e); return bancoLocal(); }) : bancoLocal();
 
 // ---------- REGRAS DO NEGÓCIO ----------
 export const lista = obj => Object.entries(obj || {}).map(([id, v]) => ({ id, ...v }));

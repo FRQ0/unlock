@@ -1,0 +1,9 @@
+.vercel
+.env*
+*.md
+dados-firebase-backup.json
+supabase
+scripts
+tests
+node_modules
+mesa/Proposta-Sushi-Houze-Queiroz-Gestao.pdf
