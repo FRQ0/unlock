@@ -12,7 +12,7 @@ export type Categoria = { id: string; loja_id: string; nome: string; ordem: numb
 export type Bairro = { id: string; loja_id: string; nome: string; taxa: number; ativo: boolean };
 
 export type Horario = { ativo: boolean; abre: string; fecha: string };
-export type Fidelidade = { tipo: 'selos' | 'cashback' | 'off'; meta: number; premio: string; cashback_pct: number };
+export type Fidelidade = { tipo: 'selos' | 'cashback' | 'off'; meta: number; premio: string; cashback_pct: number; premio_valor?: number; minimo?: number };
 
 export type Loja = {
   id: string; slug: string; nome: string; cor: string; logo_url: string | null; capa_url: string | null;

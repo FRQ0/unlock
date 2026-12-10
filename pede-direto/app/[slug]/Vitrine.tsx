@@ -155,7 +155,7 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
         )}
 
         {!perfil && loja.fidelidade?.tipo !== 'off' && (
-          <div className="vt-fid-chamada"><Ic n="presente" /><span>{loja.fidelidade.tipo === 'selos' ? <>A cada pedido direto você ganha 1 selo. Com <b>{loja.fidelidade.meta}</b>, ganha <b>{loja.fidelidade.premio}</b>.</> : <>Pedindo direto, <b>{loja.fidelidade.cashback_pct}%</b> do valor volta pra você usar no próximo pedido.</>}</span></div>
+          <div className="vt-fid-chamada"><Ic n="presente" /><span>{loja.fidelidade.tipo === 'selos' ? <>A cada pedido direto{loja.fidelidade.minimo ? <> a partir de <b>{brl(loja.fidelidade.minimo)}</b></> : null} você ganha 1 selo (1 a cada 12 horas). Com <b>{loja.fidelidade.meta}</b>, ganha <b>{loja.fidelidade.premio}</b>.</> : <>Pedindo direto, <b>{loja.fidelidade.cashback_pct}%</b> do valor volta pra você usar no próximo pedido.</>}</span></div>
         )}
 
         {destaques.length > 0 && (

@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function Pagina() {
   const { loja, lojaId, sessao } = await exigirDono();
   const [{ data: usuarios }, salao] = await Promise.all([db().from('pd_usuarios').select('id,nome,email,papel').eq('loja_id', lojaId), salaoDaLoja(lojaId)]);
-  const f = loja.fidelidade as typeof loja.fidelidade & { premio_valor?: number };
+  const f = loja.fidelidade;
   return (
     <>
       <div className="pn-topo"><h1>Configurações</h1></div>
@@ -53,6 +53,7 @@ export default async function Pagina() {
             <label className="campo">Selos para ganhar<input name="fid_meta" inputMode="numeric" defaultValue={f?.meta || 10} /></label>
             <label className="campo">Prêmio<input name="fid_premio" defaultValue={f?.premio || ''} placeholder="1 pizza grande" /></label>
             <label className="campo">Prêmio vale (R$)<input name="fid_premio_valor" inputMode="decimal" defaultValue={f?.premio_valor || ''} /><small>Vira um cupom desse valor.</small></label>
+            <label className="campo">Pedido mínimo p/ selo (R$)<input name="fid_minimo" inputMode="decimal" defaultValue={f?.minimo || ''} placeholder="0" /><small>Sem a taxa de entrega. No máximo 1 selo a cada 12 horas.</small></label>
             <label className="campo">Cashback (%)<input name="fid_cashback" inputMode="decimal" defaultValue={f?.cashback_pct ?? 5} /></label>
           </div>
         </section>

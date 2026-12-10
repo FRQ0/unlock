@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { db } from './db';
 import type { Loja, Pedido } from './tipos';
 
+export const INTERVALO_SELO_HORAS = 12;
+
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
 /** Credita selo ou cashback quando o pedido é entregue. Roda uma vez só por pedido. */
@@ -17,6 +19,14 @@ export async function creditarFidelidade(loja: Loja, pedido: Pedido) {
   if (!cli) return;
 
   if (f.tipo === 'selos') {
+    // Selo só em pedido a partir do mínimo (sem a taxa de entrega) e no máximo 1 a cada 12 horas,
+    // para ninguém fazer vários pedidos pequenos no mesmo dia só para encher o cartão.
+    const valorPedido = (Number(pedido.subtotal) || 0) - (Number(pedido.desconto) || 0);
+    if (valorPedido < (Number(f.minimo) || 0)) return;
+    const desde = new Date(Date.now() - INTERVALO_SELO_HORAS * 3600e3).toISOString();
+    const { count } = await db().from('pd_fidelidade_mov').select('id', { count: 'exact', head: true })
+      .eq('cliente_id', cli.id).eq('tipo', 'selo').gte('criado_em', desde);
+    if (count) return;
     let selos = cli.selos + 1;
     await db().from('pd_fidelidade_mov').insert({ loja_id: loja.id, cliente_id: cli.id, pedido_id: pedido.id, tipo: 'selo', valor: 1, descricao: `Pedido #${pedido.numero}` });
     const meta = Math.max(2, Number(f.meta) || 10);

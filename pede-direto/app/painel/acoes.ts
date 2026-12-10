@@ -301,7 +301,7 @@ export async function salvarConfig(fd: FormData): Promise<R> {
       google_review_url: google || null, pagamentos,
       fidelidade: {
         tipo: ['selos', 'cashback', 'off'].includes(tipoF) ? tipoF : 'off', meta: Math.min(30, Math.max(2, Math.floor(num(fd.get('fid_meta'), 10)))),
-        premio: txt(fd.get('fid_premio'), 60) || 'um prêmio', premio_valor: Math.max(0, num(fd.get('fid_premio_valor'))), cashback_pct: Math.min(30, Math.max(0, num(fd.get('fid_cashback'), 5))),
+        premio: txt(fd.get('fid_premio'), 60) || 'um prêmio', premio_valor: Math.max(0, num(fd.get('fid_premio_valor'))), minimo: Math.max(0, num(fd.get('fid_minimo'))), cashback_pct: Math.min(30, Math.max(0, num(fd.get('fid_cashback'), 5))),
       },
     };
     const logo = await subirArquivo(lojaId, fd.get('logo'), ['imagem']);
