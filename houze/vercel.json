@@ -30,7 +30,7 @@
     },
     {
       "source": "/entrar",
-      "destination": "https://pede-direto.vercel.app/entrar"
+      "destination": "https://pede-direto.vercel.app/entrar/pin/sushi-houze"
     },
     {
       "source": "/api/pedido",

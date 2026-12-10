@@ -15,9 +15,10 @@ const chave = () => {
   return new TextEncoder().encode(s);
 };
 
-export async function criarSessao(s: Sessao) {
-  const jwt = await new SignJWT({ ...s }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('30d').sign(chave());
-  (await cookies()).set(COOKIE, jwt, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * 24 * 30 });
+/** horas: quanto tempo o login vale (padrão 30 dias; entrada por PIN vale 12 h). */
+export async function criarSessao(s: Sessao, horas = 24 * 30) {
+  const jwt = await new SignJWT({ ...s }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime(`${horas}h`).sign(chave());
+  (await cookies()).set(COOKIE, jwt, { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: 60 * 60 * horas });
 }
 
 export async function encerrarSessao() {

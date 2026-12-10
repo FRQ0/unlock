@@ -11,7 +11,7 @@ Restaurante fictício de teste. O site antigo (`sushi-houze-cardapio`, no Fireba
 | `/mesa/?mesa=N` | Cardápio da mesa (QR code), pedido, chamar garçom, pedir a conta |
 | `/mesa/garcom.html` · `/mesa/cozinha.html` | Telas da equipe do salão (PIN) |
 | `/sushi-houze` | Loja do delivery (vem do Pede Direto por rewrite) |
-| `/painel` · `/entrar` | **Painel único do dono**: salão + delivery ao vivo, com som e aviso (`dono@sushihouze.demo` / `demo1234`). `/central` leva para cá |
+| `/painel` · `/entrar` | **Painel único do dono**: salão + delivery ao vivo, com som e aviso. Entra com o **PIN do dono** (1234), sem e-mail. `/central` leva para cá |
 | `/painel/salao` | Aba Salão: vendas do salão, contas do dia, equipe e PINs, QR Code das mesas |
 
 PINs padrão: dono 1234 · garçom 1111 · cozinha 2222 (trocar no painel, aba Salão → Equipe).

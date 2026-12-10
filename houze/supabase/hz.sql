@@ -309,3 +309,12 @@ end $$;
 drop trigger if exists hz_pedido_do_delivery on pd_pedidos;
 create trigger hz_pedido_do_delivery after insert or update of status on pd_pedidos
   for each row execute function hz_pedido_do_delivery();
+
+-- ---------- entrada do dono no painel pelo PIN: tentativas erradas (trava chute) ----------
+create table if not exists hz_tentativa (
+  id bigserial primary key, loja text not null, ip text not null, em timestamptz not null default now()
+);
+create index if not exists hz_tentativa_busca on hz_tentativa (loja, em);
+alter table hz_tentativa enable row level security;
+grant all on public.hz_tentativa to service_role;
+grant usage, select on sequence hz_tentativa_id_seq to service_role;
