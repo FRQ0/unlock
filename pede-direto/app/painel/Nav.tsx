@@ -10,10 +10,12 @@ export const LINKS = [
   ['/painel/cupons', 'ticket', 'Cupons'], ['/painel/entrega', 'moto', 'Entrega e horário'], ['/painel/configuracoes', 'ajustes', 'Configurações'],
 ] as const;
 
-export default function Nav({ atendente }: { atendente: boolean }) {
+export default function Nav({ atendente, salao = false }: { atendente: boolean; salao?: boolean }) {
   const p = usePathname();
   const router = useRouter();
-  const links = atendente ? LINKS.filter(([h]) => h === '/painel' || h === '/painel/cardapio') : LINKS;
+  const base = atendente ? LINKS.filter(([h]) => h === '/painel' || h === '/painel/cardapio') : LINKS;
+  // loja com salão (mesas com QR code): ganha a aba Salão logo depois do Início
+  const links = salao && !atendente ? [base[0], ['/painel/salao', 'mesa', 'Salão'] as const, ...base.slice(1)] : base;
   // Deixa todas as abas prontas logo depois de abrir o painel (no celular, várias ficam escondidas no menu rolável)
   useEffect(() => {
     const t = setTimeout(() => links.forEach(([h]) => router.prefetch(h)), 600);

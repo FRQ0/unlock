@@ -4,19 +4,23 @@ import { estaAberta } from '@/lib/horario';
 import { brl } from '@/lib/formato';
 import Quadro from './Quadro';
 import Abertura from './Abertura';
+import SalaoAgora from './SalaoAgora';
+import { salaoDaLoja } from '@/lib/salao';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Inicio() {
   const { loja, sessao } = await exigirLoja();
-  const n = sessao.papel === 'atendente' ? null : await numerosLoja(loja, { leve: true });
+  const [n, salao] = await Promise.all([sessao.papel === 'atendente' ? null : numerosLoja(loja, { leve: true }), salaoDaLoja(loja.id)]);
   const meta = loja.meta_direto || 50;
   return (
     <>
       <div className="pn-topo">
-        <h1>Pedidos</h1>
+        <h1>{salao ? 'Agora no restaurante' : 'Pedidos'}</h1>
         <Abertura modo={loja.modo_abertura} aberta={estaAberta(loja)} />
       </div>
+      {salao && <SalaoAgora deliveryHoje={n?.fatHoje ?? 0} />}
+      {salao && <h2 style={{ fontFamily: 'var(--fd)', fontSize: 22, letterSpacing: '-.03em', margin: '0 0 12px' }}>Delivery</h2>}
       {n && (
         <>
           <section className="economia entra">

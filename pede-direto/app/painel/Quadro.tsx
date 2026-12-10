@@ -52,10 +52,10 @@ export default function Quadro({ slug }: { slug: string }) {
   }, [som]);
 
   useEffect(() => { carregar(); const t = setInterval(carregar, 6000); const vis = () => { if (!document.hidden) carregar(); }; document.addEventListener('visibilitychange', vis); return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis); }; }, [carregar]);
-  useEffect(() => { setSom(localStorage.getItem('pd_som') === '1'); }, []);
+  useEffect(() => { const ler = () => setSom(localStorage.getItem('pd_som') === '1'); ler(); window.addEventListener('pd-som', ler); return () => window.removeEventListener('pd-som', ler); }, []);
 
   async function ativarSom() {
-    localStorage.setItem('pd_som', '1'); setSom(true); bip();
+    localStorage.setItem('pd_som', '1'); setSom(true); bip(); window.dispatchEvent(new Event('pd-som'));
     if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
   }
 

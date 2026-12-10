@@ -50,6 +50,8 @@ create table if not exists hz_loja (
   loja text primary key,
   loja_delivery uuid references pd_lojas(id) on delete set null
 );
+alter table hz_loja add column if not exists mesas int not null default 12;
+alter table hz_loja add column if not exists site text;
 alter table hz_loja enable row level security;
 
 do $$ begin
@@ -216,12 +218,36 @@ begin
   if r.colecao <> 'esgotados' then return null; end if;
   update pd_produtos set esgotado = (tg_op <> 'DELETE')
   where id = (select produto_id from hz_vinculo where item = split_part(r.caminho, '/', 2))
-    and loja_id = (select loja_delivery from hz_loja where loja = r.loja);
+    and loja_id = (select loja_delivery from hz_loja where loja = r.loja)
+    and esgotado is distinct from (tg_op <> 'DELETE');
   return null;
 end $$;
 drop trigger if exists hz_esgotado_para_delivery on hz_no;
 create trigger hz_esgotado_para_delivery after insert or delete on hz_no
   for each row execute function hz_esgotado_para_delivery();
+
+-- esgotado marcado no painel do delivery → salão também (só muda se estiver diferente: sem vaivém)
+create or replace function hz_esgotado_do_delivery() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare hz text; it text; cam text;
+begin
+ begin
+  select l.loja, v.item into hz, it from hz_loja l join hz_vinculo v on v.produto_id = new.id
+   where l.loja_delivery = new.loja_id;
+  if hz is null then return null; end if;
+  cam := 'esgotados/' || it;
+  if new.esgotado and not exists (select 1 from hz_no where loja = hz and caminho = cam) then
+    insert into hz_no (loja, caminho, valor, atualizado) values (hz, cam, 'true'::jsonb, (extract(epoch from now()) * 1000)::bigint);
+  elsif not new.esgotado then
+    delete from hz_no where loja = hz and caminho = cam;
+  end if;
+ exception when others then null;
+ end;
+  return null;
+end $$;
+drop trigger if exists hz_esgotado_do_delivery on pd_produtos;
+create trigger hz_esgotado_do_delivery after update of esgotado on pd_produtos
+  for each row when (old.esgotado is distinct from new.esgotado) execute function hz_esgotado_do_delivery();
 
 -- pedido do delivery → fila da cozinha do salão (e cancelado/saiu/entregue acompanham)
 create or replace function hz_pedido_do_delivery() returns trigger

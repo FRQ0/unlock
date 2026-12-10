@@ -60,3 +60,7 @@ export function Copiar({ texto, rotulo = 'Copiar', className = 'btn btn-con btn-
   const [ok, setOk] = useState(false);
   return <button type="button" className={className} onClick={() => { navigator.clipboard?.writeText(texto); setOk(true); setTimeout(() => setOk(false), 1600); }}><Ic n={ok ? 'ok' : 'copiar'} />{ok ? 'Copiado' : rotulo}</button>;
 }
+
+export function Imprimir({ children, className = 'btn btn-pri btn-pq' }: { children: React.ReactNode; className?: string }) {
+  return <button type="button" className={className} onClick={() => window.print()}>{children}</button>;
+}

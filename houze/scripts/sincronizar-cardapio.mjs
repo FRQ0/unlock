@@ -47,7 +47,7 @@ if (!loja) {
   console.log('Loja criada:', loja.id);
 }
 // salão e delivery ligados
-must(await sb.from('hz_loja').upsert({ loja: LOJA_SALAO, loja_delivery: loja.id }));
+must(await sb.from('hz_loja').upsert({ loja: LOJA_SALAO, loja_delivery: loja.id, mesas: 12, site: SITE }));
 
 // ---------- categorias (na ordem do cardápio do salão) ----------
 const nomesCat = [...new Set(MENU.map((p) => p.cat))];

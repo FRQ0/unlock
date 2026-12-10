@@ -52,3 +52,4 @@
 .modal{background:var(--g800);border:1px solid var(--g600);border-radius:var(--r-xl);padding:24px;width:min(640px,100%)}
 .toast-p{position:fixed;right:20px;bottom:20px;z-index:70;background:var(--creme);color:var(--grafite);padding:12px 18px;border-radius:999px;font-weight:700;font-size:14px;box-shadow:var(--sombra);animation:sobe .3s both}
 @media print{.pn-lado,.pn-cel,.nao-imprime{display:none!important}.pn{display:block}.pn-corpo{padding:0}body{background:#fff;color:#000}}
+@media(max-width:760px){.quadro.salao{grid-template-columns:1fr;overflow:visible}.quadro.salao .coluna{min-height:0}.quadro.salao .coluna>p.peq{padding:6px 0!important}}

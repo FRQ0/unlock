@@ -1,23 +1,106 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["gru1"],
+  "regions": [
+    "gru1"
+  ],
   "rewrites": [
-    { "source": "/central", "destination": "/central.html" },
-    { "source": "/mesa/api/avisar", "destination": "/api/avisar" },
-    { "source": "/sushi-houze", "destination": "https://pede-direto.vercel.app/sushi-houze" },
-    { "source": "/sushi-houze/:path*", "destination": "https://pede-direto.vercel.app/sushi-houze/:path*" },
-    { "source": "/_next/:path*", "destination": "https://pede-direto.vercel.app/_next/:path*" },
-    { "source": "/painel", "destination": "https://pede-direto.vercel.app/painel" },
-    { "source": "/painel/:path*", "destination": "https://pede-direto.vercel.app/painel/:path*" },
-    { "source": "/entrar", "destination": "https://pede-direto.vercel.app/entrar" },
-    { "source": "/api/pedido", "destination": "https://pede-direto.vercel.app/api/pedido" },
-    { "source": "/api/pedido/:path*", "destination": "https://pede-direto.vercel.app/api/pedido/:path*" },
-    { "source": "/api/painel/:path*", "destination": "https://pede-direto.vercel.app/api/painel/:path*" }
+    {
+      "source": "/mesa/api/avisar",
+      "destination": "/api/avisar"
+    },
+    {
+      "source": "/sushi-houze",
+      "destination": "https://pede-direto.vercel.app/sushi-houze"
+    },
+    {
+      "source": "/sushi-houze/:path*",
+      "destination": "https://pede-direto.vercel.app/sushi-houze/:path*"
+    },
+    {
+      "source": "/_next/:path*",
+      "destination": "https://pede-direto.vercel.app/_next/:path*"
+    },
+    {
+      "source": "/painel",
+      "destination": "https://pede-direto.vercel.app/painel"
+    },
+    {
+      "source": "/painel/:path*",
+      "destination": "https://pede-direto.vercel.app/painel/:path*"
+    },
+    {
+      "source": "/entrar",
+      "destination": "https://pede-direto.vercel.app/entrar"
+    },
+    {
+      "source": "/api/pedido",
+      "destination": "https://pede-direto.vercel.app/api/pedido"
+    },
+    {
+      "source": "/api/pedido/:path*",
+      "destination": "https://pede-direto.vercel.app/api/pedido/:path*"
+    },
+    {
+      "source": "/api/painel/:path*",
+      "destination": "https://pede-direto.vercel.app/api/painel/:path*"
+    }
   ],
   "headers": [
-    { "source": "/mesa/fotos/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=86400" }] },
-    { "source": "/mesa/vendor/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800" }] },
-    { "source": "/mesa/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }, { "key": "Service-Worker-Allowed", "value": "/mesa/" }] },
-    { "source": "/(.*)", "headers": [{ "key": "X-Content-Type-Options", "value": "nosniff" }, { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }] }
+    {
+      "source": "/mesa/fotos/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/mesa/vendor/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
+      "source": "/mesa/sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/mesa/"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/central",
+      "destination": "/painel",
+      "permanent": false
+    },
+    {
+      "source": "/central.html",
+      "destination": "/painel",
+      "permanent": false
+    }
   ]
 }
