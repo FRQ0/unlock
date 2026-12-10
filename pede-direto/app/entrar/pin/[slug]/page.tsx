@@ -10,14 +10,15 @@ export const dynamic = 'force-dynamic';
 export default async function Pagina({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { data: loja } = await db().from('pd_lojas').select('id,nome,logo_url').eq('slug', slug).maybeSingle();
-  if (!loja || !(await salaoDaLoja(loja.id))) notFound();
+  const salao = loja ? await salaoDaLoja(loja.id) : null;
+  if (!loja || !salao) notFound();
   return (
     <main className="pontos" style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 20 }}>
       <div className="card brilho" style={{ width: 'min(380px,100%)', padding: '28px 24px', textAlign: 'center' }}>
         {loja.logo_url && <img src={loja.logo_url} alt={loja.nome} style={{ height: 64, width: 64, objectFit: 'contain', borderRadius: 16, margin: '0 auto 14px', display: 'block' }} />}
-        <h1 className="h2">Painel do dono</h1>
-        <p className="peq" style={{ margin: '6px 0 20px' }}>{loja.nome} · salão + delivery. Digite o seu PIN.</p>
-        <TecladoPin slug={slug} />
+        <h1 className="h2">Entrar</h1>
+        <p className="peq" style={{ margin: '6px 0 20px' }}>{loja.nome} · quem é você?</p>
+        <TecladoPin slug={slug} site={salao.site} />
       </div>
     </main>
   );

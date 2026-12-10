@@ -98,6 +98,7 @@ export default function SalaoAgora({ deliveryHoje }: { deliveryHoje: number }) {
   if (!d) return <div className="esqueleto" style={{ height: 120, marginBottom: 20 }} />;
   const agora = Date.now() - offset;
   const abertas = d.mesasAbertas;
+  const emUso = new Set([...abertas.map((m) => m.mesa), ...d.solicitacoes.map((x) => x.mesa), ...d.chamados.filter((c) => c.status !== 'ok').map((c) => c.mesa)]).size;
   const emAberto = abertas.reduce((s, m) => s + m.total, 0);
   const atencao = d.solicitacoes.length + d.chamados.filter((c) => c.status === 'aberto').length;
   const fila = d.cozinha.filter((p) => p.status === 'novo').length, prep = d.cozinha.filter((p) => p.status === 'preparando').length, prontos = d.cozinha.filter((p) => p.status === 'pronto').length;
@@ -106,7 +107,7 @@ export default function SalaoAgora({ deliveryHoje }: { deliveryHoje: number }) {
     <section style={{ marginBottom: 30 }}>
       <div className="grade g4" style={{ marginBottom: 14 }}>
         <div className="kpi forte"><span className="rot">Vendeu hoje · salão + delivery</span><strong>{brl(d.hoje.total + deliveryHoje)}</strong><span className="peq">salão {brl(d.hoje.total)} · delivery {brl(deliveryHoje)}</span></div>
-        <div className="kpi"><span className="rot">Mesas ocupadas</span><strong>{abertas.length}<span className="peq" style={{ fontSize: 16 }}>/{d.mesas}</span></strong><span className="peq">{brl(emAberto)} em aberto nas mesas</span></div>
+        <div className="kpi"><span className="rot">Mesas em uso</span><strong>{emUso}<span className="peq" style={{ fontSize: 16 }}>/{d.mesas}</span></strong><span className="peq">{brl(emAberto)} em aberto nas mesas</span></div>
         <div className="kpi"><span className="rot">Cozinha agora</span><strong>{fila + prep + prontos}</strong><span className="peq">{fila} na fila · {prep} preparando · {prontos} prontos</span></div>
         <div className="kpi" style={atencao ? { borderColor: 'var(--laranja)' } : undefined}><span className="rot">Salão chamando</span><strong style={atencao ? { color: 'var(--laranja)' } : undefined}>{atencao}</strong><span className="peq">{d.solicitacoes.length} pedidos p/ aprovar · {d.chamados.filter((c) => c.tipo === 'conta').length} contas</span></div>
       </div>
@@ -184,22 +185,28 @@ export default function SalaoAgora({ deliveryHoje }: { deliveryHoje: number }) {
         </section>
 
         <section className="coluna">
-          <header><span>Mesas</span><span className="tag t-ne">{abertas.length}/{d.mesas}</span></header>
+          <header><span>Mesas</span><span className="tag t-ne">{emUso}/{d.mesas} em uso</span></header>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 6 }}>
             {Array.from({ length: d.mesas }, (_, i) => {
-              const m = abertas.find((x) => x.mesa === String(i + 1));
-              const chamando = d.chamados.some((c) => c.mesa === String(i + 1) && c.status === 'aberto') || d.solicitacoes.some((s) => s.mesa === String(i + 1));
+              const n = String(i + 1), m = abertas.find((x) => x.mesa === n);
+              const conta = d.chamados.some((c) => c.mesa === n && c.tipo === 'conta' && c.status !== 'ok');
+              const pedindo = d.solicitacoes.some((x) => x.mesa === n);
+              const chamando = d.chamados.some((c) => c.mesa === n && c.tipo !== 'conta' && c.status !== 'ok');
+              // a mesa está em uso se tem consumo, pedido esperando ou alguém chamando
+              const situacao = conta ? 'pediu a conta' : pedindo ? 'pedindo' : chamando ? 'chamando' : m ? 'ocupada' : 'livre';
+              const alerta = conta || pedindo || chamando, uso = alerta || !!m;
               return (
-                <div key={i} title={m ? `${m.itens} itens · aberta ${min(agora - m.desde)}` : 'Livre'}
-                  style={{ borderRadius: 12, padding: '8px 6px', textAlign: 'center', fontSize: 12, border: `1px solid ${chamando ? 'var(--laranja)' : m ? 'var(--ok)' : 'var(--g700)'}`, background: m ? 'rgba(47,191,113,.08)' : 'transparent' }}>
-                  <b style={{ display: 'block', fontSize: 15 }}>{i + 1}</b>
-                  <span className="num" style={{ color: m ? 'var(--areia)' : 'var(--mudo)' }}>{m ? brl(m.total) : 'livre'}</span>
+                <div key={i} title={m ? `${m.itens} itens · aberta ${min(agora - m.desde)}` : situacao}
+                  style={{ borderRadius: 12, padding: '8px 4px', textAlign: 'center', fontSize: 11.5, lineHeight: 1.3, border: `1px solid ${alerta ? 'var(--laranja)' : uso ? 'var(--ok)' : 'var(--g700)'}`, background: alerta ? 'var(--laranja-vidro)' : uso ? 'rgba(47,191,113,.10)' : 'transparent' }}>
+                  <b style={{ display: 'block', fontSize: 15 }}>{n}</b>
+                  <span style={{ display: 'block', fontWeight: 700, color: alerta ? 'var(--laranja)' : uso ? 'var(--ok)' : 'var(--mudo)' }}>{situacao}</span>
+                  {m && <span className="num" style={{ color: 'var(--areia)' }}>{brl(m.total)}</span>}
                 </div>
               );
             })}
           </div>
           {abertas.filter((m) => !/^\d+$/.test(m.mesa) || Number(m.mesa) > d.mesas).map((m) => <div key={m.mesa} className="peq">{nomeMesa(m.mesa)} · {brl(m.total)}</div>)}
-          <p className="peq" style={{ fontSize: 12 }}>Verde: ocupada · laranja: chamando</p>
+          <p className="peq" style={{ fontSize: 12 }}>Verde: ocupada · laranja: precisa de atenção</p>
         </section>
       </div>
     </section>

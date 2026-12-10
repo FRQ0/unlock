@@ -35,7 +35,7 @@ if (!loja) {
     whatsapp: '34999990000', instagram: '@sushihouze', endereco: 'Endereço do restaurante · Centro', cidade: 'Frutal',
     chave_pix: 'pix@sushihouze.demo', nome_pix: 'Sushi Houze', cidade_pix: 'Frutal',
     taxa_ifood: 27, meta_direto: 50, horarios, modo_abertura: 'auto', pedido_minimo: 40, tempo_entrega: '40 a 60 min',
-    fidelidade: { tipo: 'cashback', meta: 10, premio: '1 Hot Roll', cashback_pct: 5 },
+    fidelidade: { tipo: 'selos', meta: 10, premio: 'Hot roll banana com creme de avelã (8un.)', premio_valor: 32, cashback_pct: 0 },
     cupom_sacola: 'HOUZE10', oferta_sacola: 'Na próxima, peça direto pelo nosso link e ganhe R$ 10',
     plano: 'pro', assinatura_status: 'ativa', assinatura_vence: new Date(Date.now() + 365 * 864e5).toISOString().slice(0, 10),
   }).select('*').single());

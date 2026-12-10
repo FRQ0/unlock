@@ -16,11 +16,10 @@ export default async function Pagina() {
   const base = `${await siteUrl()}/${loja.slug}`;
   const links = [
     ['sacola-ifood', 'Panfleto da sacola do iFood', 'O mais importante. Vai em toda sacola.'],
-    ['instagram', 'Bio do Instagram', 'Link na bio e nos stories.'],
-    ['mesa', 'Mesa / balcão', 'Display no balcão e nas mesas.'],
-    ['google', 'Perfil no Google', 'Campo "site" ou "pedidos" do Google.'],
+    ['instagram', 'bio do Instagram', 'Link na bio e nos stories.'],
+    ['google', 'perfil no Google', 'Campo "site" ou "pedidos" do Google.'],
   ].map(([o, nome, d]) => ({ o, nome, d, url: `${base}?origem=${o}${o === 'sacola-ifood' && loja.cupom_sacola ? `&cupom=${loja.cupom_sacola}` : ''}` }));
-  const qrs = await Promise.all(links.map((l) => QRCode.toDataURL(l.url, { margin: 1, width: 360, color: { dark: '#0E1116', light: '#FFFFFF' } })));
+  const qrs = [await QRCode.toDataURL(links[0].url, { margin: 1, width: 480, color: { dark: '#0E1116', light: '#FFFFFF' } })];
   const mesAtual = new Date().toISOString().slice(0, 7);
   const { data: hist } = await db().from('pd_ifood_manuais').select('*').eq('loja_id', loja.id).order('mes', { ascending: false }).limit(6);
   const totalOrigem = Object.values(n.origens).reduce((s, v) => s + v, 0) || 1;
@@ -45,16 +44,21 @@ export default async function Pagina() {
         </div>
       </section>
 
-      <h2 className="h3" style={{ margin: '24px 0 12px' }}>Seus QR Codes (cada um mede de onde veio o cliente)</h2>
-      <div className="grade g4">
-        {links.map((l, i) => (
-          <div key={l.o} className="card pilha" style={{ gap: 8, padding: 16 }}>
-            <img src={qrs[i]} alt={`QR ${l.nome}`} style={{ borderRadius: 10, background: '#fff', padding: 6 }} />
-            <b style={{ fontSize: 14 }}>{l.nome}</b><span className="peq">{l.d}</span>
-            <div className="linha" style={{ gap: 6, flexWrap: 'wrap' }}><a className="btn btn-con btn-pq" href={qrs[i]} download={`qr-${l.o}.png`}>Baixar</a><Copiar texto={l.url} rotulo="Link" /></div>
+      <h2 className="h3" style={{ margin: '24px 0 12px' }}>Seu QR Code</h2>
+      <section className="card" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 22, alignItems: 'center' }}>
+        <img src={qrs[0]} alt="QR Code do delivery" style={{ width: '100%', borderRadius: 14, background: '#fff', padding: 8 }} />
+        <div className="pilha" style={{ gap: 10 }}>
+          <b style={{ fontSize: 18 }}>Um QR só, para tudo que for impresso</b>
+          <span className="peq">Panfleto da sacola do iFood, adesivo, cartão, balcão. Abre o seu cardápio de delivery{loja.cupom_sacola ? <> com o cupom <b>{loja.cupom_sacola}</b> já aplicado</> : null}.</span>
+          <div className="linha" style={{ gap: 6, flexWrap: 'wrap' }}><a className="btn btn-pri btn-pq" href={qrs[0]} download="qr-delivery.png">Baixar QR</a><Copiar texto={links[0].url} rotulo="Copiar link" /></div>
+          <div style={{ borderTop: '1px solid var(--linha)', paddingTop: 10, marginTop: 4 }}>
+            <span className="peq">Para colar (sem QR), assim você sabe de onde veio cada cliente:</span>
+            <div className="linha" style={{ gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+              {links.slice(1).map((l) => <Copiar key={l.o} texto={l.url} rotulo={`Link da ${l.nome}`} />)}
+            </div>
           </div>
-        ))}
-      </div>
+        </div>
+      </section>
 
       <div className="grade g2" style={{ marginTop: 18 }}>
         <section className="card">

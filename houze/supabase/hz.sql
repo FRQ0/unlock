@@ -261,6 +261,8 @@ begin
   cam := 'pedidos/d' || replace(new.id::text, '-', '');
 
   if tg_op = 'INSERT' then
+    -- pedido antigo (histórico importado ou de demonstração) não vai para a cozinha nem avisa ninguém
+    if new.criado_em < now() - interval '2 hours' then return null; end if;
     select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
              'id', coalesce(v.item, 'delivery'),
              'nome', i ->> 'nome',

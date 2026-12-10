@@ -3,12 +3,13 @@ import { db } from '@/lib/db';
 import { adicionarAtendente, removerUsuario, salvarConfig, trocarSenha } from '../acoes';
 import { BotaoAcao, FormAcao } from '../ui';
 import { Ic } from '@/lib/icones';
+import { salaoDaLoja } from '@/lib/salao';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Pagina() {
   const { loja, lojaId, sessao } = await exigirDono();
-  const { data: usuarios } = await db().from('pd_usuarios').select('id,nome,email,papel').eq('loja_id', lojaId);
+  const [{ data: usuarios }, salao] = await Promise.all([db().from('pd_usuarios').select('id,nome,email,papel').eq('loja_id', lojaId), salaoDaLoja(lojaId)]);
   const f = loja.fidelidade as typeof loja.fidelidade & { premio_valor?: number };
   return (
     <>
@@ -64,7 +65,8 @@ export default async function Pagina() {
         <button className="btn btn-pri" style={{ alignSelf: 'flex-start' }}>Salvar configurações</button>
       </FormAcao>
 
-      <div className="grade g2" style={{ marginTop: 18, alignItems: 'start' }}>
+      {/* loja com salão: equipe e PINs ficam na aba Salão; o dono entra com PIN, sem senha */}
+      {!salao && <div className="grade g2" style={{ marginTop: 18, alignItems: 'start' }}>
         <section className="card">
           <h2 className="h3">Equipe</h2>
           <p className="peq" style={{ margin: '4px 0 12px' }}>Atendente vê pedidos e liga/desliga itens. Não vê faturamento.</p>
@@ -87,7 +89,7 @@ export default async function Pagina() {
             <button className="btn btn-con" style={{ alignSelf: 'flex-start' }}>Trocar senha</button>
           </FormAcao>
         </section>
-      </div>
+      </div>}
     </>
   );
 }
