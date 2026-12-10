@@ -1,0 +1,25 @@
+{
+  "id": "./equipe.html",
+  "name": "Equipe · Sushi Höuze",
+  "short_name": "Equipe Höuze",
+  "start_url": "./equipe.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08060E",
+  "theme_color": "#08060E",
+  "icons": [
+    {
+      "src": "icone.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

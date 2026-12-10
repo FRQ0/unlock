@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08060E">
+<link rel="manifest" href="app-equipe.json">
+<link rel="apple-touch-icon" href="icone.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Equipe Höuze">
+<title>Cozinha · Sushi Höuze</title>
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,700;0,800;0,900;1,400;1,700;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="painel.css">
+<style>
+  main{max-width:none;padding-bottom:calc(96px + var(--safe-b))}
+  .board{display:grid;gap:16px}
+  .col h2{display:flex;align-items:center;gap:10px;font-family:var(--display);font-style:italic;font-weight:900;font-size:18px;margin:0 2px 12px}
+  .col h2 .c{min-width:28px;height:28px;padding:0 8px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-size:14px;background:var(--bg3);border:1px solid var(--line)}
+  .col h2 .dot{width:10px;height:10px}
+  .tk{position:relative;border-radius:22px;background:var(--bg2);border:1px solid var(--line);padding:16px;margin-bottom:12px;overflow:hidden}
+  .tk::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--c,var(--cyan))}
+  .tk.novo{box-shadow:0 0 0 1.5px rgba(242,166,90,.6),0 0 34px rgba(242,166,90,.18)}
+  .tk .hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+  .tk .mesaN{font-size:34px}
+  .tk .clk{text-align:right;font-family:var(--mono);font-weight:700;font-size:22px}
+  .tk .clk small{display:block;font-size:10px;color:var(--mute);letter-spacing:.1em}
+  .tk .it{display:flex;gap:12px;align-items:baseline;padding:8px 0;border-top:1px dashed var(--line2);font-size:17px;font-weight:600}
+  .tk .it .q{font-family:var(--display);font-style:italic;font-weight:900;font-size:22px;color:var(--lime);min-width:36px}
+  .tk .obs{font-size:14px;margin-top:4px;padding:6px 10px;border-radius:10px;background:rgba(255,181,71,.12);color:var(--amber);font-weight:600}
+  .tk .btn{width:100%;margin-top:12px;height:54px;font-size:15px}
+  .tk.pronto{opacity:.8}
+  .seg{display:flex;padding:4px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);margin-bottom:14px}
+  .seg button{flex:1;height:38px;border-radius:999px;font-weight:700;font-size:13px;color:var(--mute)}
+  .seg button.on{background:var(--lime);color:#08060E}
+  @media (min-width:900px){
+    .seg{display:none}
+    .board{grid-template-columns:repeat(3,1fr);align-items:start}
+    .col{display:block!important}
+  }
+  @media (max-width:899px){ .col{display:none} .col.on{display:block} }
+  .nav{display:none}
+  /* impressão automática */
+  .printbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;margin-bottom:14px;border-radius:18px;background:var(--bg2);border:1px solid var(--line)}
+  .printbar .tx{flex:1;min-width:190px;font-size:13.5px;color:var(--mute);line-height:1.35}
+  .printbar .tx b{display:block;color:var(--ink);font-size:14.5px}
+  .printbar.on{border-color:rgba(0,191,0,.4);background:rgba(0,191,0,.07)}
+  .printbar.on .tx b{color:var(--lime)}
+  .printbar select{height:38px;border-radius:12px;background:var(--bg3);color:var(--ink);border:1px solid var(--line2);padding:0 10px;font:600 13px Inter,sans-serif}
+  .tk .rep{position:absolute;right:12px;bottom:12px}
+  #frameImp{position:fixed;width:0;height:0;border:0;left:-9999px}
+</style>
+</head>
+<body>
+<header class="top"></header>
+<main>
+  <div class="printbar" id="printbar"></div>
+  <div class="seg" id="seg">
+    <button data-c="cNovos" class="on">Na fila <span id="sN"></span></button>
+    <button data-c="cPrep">Preparando <span id="sP"></span></button>
+    <button data-c="cProntos">Prontos <span id="sR"></span></button>
+  </div>
+  <div class="board">
+    <div class="col on" id="cNovos"><h2><i class="dot" style="color:var(--cyan)"></i>Na fila <span class="c" id="nN">0</span></h2><div id="lNovos"></div></div>
+    <div class="col" id="cPrep"><h2><i class="dot" style="color:var(--amber)"></i>Preparando <span class="c" id="nP">0</span></h2><div id="lPrep"></div></div>
+    <div class="col" id="cProntos"><h2><i class="dot" style="color:var(--lime)"></i>Prontos <span class="c" id="nR">0</span></h2><div id="lProntos"></div></div>
+  </div>
+</main>
+<nav class="nav"></nav>
+<iframe id="frameImp" title="impressão" aria-hidden="true"></iframe>
+
+<script type="module">
+import { CONFIG, db, lista, relogio, esc, apito, ic } from "./sistema.js";
+import { entrar, topo, aviso, hidratar } from "./equipe.js";
+
+hidratar();
+topo("Cozinha", CONFIG.nome);
+let pedidos = {}, vistos = null, conhecidos = null;
+
+entrar("cozinha", "Cozinha", () => {
+  db.on("pedidos", v => {
+    pedidos = v || {};
+    const novos = lista(pedidos).filter(p => p.status === "novo").map(p => p.id);
+    if (vistos && novos.some(id => !vistos.has(id))) { apito("pedido"); aviso("Pedido novo!"); }
+    vistos = new Set(novos);
+    // impressão automática: todo pedido que chegou depois de abrir esta tela sai na impressora
+    const todos = lista(pedidos);
+    if (conhecidos) todos.filter(p => !conhecidos.has(p.id) && Date.now() - p.criado < 10 * 60e3).sort((a, b) => a.criado - b.criado).forEach(p => imprimir(p));
+    conhecidos = new Set(todos.map(p => p.id));
+    desenhar();
+  });
+  setInterval(tique, 1000);
+  // pedido parado na fila: a campainha volta a tocar a cada 30 s até alguém começar a preparar
+  setInterval(() => { if (lista(pedidos).some(p => p.status === "novo" && Date.now() - p.criado > 30e3)) apito("pedido"); }, 30e3);
+});
+
+/* ===================== IMPRESSÃO AUTOMÁTICA ===================== */
+// Funciona com a impressora térmica ligada no computador (USB) e definida como padrão no Windows.
+// Aberto pelo atalho "cozinha-impressora.bat", o Chrome imprime direto, sem mostrar janela nenhuma.
+const CHAVE_IMP = `unlock-imprimir:${CONFIG.loja}`;
+const pImp = new URLSearchParams(location.search).get("imprimir");
+if (pImp === "1") localStorage.setItem(CHAVE_IMP, JSON.stringify({ on: true, papel: 80 }));
+if (pImp === "0") localStorage.removeItem(CHAVE_IMP);
+let imp = JSON.parse(localStorage.getItem(CHAVE_IMP) || "null") || { on: false, papel: 80 };
+const salvarImp = () => { localStorage.setItem(CHAVE_IMP, JSON.stringify(imp)); barraImp(); desenhar(); };
+function barraImp() {
+  const b = document.getElementById("printbar");
+  b.classList.toggle("on", imp.on);
+  b.innerHTML = `<span class="tx"><b>${ic("print")} Impressão automática ${imp.on ? "ligada" : "desligada"}</b>${imp.on ? "Cada pedido do garçom sai sozinho na impressora deste aparelho." : "Ligue só no aparelho que está com a impressora."}</span>
+    <select id="impPapel" aria-label="Largura do papel"><option value="80" ${imp.papel == 80 ? "selected" : ""}>Papel 80 mm</option><option value="58" ${imp.papel == 58 ? "selected" : ""}>Papel 58 mm</option></select>
+    <button class="btn sm" id="impTeste">Imprimir teste</button>
+    <button class="btn sm ${imp.on ? "" : "lime"}" id="impLiga">${imp.on ? "Desligar" : "Ligar"}</button>`;
+  b.querySelector("#impLiga").onclick = () => { imp.on = !imp.on; salvarImp(); aviso(imp.on ? "Impressão automática ligada" : "Impressão automática desligada"); };
+  b.querySelector("#impPapel").onchange = e => { imp.papel = +e.target.value; salvarImp(); };
+  b.querySelector("#impTeste").onclick = () => imprimir({ mesa: "0", criado: Date.now(), itens: [{ qtd: 1, nome: "Teste de impressão", obs: "Se saiu, está tudo certo!" }] }, true);
+}
+barraImp();
+
+const fila = []; let imprimindo = false;
+function imprimir(p, forcar = false) {
+  if (!imp.on && !forcar) return;
+  fila.push(p); if (!imprimindo) proximo();
+}
+function proximo() {
+  const p = fila.shift(); if (!p) { imprimindo = false; return; }
+  imprimindo = true;
+  const w = imp.papel == 58 ? 48 : 72; // área útil do papel, em mm
+  const d = new Date(p.criado);
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+    @page{size:${imp.papel}mm auto;margin:0}
+    *{box-sizing:border-box}body{margin:0;width:${w}mm;padding:2mm 0 6mm;font:600 ${imp.papel == 58 ? 12 : 14}px/1.3 Arial,Helvetica,sans-serif;color:#000}
+    .c{text-align:center}.loja{font-size:1.05em;font-weight:800}.mesa{font-size:2.4em;font-weight:900;margin:1mm 0}
+    .hr{border-top:1px dashed #000;margin:2mm 0}.it{display:flex;gap:2mm;margin:1.2mm 0;font-size:1.15em;font-weight:800}.q{min-width:7mm}
+    .obs{margin:0 0 1.5mm 9mm;font-size:.95em;font-weight:700}.sm{font-size:.85em;font-weight:500}
+  </style></head><body>
+    <div class="c loja">${esc(CONFIG.nome)} · COZINHA</div>
+    <div class="c mesa">MESA ${esc(p.mesa)}</div>
+    <div class="c sm">${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</div>
+    <div class="hr"></div>
+    ${p.itens.map(i => `<div class="it"><span class="q">${i.qtd}x</span><span>${esc(i.nome)}</span></div>${i.obs ? `<div class="obs">&gt;&gt; ${esc(i.obs)}</div>` : ""}`).join("")}
+    <div class="hr"></div>
+    <div class="c sm">${p.itens.reduce((s, i) => s + i.qtd, 0)} itens</div>
+  </body></html>`;
+  const fr = document.getElementById("frameImp");
+  fr.onload = () => {
+    setTimeout(() => {
+      try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { console.warn("Falha ao imprimir", e); }
+      setTimeout(proximo, 1200);
+    }, 150);
+  };
+  fr.srcdoc = html;
+}
+
+document.getElementById("seg").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".col").forEach(c => c.classList.toggle("on", c.id === b.dataset.c));
+});
+
+function cartao(p, etapa) {
+  const base = etapa === "pronto" ? p.tPronto : p.criado;
+  const min = (Date.now() - p.criado) / 60000;
+  const cls = etapa === "pronto" ? "" : min > 20 ? "late" : min > 10 ? "warn" : "";
+  const cor = { novo: "var(--cyan)", preparando: "var(--amber)", pronto: "var(--lime)" }[etapa];
+  const obs = p.itens.filter(i => i.obs).map(i => i.obs);
+  return `<div class="tk ${etapa} ${etapa === "novo" && min < 0.5 ? "novo" : ""}" style="--c:${cor}">
+    <div class="hd"><div class="mesaN"><small>MESA</small>${esc(p.mesa)}</div>
+      <div class="clk ${cls}" data-base="${base || p.criado}" data-criado="${p.criado}" data-et="${etapa}"><small>${etapa === "pronto" ? "PRONTO HÁ" : "ESPERANDO"}</small><span>${relogio(base || p.criado)}</span></div></div>
+    ${p.itens.map(i => `<div class="it"><span class="q">${i.qtd}×</span><span>${esc(i.nome)}</span></div>`).join("")}
+    ${obs.map(o => `<div class="obs">⚠ ${esc(o)}</div>`).join("")}
+    ${imp.on ? `<button class="btn ghost sm" data-reimp="${p.id}" style="height:40px">${ic("print")} Imprimir de novo</button>` : ""}
+    ${etapa === "novo" ? `<button class="btn amber" data-prep="${p.id}">${ic("chef")} Começar a preparar</button>` :
+      etapa === "preparando" ? `<button class="btn lime" data-pronto="${p.id}">${ic("check")} Pronto! Avisar garçom</button>` :
+      `<button class="btn ghost sm" data-voltar="${p.id}">Voltar para preparando</button>`}
+  </div>`;
+}
+function desenhar() {
+  const todos = lista(pedidos);
+  const novos = todos.filter(p => p.status === "novo").sort((a, b) => a.criado - b.criado);
+  const prep = todos.filter(p => p.status === "preparando").sort((a, b) => a.criado - b.criado);
+  const prontos = todos.filter(p => p.status === "pronto").sort((a, b) => b.tPronto - a.tPronto);
+  const vazio = (t, s) => `<div class="empty" style="padding:30px 10px">${ic("chef")}<b>${t}</b>${s}</div>`;
+  document.getElementById("lNovos").innerHTML = novos.map(p => cartao(p, "novo")).join("") || vazio("Fila vazia", "Os pedidos do garçom chegam aqui, com som.");
+  document.getElementById("lPrep").innerHTML = prep.map(p => cartao(p, "preparando")).join("") || vazio("Nada no fogo", "Toque em “Começar a preparar” num pedido da fila.");
+  document.getElementById("lProntos").innerHTML = prontos.map(p => cartao(p, "pronto")).join("") || vazio("Nenhum esperando", "Saem daqui quando o garçom entrega.");
+  [["nN", "sN", novos], ["nP", "sP", prep], ["nR", "sR", prontos]].forEach(([a, b, l]) => { document.getElementById(a).textContent = l.length; document.getElementById(b).textContent = l.length ? `· ${l.length}` : ""; });
+}
+
+function tique() {
+  document.querySelectorAll(".clk").forEach(c => {
+    c.lastElementChild.textContent = relogio(+c.dataset.base);
+    const min = (Date.now() - +c.dataset.criado) / 60000, pronto = c.dataset.et === "pronto";
+    c.classList.toggle("late", !pronto && min > 20); c.classList.toggle("warn", !pronto && min > 10 && min <= 20);
+  });
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.prep) await db.patch(`pedidos/${b.dataset.prep}`, { status: "preparando", tPreparo: Date.now() });
+  else if (b.dataset.pronto) { await db.patch(`pedidos/${b.dataset.pronto}`, { status: "pronto", tPronto: Date.now() }); aviso("Garçom avisado"); }
+  else if (b.dataset.voltar) await db.patch(`pedidos/${b.dataset.voltar}`, { status: "preparando", tPronto: null });
+  else if (b.dataset.reimp && pedidos[b.dataset.reimp]) imprimir({ id: b.dataset.reimp, ...pedidos[b.dataset.reimp] }, true);
+});
+</script>
+</body>
+</html>

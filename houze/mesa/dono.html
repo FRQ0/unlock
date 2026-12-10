@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08060E">
+<link rel="manifest" href="app-equipe.json">
+<link rel="apple-touch-icon" href="icone.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Equipe Höuze">
+<title>Dono · Sushi Höuze</title>
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,700;0,800;0,900;1,400;1,700;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="painel.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  .hero{padding:20px;border-radius:26px;background:radial-gradient(90% 120% at 100% 0%,rgba(0,191,0,.16),transparent 60%),var(--bg2);border:1px solid var(--line);margin-bottom:12px}
+  .hero .big{font-family:var(--display);font-style:italic;font-weight:900;font-size:44px;line-height:1;margin:8px 0 6px;letter-spacing:-.01em}
+  .hero .sub{font-size:13px;color:var(--mute)}
+  .hero .sub b{color:var(--lime)}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .kpi{padding:14px;border-radius:20px;background:var(--bg2);border:1px solid var(--line)}
+  .kpi .l{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);font-weight:600}
+  .kpi .l .i{color:var(--lime)}
+  .kpi .v{font-family:var(--display);font-style:italic;font-weight:900;font-size:24px;margin-top:6px}
+  .kpi .v small{font-size:13px;color:var(--mute);font-weight:700}
+  .panel{padding:16px;border-radius:22px;background:var(--bg2);border:1px solid var(--line);margin-bottom:12px}
+  .panel h3{font-family:var(--display);font-style:italic;font-weight:800;font-size:15px;margin-bottom:2px}
+  .panel .ps{font-size:12px;color:var(--mute);margin-bottom:14px}
+  /* barras por hora */
+  .chart{position:relative;height:150px;display:flex;align-items:flex-end;gap:2px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .chart .b{position:relative;flex:1;height:100%;display:flex;align-items:flex-end;cursor:pointer}
+  .chart .b i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--lime);min-height:0;transition:height .6s var(--ease)}
+  .chart .b.zero i{background:var(--bg4);height:2px!important}
+  .chart .b span{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:9px;color:var(--mute)}
+  .chart .b:hover i,.chart .b.sel i{filter:brightness(1.2)}
+  .tip{position:absolute;z-index:3;pointer-events:none;padding:7px 10px;border-radius:10px;background:var(--ink);color:#08060E;font-size:12px;font-weight:700;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .15s}
+  .tip.on{opacity:1}
+  /* ranking */
+  .rank{display:grid;gap:10px}
+  .rank .r{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font-size:13.5px}
+  .rank .r b{font-weight:700}
+  .rank .r span{font-family:var(--mono);font-size:12px;color:var(--mute)}
+  .rank .bar{grid-column:1/-1;height:8px;border-radius:999px;background:var(--bg4);overflow:hidden}
+  .rank .bar i{display:block;height:100%;border-radius:999px;background:var(--lime)}
+  .pays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .pays div{padding:12px;border-radius:16px;background:var(--bg3);text-align:center}
+  .pays .i{font-size:18px;color:var(--lime)}
+  .pays b{display:block;font-family:var(--display);font-style:italic;font-weight:900;font-size:16px;margin-top:4px}
+  .pays span{font-size:11.5px;color:var(--mute)}
+  /* ao vivo */
+  .mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+  .mini div{aspect-ratio:1;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg3);border:1px solid var(--line);font-family:var(--display);font-style:italic;font-weight:900;font-size:20px}
+  .mini div small{font-family:var(--body);font-size:10px;font-weight:600;color:var(--mute)}
+  .mini .oc{border-color:rgba(0,191,0,.45);background:rgba(0,191,0,.08)}
+  .mini .oc small{color:var(--lime)}
+  .mini .ct{border-color:rgba(242,166,90,.55);background:rgba(242,166,90,.1)}
+  .feed .f{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  .feed .f:last-child{border-bottom:0}
+  .feed .f .ico{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--bg3);color:var(--lime);flex:none}
+  .feed .f .tx{flex:1}
+  .feed .f .tx span{display:block;font-size:12px;color:var(--mute)}
+  /* cardápio */
+  .mi{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .mi:last-child{border-bottom:0}
+  .mi .em{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--bg3);flex:none}
+  .mi .nm{flex:1;min-width:0}
+  .mi .nm b{display:block;font-size:14.5px}
+  .mi .nm span{font-size:12.5px;color:var(--mute)}
+  .sw{position:relative;width:52px;height:30px;border-radius:999px;background:var(--bg4);border:1px solid var(--line2);flex:none;transition:background .2s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mute);transition:all .25s var(--spring)}
+  .sw.on{background:var(--lime);border-color:var(--lime)}
+  .sw.on::after{left:25px;background:#08060E}
+  /* divulgar */
+  .ideas{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
+  .ideas::-webkit-scrollbar{display:none}
+  .ideas button{flex:none;padding:9px 13px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--bg3);border:1px solid var(--line)}
+  .preview{padding:14px;border-radius:18px 18px 18px 4px;background:#1f2c22;border:1px solid rgba(37,211,102,.25);font-size:14px;line-height:1.5;white-space:pre-wrap;min-height:60px}
+  /* plaquinhas */
+  .qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .qr{padding:14px;border-radius:20px;background:var(--bg2);border:1px solid var(--line);text-align:center}
+  .qr .code{background:#fff;border-radius:12px;padding:10px;display:inline-block}
+  .qr .code img,.qr .code canvas{display:block;width:110px!important;height:110px!important}
+  .qr b{display:block;font-family:var(--display);font-style:italic;font-weight:900;font-size:18px;margin-top:10px;}
+  .qr span{display:block;font-family:var(--mono);font-size:9.5px;color:var(--mute);word-break:break-all;margin:4px 0 8px}
+  .note{display:flex;gap:10px;padding:13px;border-radius:16px;background:rgba(242,166,90,.07);border:1px solid rgba(242,166,90,.25);font-size:13px;line-height:1.5;color:#c9ced3;margin-bottom:12px}
+  .note .i{color:var(--cyan);font-size:18px;margin-top:2px}
+  .links a{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--bg3);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;margin-bottom:8px}
+  .links a span{flex:1}
+  .links a small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+  .links .i{color:var(--lime);font-size:20px}
+  /* equipe */
+  .eq{padding:6px 14px}
+  .eqp{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .eqp:last-child{border-bottom:0}
+  .eqp .av{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--bg3);border:1px solid var(--line2);font-family:var(--display);font-weight:900;font-size:17px;color:var(--lime);flex:none}
+  .eqp .nm{flex:1;min-width:0}
+  .eqp .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .eqp .cg{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:800;background:rgba(244,241,234,.08);color:var(--mute)}
+  .eqp .cg.dono{background:rgba(0,191,0,.15);color:var(--lime)}
+  .eqp .cg.gerente{background:rgba(242,166,90,.15);color:var(--cyan)}
+  .cargos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .cargos button{height:44px;border-radius:12px;background:var(--bg3);border:1px solid var(--line2);font-weight:700;font-size:13.5px}
+  .cargos button.on{background:var(--lime);color:#08060E;border-color:var(--lime)}
+  #shPessoa .field input{font-size:16px}
+  @media (min-width:900px){ .kpis{grid-template-columns:repeat(4,1fr)} .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px} .cols .panel{margin:0} }
+  @media print{
+    body *{visibility:hidden} #qrGrid,#qrGrid *{visibility:visible}
+    #qrGrid{position:absolute;left:0;top:0;width:100%;grid-template-columns:repeat(3,1fr)}
+    .qr{background:#fff;color:#000;border:1px solid #ccc;break-inside:avoid} .qr span{color:#444}
+  }
+</style>
+</head>
+<body>
+<header class="top"></header>
+
+<main>
+  <!-- HOJE -->
+  <section class="view on" id="vHoje">
+    <div class="hero">
+      <div class="tag" id="hData">// Hoje</div>
+      <div class="big" id="hFat">R$ 0,00</div>
+      <div class="sub" id="hSub">Faturamento das contas fechadas hoje</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="l"><span data-i="receipt"></span>Contas fechadas</div><div class="v" id="kContas">0</div></div>
+      <div class="kpi"><div class="l"><span data-i="chart"></span>Ticket médio</div><div class="v" id="kTicket">R$ 0</div></div>
+      <div class="kpi"><div class="l"><span data-i="chef"></span>Tempo de cozinha</div><div class="v" id="kCoz">–</div></div>
+      <div class="kpi"><div class="l"><span data-i="bell"></span>Tempo p/ atender</div><div class="v" id="kAtende">–</div></div>
+    </div>
+    <div class="cols">
+      <div class="panel">
+        <h3>Vendas por hora</h3><div class="ps">Valor dos pedidos feitos em cada hora de hoje</div>
+        <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
+      </div>
+      <div class="panel">
+        <h3>Mais vendidos</h3><div class="ps">Quantidade de cada item pedida hoje</div>
+        <div class="rank" id="rank"></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h3>Vendido pela sugestão</h3><div class="ps">Itens que o sistema sugeriu (“combina com”) e a mesa pediu hoje</div>
+      <div id="sugRes"></div>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h3>Formas de pagamento</h3><div class="ps">Contas fechadas hoje</div>
+      <div class="pays" id="pays"></div>
+    </div>
+  </section>
+
+  <!-- AO VIVO -->
+  <section class="view" id="vVivo">
+    <div class="sec"><h2>Ao vivo</h2><span class="tag" id="vResumo"></span></div>
+    <div class="kpis">
+      <div class="kpi"><div class="l"><span data-i="grid"></span>Mesas ocupadas</div><div class="v" id="vMesas">0</div></div>
+      <div class="kpi"><div class="l"><span data-i="bag"></span>Em aberto nas mesas</div><div class="v" id="vAberto">R$ 0</div></div>
+      <div class="kpi"><div class="l"><span data-i="chef"></span>Na cozinha</div><div class="v" id="vCoz">0</div></div>
+      <div class="kpi"><div class="l"><span data-i="bell"></span>Chamados abertos</div><div class="v" id="vCham">0</div></div>
+    </div>
+    <div class="panel"><h3>Salão</h3><div class="ps">Verde: ocupada · Âmbar: pediu a conta</div><div class="mini" id="vMini"></div></div>
+    <div class="panel"><h3>Últimos acontecimentos</h3><div class="ps">Atualiza sozinho</div><div class="feed" id="vFeed"></div></div>
+  </section>
+
+  <!-- CARDÁPIO -->
+  <section class="view" id="vCardapio">
+    <div class="sec"><h2>Cardápio</h2><span class="tag" id="cEsg"></span></div>
+    <div class="note"><span data-i="zap"></span><span>Acabou algum item? Desligue aqui e ele aparece como <b>esgotado</b> na hora para os clientes e para o garçom.</span></div>
+    <div class="panel" id="cLista" style="padding:4px 16px"></div>
+  </section>
+
+  <!-- DIVULGAR -->
+  <section class="view" id="vDivulgar">
+    <div class="sec"><h2>Promoções</h2></div>
+    <div class="note"><span data-i="mega"></span><span>Escreva a promoção, copie e poste no <b>canal do WhatsApp</b> do restaurante. Quem segue recebe na hora, de graça. Dica: poste nos horários mais vazios para encher a casa.</span></div>
+    <div class="panel">
+      <h3>Ideias prontas</h3><div class="ps">Toque para usar como base</div>
+      <div class="ideas" id="ideas"></div>
+      <div class="field"><label>Texto da promoção</label><textarea id="promo" maxlength="600" placeholder="Escreva aqui…"></textarea></div>
+      <div class="ps" style="margin:-4px 0 8px">Prévia</div>
+      <div class="preview" id="prev"></div>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="btn" style="flex:1" id="copiar"><span data-i="copy"></span>Copiar</button>
+        <button class="btn lime" style="flex:1" id="postar"><span data-i="mega"></span>Abrir canal</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section class="view" id="vAjustes">
+    <div class="sec"><h2>Equipe</h2><button class="btn sm lime" id="eqAdd"><span data-i="add"></span>Adicionar</button></div>
+    <div class="note"><span data-i="shield"></span><span>Cada pessoa entra com o <b>próprio PIN</b>. O <b>gerente</b> vê o painel igual a você, só não vê os Ajustes. Tirou alguém da equipe, o aparelho dela sai na hora.</span></div>
+    <div class="panel eq" id="eqLista"></div>
+    <div class="sec" style="margin-top:24px"><h2>Links da equipe</h2></div>
+    <div class="links" id="links"></div>
+
+    <div class="sec" style="margin-top:24px"><h2>Plaquinhas</h2><button class="btn sm" onclick="print()"><span data-i="print"></span>Imprimir</button></div>
+    <div class="note"><span data-i="qr"></span><span>Cada mesa tem o seu link. Imprima o QR Code e grave o mesmo link na etiqueta NFC com o app gratuito <b>NFC Tools</b> (Escrever → Adicionar registro → URL).</span></div>
+    <div class="qrs" id="qrGrid"></div>
+
+    <div class="sec" style="margin-top:24px"><h2>Teste e demonstração</h2></div>
+    <div class="panel">
+      <div class="ps" style="margin-bottom:12px">Para mostrar o sistema funcionando para um cliente: gera um dia de movimento fictício (pedidos, contas fechadas e chamados).</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn lime" id="demo"><span data-i="spark"></span>Gerar movimento de exemplo</button>
+        <button class="btn danger" id="limpar"><span data-i="trash"></span>Apagar tudo</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="nav">
+  <button data-v="vHoje" class="on"><span data-i="chart"></span>Hoje</button>
+  <button data-v="vVivo"><span data-i="wifi"></span>Ao vivo<span class="bdg" id="bVivo"></span></button>
+  <button data-v="vCardapio"><span data-i="book"></span>Cardápio</button>
+  <button data-v="vDivulgar"><span data-i="mega"></span>Promoções</button>
+  <button data-v="vAjustes" id="navAjustes"><span data-i="gear"></span>Ajustes</button>
+</nav>
+
+<!-- pessoa da equipe -->
+<div class="sheet" id="shPessoa">
+  <div class="sh-top"><div class="grab"></div><div class="tag">// Equipe</div><h3 id="psTit">Nova pessoa</h3></div>
+  <div class="sh-body">
+    <div class="field" id="psNomeF"><label>Nome</label><input id="psNome" maxlength="24" placeholder="Ex.: Ana" autocomplete="off"></div>
+    <div class="field" id="psCargoF"><label>Cargo</label><div class="cargos" id="psCargo"></div></div>
+    <div class="field"><label id="psPinL">PIN de 4 números</label><input id="psPin" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Ex.: 4821" autocomplete="off"></div>
+    <div class="field"><label>Seu PIN de dono, para confirmar</label><input id="psProva" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
+    <p class="ps" id="psDica"></p>
+  </div>
+  <div class="sh-foot" style="display:flex;gap:10px">
+    <button class="btn danger" id="psTirar" hidden><span data-i="trash"></span>Tirar</button>
+    <button class="btn lime" style="flex:1" id="psSalvar">Salvar</button>
+  </div>
+</div>
+
+<script type="module">
+import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, inicioDoDia, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
+import { entrar, topo, aviso, abas, selo, hidratar, folhas, CARGOS, salvarPessoa, tirarPessoa, ouvirEquipe, ordenarEquipe } from "./equipe.js";
+
+hidratar();
+topo("Dono", CONFIG.nome);
+const F = folhas();
+let pedidos = {}, chamados = {}, esgotados = {}, contas = {}, qrFeito = false;
+abas(v => { if (v === "vAjustes") desenharQR(); });
+
+entrar("dono", "Painel do dono", s => {
+  // gerente: o mesmo painel, sem os Ajustes
+  if (s.papel !== "dono") { document.getElementById("navAjustes").remove(); document.getElementById("vAjustes").remove(); }
+  db.on("pedidos", v => { pedidos = v || {}; desenhar(); });
+  db.on("chamados", v => { chamados = v || {}; desenhar(); });
+  db.on("contas", v => { contas = v || {}; desenhar(); });
+  db.on("esgotados", v => { esgotados = v || {}; desenharCardapio(); });
+  setInterval(desenhar, 20000);
+  if (s.papel === "dono") { desenharLinks(); ouvirEquipe(v => { equipe = v; desenharEquipe(); }); }
+});
+
+// ---------- equipe ----------
+let equipe = {}, editando = null, cargo = "garcom";
+function desenharEquipe() {
+  const lista = ordenarEquipe(equipe);
+  document.getElementById("eqLista").innerHTML = lista.map(([uid, p]) => `
+    <div class="eqp"><span class="av">${esc(p.nome.slice(0, 1).toUpperCase())}</span><div class="nm"><b>${esc(p.nome)}</b><span class="cg ${p.papel}">${CARGOS[p.papel]}</span></div>
+      <button class="btn sm" data-eq="${uid}">${ic(uid === "dono" ? "shield" : "pen")} ${uid === "dono" ? "Trocar PIN" : "Editar"}</button></div>`).join("")
+    || `<div class="ps">Ninguém cadastrado ainda.</div>`;
+}
+function abrirPessoa(uid) {
+  editando = uid; const p = uid ? equipe[uid] : null, ehDono = uid === "dono";
+  cargo = p?.papel || "garcom";
+  document.getElementById("psTit").textContent = ehDono ? "Seu PIN de dono" : p ? p.nome : "Nova pessoa";
+  document.getElementById("psNome").value = p?.nome || "";
+  document.getElementById("psCargoF").hidden = ehDono;
+  document.getElementById("psCargo").innerHTML = ["garcom", "cozinha", "gerente"].map(c => `<button class="${c === cargo ? "on" : ""}" data-c="${c}">${CARGOS[c]}</button>`).join("");
+  document.getElementById("psPin").value = ""; document.getElementById("psProva").value = "";
+  document.getElementById("psPinL").textContent = ehDono ? "Novo PIN de dono (4 números)" : p ? "Novo PIN (deixe vazio para manter o atual)" : "PIN de 4 números";
+  document.getElementById("psDica").textContent = ehDono ? "Guarde bem: é com ele que você entra aqui e mexe na equipe." : "Combine o PIN com a pessoa. Ninguém consegue ver o PIN depois, nem você: se ela esquecer, é só trocar aqui.";
+  document.getElementById("psTirar").hidden = !p || ehDono;
+  F.abrir("shPessoa");
+  setTimeout(() => document.getElementById(p ? "psPin" : "psNome").focus(), 350);
+}
+document.getElementById("eqAdd").onclick = () => abrirPessoa(null);
+document.getElementById("eqLista").addEventListener("click", e => { const b = e.target.closest("[data-eq]"); if (b) abrirPessoa(b.dataset.eq); });
+document.getElementById("psCargo").addEventListener("click", e => {
+  const b = e.target.closest("[data-c]"); if (!b) return; cargo = b.dataset.c;
+  document.querySelectorAll("#psCargo button").forEach(x => x.classList.toggle("on", x === b));
+});
+const pinOk = v => /^\d{4}$/.test(v);
+document.getElementById("psSalvar").onclick = async () => {
+  const nome = document.getElementById("psNome").value.trim(), pin = document.getElementById("psPin").value.trim(), prova = document.getElementById("psProva").value.trim();
+  const ehDono = editando === "dono", novo = !editando;
+  if (nome.length < 2) return aviso("Digite o nome");
+  if ((novo || ehDono || pin) && !pinOk(pin)) return aviso("O PIN precisa ter 4 números");
+  if (!pinOk(prova)) return aviso("Digite o seu PIN de dono para confirmar");
+  const b = document.getElementById("psSalvar"); b.disabled = true;
+  try {
+    await salvarPessoa(editando, { nome, papel: ehDono ? "dono" : cargo, pin: pin || null }, prova);
+    F.fechar(); aviso(ehDono ? "PIN de dono trocado" : novo ? `${nome} entrou na equipe` : `${nome} atualizado`);
+  } catch (e) { console.warn(e); aviso("PIN de dono errado. Nada foi mudado"); }
+  b.disabled = false;
+};
+document.getElementById("psTirar").onclick = async () => {
+  const prova = document.getElementById("psProva").value.trim(), p = equipe[editando];
+  if (!pinOk(prova)) return aviso("Digite o seu PIN de dono para confirmar");
+  if (!confirm(`Tirar ${p.nome} da equipe? O aparelho dela sai na hora.`)) return;
+  try { await tirarPessoa(editando, prova); F.fechar(); aviso(`${p.nome} saiu da equipe`); }
+  catch (e) { console.warn(e); aviso("PIN de dono errado. Nada foi mudado"); }
+};
+
+const minutos = ms => { if (!isFinite(ms) || ms <= 0) return "–"; const m = Math.round(ms / 60000); return m < 1 ? "<1 min" : `${m} min`; };
+const media = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+
+function desenhar() {
+  const hoje = inicioDoDia(), P = lista(pedidos), C = lista(chamados);
+  const deHoje = P.filter(p => p.criado >= hoje);
+  const pagos = P.filter(p => p.pago && p.pagoEm >= hoje);
+  const fat = pagos.reduce((s, p) => s + totalPedido(p), 0);
+  const contasHoje = lista(contas).filter(c => c.pagoEm >= hoje);
+  const nContas = contasHoje.length;
+
+  document.getElementById("hData").textContent = "// " + new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("hFat").textContent = brl(fat);
+  const aberto = P.filter(p => !p.pago).reduce((s, p) => s + totalPedido(p), 0);
+  document.getElementById("hSub").innerHTML = `Faturamento das contas fechadas hoje${aberto ? ` · <b>+ ${brl(aberto)}</b> em aberto nas mesas` : ""}`;
+  document.getElementById("kContas").textContent = nContas;
+  document.getElementById("kTicket").textContent = nContas ? brl(fat / nContas) : "R$ 0";
+  document.getElementById("kCoz").textContent = minutos(media(deHoje.filter(p => p.tPronto).map(p => p.tPronto - p.criado)));
+  document.getElementById("kAtende").textContent = minutos(media(C.filter(c => c.criado >= hoje && c.tIndo).map(c => c.tIndo - c.criado)));
+
+  // vendas por hora (das 8h às 23h)
+  const horas = Array.from({ length: 16 }, (_, i) => i + 8), porHora = Object.fromEntries(horas.map(h => [h, 0]));
+  deHoje.forEach(p => { const h = new Date(p.criado).getHours(); if (h in porHora) porHora[h] += totalPedido(p); });
+  const max = Math.max(1, ...Object.values(porHora));
+  const chart = document.getElementById("chart");
+  chart.querySelectorAll(".b").forEach(b => b.remove());
+  horas.forEach(h => {
+    const b = document.createElement("div"); b.className = "b" + (porHora[h] ? "" : " zero");
+    b.innerHTML = `<i style="height:${(porHora[h] / max) * 100}%"></i>${h % 2 === 0 ? `<span>${h}h</span>` : ""}`;
+    b.dataset.tip = `${h}h–${h + 1}h · ${brl(porHora[h])}`;
+    chart.appendChild(b);
+  });
+
+  // mais vendidos
+  const qtd = {}; deHoje.forEach(p => p.itens.forEach(i => qtd[i.id] = (qtd[i.id] || 0) + i.qtd));
+  const top = Object.entries(qtd).sort((a, b) => b[1] - a[1]).slice(0, 5), topMax = top[0]?.[1] || 1;
+  document.getElementById("rank").innerHTML = top.length ? top.map(([id, q]) => `<div class="r"><b>${esc(ITEM[id]?.nome || id)}</b><span>${q} un.</span><div class="bar"><i style="width:${(q / topMax) * 100}%"></i></div></div>`).join("")
+    : `<div class="empty" style="padding:20px 0">${ic("chart")}<b>Sem vendas ainda</b>Os itens aparecem aqui conforme os pedidos chegam.</div>`;
+
+  // vendido pela sugestão automática
+  const sugIts = deHoje.flatMap(p => p.itens.filter(i => i.sug));
+  const sugVal = sugIts.reduce((s, i) => s + i.preco * i.qtd, 0), sugQ = sugIts.reduce((s, i) => s + i.qtd, 0);
+  const totHoje = deHoje.reduce((s, p) => s + totalPedido(p), 0);
+  const sugTop = Object.entries(sugIts.reduce((o, i) => (o[i.id] = (o[i.id] || 0) + i.qtd, o), {})).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  document.getElementById("sugRes").innerHTML = sugQ
+    ? `<div class="kpis" style="margin:4px 0 8px"><div class="kpi"><div class="l">${ic("spark")}A mais no caixa</div><div class="v">${brl(sugVal)}</div></div><div class="kpi"><div class="l">${ic("bag")}Itens vendidos</div><div class="v">${sugQ}<small> · ${totHoje ? Math.round(sugVal / totHoje * 100) : 0}% das vendas</small></div></div></div>`
+      + `<div class="ps" style="margin:0">Mais aceitos: ${sugTop.map(([id, q]) => `<b style="color:var(--ink)">${esc(ITEM[id]?.nome || id)}</b> (${q})`).join(", ")}</div>`
+    : `<div class="empty" style="padding:16px 0">${ic("spark")}<b>Nenhuma ainda hoje</b>Quando o garçom ou o cliente aceitar uma sugestão, o valor aparece aqui.</div>`;
+
+  // pagamentos
+  // cada parte de uma conta dividida conta na sua forma de pagamento
+  const porPag = { Pix: 0, Cartão: 0, Dinheiro: 0 };
+  contasHoje.forEach(c => (c.partes || []).forEach(pt => { if (pt.forma in porPag) porPag[pt.forma] += pt.valor; }));
+  const somaPag = Object.values(porPag).reduce((a, b) => a + b, 0);
+  document.getElementById("pays").innerHTML = [["Pix", "zap"], ["Cartão", "card"], ["Dinheiro", "cash"]].map(([k, i]) => `<div>${ic(i)}<b>${brl(porPag[k])}</b><span>${k}${somaPag ? ` · ${Math.round(porPag[k] / somaPag * 100)}%` : ""}</span></div>`).join("");
+
+  // ao vivo
+  let ocup = 0, vAberto = 0;
+  const contaPend = new Set(C.filter(c => c.tipo === "conta" && c.status !== "ok").map(c => String(c.mesa)));
+  document.getElementById("vMini").innerHTML = Array.from({ length: CONFIG.mesas }, (_, i) => {
+    const n = i + 1, com = comandaDaMesa(pedidos, n), t = com.reduce((s, p) => s + totalPedido(p), 0);
+    if (com.length) { ocup++; vAberto += t; }
+    return `<div class="${contaPend.has(String(n)) ? "ct" : com.length ? "oc" : ""}">${n}<small>${com.length ? brl(t).replace(",00", "") : "livre"}</small></div>`;
+  }).join("");
+  const naCoz = P.filter(p => p.status === "novo" || p.status === "preparando").length;
+  const abertos = C.filter(c => c.status !== "ok").length;
+  document.getElementById("vMesas").innerHTML = `${ocup}<small>/${CONFIG.mesas}</small>`;
+  document.getElementById("vAberto").textContent = brl(vAberto);
+  document.getElementById("vCoz").textContent = naCoz;
+  document.getElementById("vCham").textContent = abertos;
+  document.getElementById("vResumo").textContent = `${ocup} mesa${ocup === 1 ? "" : "s"} agora`;
+  selo("bVivo", abertos);
+
+  const ev = [];
+  P.forEach(p => {
+    ev.push({ t: p.criado, i: "bag", tx: `Pedido na mesa ${p.mesa}`, s: `${p.itens.map(i => `${i.qtd}× ${i.nome}`).join(", ")}` });
+    if (p.tPronto) ev.push({ t: p.tPronto, i: "chef", tx: `Cozinha liberou a mesa ${p.mesa}`, s: `Pronto em ${minutos(p.tPronto - p.criado)}` });
+  });
+  lista(contas).forEach(c => ev.push({ t: c.pagoEm, i: "receipt", tx: `Mesa ${c.mesa} pagou ${brl(c.total)}`, s: `${(c.partes || []).length > 1 ? `${c.partes.length} pessoas · ` : ""}${resumoFormas((c.partes || []).map(p => p.forma))}` }));
+  C.forEach(c => ev.push({ t: c.criado, i: c.tipo === "conta" ? "receipt" : "bell", tx: c.tipo === "conta" ? `Mesa ${c.mesa} pediu a conta` : `Mesa ${c.mesa} chamou o garçom`, s: c.status === "ok" ? `Atendido em ${minutos((c.tIndo || c.tOk) - c.criado)}` : "Aguardando" }));
+  document.getElementById("vFeed").innerHTML = ev.sort((a, b) => b.t - a.t).slice(0, 12).map(e => `<div class="f"><span class="ico">${ic(e.i)}</span><div class="tx">${esc(e.tx)}<span>${esc(e.s)}</span></div><span class="tag" style="color:var(--mute)">${hora(e.t)}</span></div>`).join("")
+    || `<div class="empty" style="padding:20px 0">${ic("wifi")}<b>Sem movimento ainda</b>Tudo que acontece no salão aparece aqui.</div>`;
+}
+
+// tooltip do gráfico
+const chart = document.getElementById("chart"), tip = document.getElementById("tip");
+const mostrar = e => { const b = e.target.closest(".b"); if (!b) return tip.classList.remove("on"); chart.querySelectorAll(".b").forEach(x => x.classList.toggle("sel", x === b)); tip.textContent = b.dataset.tip; tip.style.left = (b.offsetLeft + b.offsetWidth / 2) + "px"; tip.style.top = "0px"; tip.classList.add("on"); };
+chart.addEventListener("pointermove", mostrar); chart.addEventListener("pointerdown", mostrar);
+chart.addEventListener("pointerleave", () => { tip.classList.remove("on"); chart.querySelectorAll(".b").forEach(x => x.classList.remove("sel")); });
+
+// cardápio: esgotados
+function desenharCardapio() {
+  const n = Object.keys(esgotados).length;
+  document.getElementById("cEsg").textContent = n ? `${n} esgotado${n > 1 ? "s" : ""}` : "tudo disponível";
+  document.getElementById("cLista").innerHTML = MENU.map(p => `<div class="mi"><span class="em">${mini(p)}</span><div class="nm"><b>${esc(p.nome)}</b><span>${p.cat} · ${brl(p.preco)}${esgotados[p.id] ? " · <b style='color:var(--red);display:inline'>Esgotado</b>" : ""}</span></div><button class="sw ${esgotados[p.id] ? "" : "on"}" data-sw="${p.id}" aria-label="Disponível"></button></div>`).join("");
+}
+document.getElementById("cLista").addEventListener("click", async e => {
+  const b = e.target.closest("[data-sw]"); if (!b) return;
+  const id = b.dataset.sw, off = !esgotados[id];
+  await db.set(`esgotados/${id}`, off ? true : null);
+  aviso(off ? `${ITEM[id].nome} marcado como esgotado` : `${ITEM[id].nome} disponível de novo`);
+});
+
+// promoções
+const IDEIAS = {
+  "Dia mais fraco": "🔥 SÓ HOJE, NA TERÇA!\n\nPediu um combo, o hot roll tradicional sai pela METADE do preço. 🍣\n\nMostre esta mensagem ao garçom. Corre que é só hoje! ⏰",
+  "Temaki em dobro": "🍙 TEMAKI EM DOBRO!\n\nNesta quarta, pediu um temaki, o segundo sai pela metade.\n\nVálido para consumo no salão. Te esperamos! 😉",
+  "Novidade": "✨ CHEGOU NOVIDADE NO CARDÁPIO!\n\nO novo combo acabou de entrar e já virou o queridinho da casa. 🍣\n\nVem provar antes de todo mundo!",
+  "Aniversário": "🎂 FAZ ANIVERSÁRIO ESTE MÊS?\n\nVenha comemorar com a gente e ganhe uma sobremesa de presente. 🎁\n\nÉ só mostrar um documento ao garçom.",
+  "Fim de semana": "🎶 SEXTOU NO HÖUZE!\n\nCombo especial e cerveja gelada até as 23h30. 🍻\n\nReserve sua mesa pelo WhatsApp!",
+};
+const promo = document.getElementById("promo"), prev = document.getElementById("prev");
+document.getElementById("ideas").innerHTML = Object.keys(IDEIAS).map(k => `<button data-ideia="${k}">${k}</button>`).join("");
+document.getElementById("ideas").addEventListener("click", e => { const k = e.target.closest("[data-ideia]")?.dataset.ideia; if (k) { promo.value = IDEIAS[k]; prev.textContent = promo.value; } });
+promo.addEventListener("input", () => prev.textContent = promo.value);
+promo.value = IDEIAS["Dia mais fraco"]; prev.textContent = promo.value;
+document.getElementById("copiar").onclick = async () => { try { await navigator.clipboard.writeText(promo.value); aviso("Texto copiado! Agora é só colar no canal"); } catch { promo.select(); aviso("Selecione e copie o texto"); } };
+document.getElementById("postar").onclick = async () => {
+  try { await navigator.clipboard.writeText(promo.value); } catch {}
+  if (CONFIG.canalWhatsApp) { open(CONFIG.canalWhatsApp, "_blank"); aviso("Texto copiado. Cole no canal e envie"); }
+  else aviso("Texto copiado. Configure o link do canal em sistema.js");
+};
+
+// plaquinhas
+const base = location.href.replace(/[^/]*$/, "");
+function desenharQR() {
+  if (qrFeito) return; qrFeito = true;
+  const g = document.getElementById("qrGrid");
+  g.innerHTML = Array.from({ length: CONFIG.mesas }, (_, i) => `<div class="qr"><div class="code" id="qr${i + 1}"></div><b>Mesa ${i + 1}</b><span>${base}?mesa=${i + 1}</span><button class="btn sm" data-copy="${base}?mesa=${i + 1}">${ic("copy")} Copiar link</button></div>`).join("");
+  for (let i = 1; i <= CONFIG.mesas; i++) {
+    if (window.QRCode) new QRCode(document.getElementById("qr" + i), { text: `${base}?mesa=${i}`, width: 220, height: 220, colorDark: "#08060E", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+  }
+}
+document.addEventListener("click", async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); aviso("Link copiado"); } catch { aviso(b.dataset.copy); } });
+function desenharLinks() {
+  document.getElementById("links").innerHTML = [
+    ["equipe.html", "users", "Link da equipe", "Um link só para todos: cada um toca na sua função (garçom, cozinha, dono) e entra com o PIN"],
+    ["garcom.html", "bell", "Garçom", "No celular de cada garçom · cada um entra com o próprio PIN"],
+    ["cozinha.html", "chef", "Cozinha", "No tablet ou TV da cozinha"],
+    ["dono.html", "chart", "Gerente", "Este painel, sem os Ajustes · o gerente entra com o PIN dele"],
+    ["index.html?mesa=1", "phone", "Tela do cliente", "Como o cliente vê (mesa 1)"],
+  ].map(([h, i, t, s]) => `<a href="${h}" target="_blank">${ic(i)}<span>${t}<small>${s}</small></span>${ic("arrow")}</a>`).join("");
+  // impressora térmica ligada num computador: um clique e a cozinha imprime sozinha
+  const linkEquipe = new URL("equipe.html", location.href).href;
+  document.getElementById("links").insertAdjacentHTML("afterbegin", `<button class="btn sm" data-copy="${linkEquipe}" style="margin-bottom:10px;width:100%;justify-content:center">${ic("copy")} Copiar o link da equipe</button>`);
+  document.getElementById("links").insertAdjacentHTML("beforeend", `<a href="cozinha-impressora.bat" download>${ic("print")}<span>Impressora da cozinha<small>No computador ligado à impressora: baixe, abra e pronto. Os pedidos saem sozinhos.</small></span>${ic("down")}</a>`);
+}
+
+// demonstração
+document.getElementById("demo").onclick = async () => {
+  const hoje = inicioDoDia(), agora = Date.now(), alea = n => Math.floor(Math.random() * n);
+  const pesos = ["c39", "c39", "c40", "c07", "c09", "c06", "c27", "c43", "c5", "c29-2", "c01", "c107", "c107", "c109", "c334"];
+  const sugDemo = ["c92", "c92", "c363", "c334", "c01", "c313", "c314", "c109"];
+  const pags = ["Pix", "Pix", "Cartão", "Cartão", "Cartão", "Dinheiro"];
+  const lote = {}, loteContas = {};
+  const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const comeco = Math.max(hoje + 11 * 3600e3, agora - 9 * 3600e3);
+  for (let k = 0; k < 26; k++) {
+    const criado = comeco + Math.random() * (agora - comeco - 40 * 60e3);
+    if (criado > agora) continue;
+    const itens = {}; for (let j = 0; j < 1 + alea(4); j++) { const it = pesos[alea(pesos.length)]; itens[it] = (itens[it] || 0) + 1; }
+    const mesa = String(1 + alea(CONFIG.mesas)), tPronto = criado + (8 + alea(14)) * 60e3, pagoEm = tPronto + (20 + alea(40)) * 60e3;
+    const its = Object.entries(itens).map(([i, q]) => ({ id: i, nome: ITEM[i].nome, preco: ITEM[i].preco, qtd: q }));
+    if (Math.random() < 0.45) { const s = sugDemo[alea(sugDemo.length)]; if (!itens[s]) its.push({ id: s, nome: ITEM[s].nome, preco: ITEM[s].preco, qtd: 1 + alea(2), sug: true }); }
+    const total = its.reduce((s, i) => s + i.preco * i.qtd, 0), n = Math.random() < 0.3 ? 2 + alea(2) : 1;
+    const formas = Array.from({ length: n }, () => pags[alea(pags.length)]), vals = dividir(total, n);
+    lote[id()] = { mesa, itens: its, criado, tPreparo: criado + 2 * 60e3, tPronto, tEntregue: tPronto + 3 * 60e3, status: "entregue", pago: true, pagoEm, pagamento: n > 1 ? "Dividido" : formas[0] };
+    loteContas[id()] = { mesa, total, pagoEm, partes: formas.map((f, i) => ({ forma: f, valor: vals[i] })) };
+  }
+  // algumas mesas ocupadas agora
+  [[3, "novo", 2], [5, "preparando", 9], [8, "pronto", 16], [10, "entregue", 30]].forEach(([m, st, min]) => {
+    const it = pesos[alea(pesos.length)];
+    lote[id()] = { mesa: String(m), itens: [{ id: it, nome: ITEM[it].nome, preco: ITEM[it].preco, qtd: 1 + alea(2) }, { id: "c107", nome: ITEM.c107.nome, preco: ITEM.c107.preco, qtd: 2 }], criado: agora - min * 60e3, status: st, pago: false, ...(st !== "novo" ? { tPreparo: agora - (min - 1) * 60e3 } : {}), ...(st === "pronto" || st === "entregue" ? { tPronto: agora - 3 * 60e3 } : {}) };
+  });
+  // se o banco ainda não aceita a marca "sug", grava sem ela
+  try { await db.patch("pedidos", lote); }
+  catch { for (const p of Object.values(lote)) p.itens = p.itens.map(({ sug, ...i }) => i); await db.patch("pedidos", lote); }
+  await db.patch("contas", loteContas);
+  await db.add("chamados", { mesa: "10", tipo: "conta", pagamento: "Dividido", pessoas: 3, pagamentos: ["Pix", "Cartão", "Dinheiro"], status: "aberto", criado: agora - 60e3 });
+  await db.add("chamados", { mesa: "6", tipo: "garcom", motivo: "Fazer pedido", status: "aberto", criado: agora - 30e3 });
+  aviso("Movimento de exemplo criado");
+};
+document.getElementById("limpar").onclick = async () => {
+  if (!confirm("Apagar todos os pedidos, contas e chamados? Isso não pode ser desfeito.")) return;
+  // apaga item por item (as regras do banco não deixam apagar a lista inteira de uma vez)
+  const nulos = obj => Object.fromEntries(Object.keys(obj || {}).map(k => [k, null]));
+  if (Object.keys(pedidos).length) await db.patch("pedidos", nulos(pedidos));
+  if (Object.keys(chamados).length) await db.patch("chamados", nulos(chamados));
+  if (Object.keys(contas).length) await db.patch("contas", nulos(contas));
+  aviso("Tudo apagado");
+};
+</script>
+</body>
+</html>

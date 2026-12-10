@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sushi Höuze · Identidade visual do cardápio digital</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:ital,wght@0,700;0,800;0,900;1,300;1,400;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --noite:#08060E; --carvao:#15131C; --carvao2:#1E1B27; --linha:rgba(244,241,234,.09);
+    --verde:#00BF00; --neon:#39FF6A; --ambar:#F2A65A; --salmao:#FF7A5C; --arroz:#F4F1EA; --nevoa:#A9A5B4;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{background:var(--noite);overflow-x:clip}
+  body{overflow-x:clip}
+  body{font-family:Inter,system-ui,sans-serif;color:var(--arroz);background:
+    radial-gradient(900px 500px at 85% -10%, rgba(0,191,0,.16), transparent 60%),
+    radial-gradient(700px 500px at -10% 30%, rgba(242,166,90,.10), transparent 60%), var(--noite);
+    -webkit-font-smoothing:antialiased; line-height:1.5}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+  .disp{font-family:Nunito,sans-serif;font-weight:900;font-style:italic;letter-spacing:-.02em;line-height:.95}
+  .rot{font-family:Nunito,sans-serif;font-style:italic;font-weight:400;letter-spacing:.32em;text-transform:lowercase;color:var(--verde);font-size:13px}
+  .rot::before{content:"// ";letter-spacing:0;font-weight:900}
+  section{padding:88px 0;border-top:1px solid var(--linha)}
+  h2.disp{font-size:clamp(34px,4.6vw,56px);margin:14px 0 18px}
+  .sub{color:var(--nevoa);max-width:640px;font-size:17px}
+
+  /* capa */
+  .capa{min-height:92vh;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;padding:60px 0;border:0}
+  .capa h1{font-size:clamp(54px,8vw,108px)}
+  .capa h1 em{color:var(--verde);font-style:italic;text-shadow:0 0 40px rgba(0,191,0,.45)}
+  .capa p{margin-top:24px;font-size:19px;color:var(--nevoa);max-width:520px}
+  .selo{display:inline-flex;gap:10px;align-items:center;margin-top:34px;padding:10px 16px;border:1px solid var(--linha);border-radius:99px;font-size:13px;color:var(--nevoa)}
+  .selo b{color:var(--arroz)}
+  .logo-wrap{position:relative;aspect-ratio:1;max-width:460px;justify-self:center;width:100%}
+  .logo-wrap img{width:100%;border-radius:50%;box-shadow:0 0 0 1px rgba(0,191,0,.35),0 0 90px rgba(0,191,0,.28),0 40px 80px rgba(0,0,0,.6);animation:respira 5s ease-in-out infinite}
+  .logo-wrap::after{content:"";position:absolute;inset:-18px;border-radius:50%;border:1px dashed rgba(0,191,0,.3);animation:gira 40s linear infinite}
+  @keyframes respira{50%{box-shadow:0 0 0 1px rgba(0,191,0,.5),0 0 130px rgba(0,191,0,.4),0 40px 80px rgba(0,0,0,.6)}}
+  @keyframes gira{to{transform:rotate(360deg)}}
+
+  /* conceito */
+  .conceito{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+  .card{background:linear-gradient(180deg,var(--carvao2),var(--carvao));border:1px solid var(--linha);border-radius:22px;padding:26px}
+  .card .n{font-family:Nunito;font-weight:900;font-style:italic;font-size:44px;color:var(--verde);line-height:1}
+  .card h3{font-family:Nunito;font-weight:800;font-size:22px;margin:12px 0 8px}
+  .card p{color:var(--nevoa);font-size:15px}
+  .fotofachada{margin-top:18px;border-radius:22px;overflow:hidden;position:relative;height:340px;border:1px solid var(--linha)}
+  .fotofachada video{width:100%;height:100%;object-fit:cover;object-position:center 40%}
+  .fotofachada span{position:absolute;left:20px;bottom:18px;font-size:13px;background:rgba(8,6,14,.7);backdrop-filter:blur(8px);padding:8px 14px;border-radius:99px;color:var(--nevoa)}
+
+  /* cores */
+  .cores{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:40px}
+  .cor{border-radius:20px;overflow:hidden;border:1px solid var(--linha);background:var(--carvao)}
+  .cor .sw{height:150px;position:relative}
+  .cor .sw.glow{box-shadow:inset 0 -40px 60px rgba(0,0,0,.15)}
+  .cor .i{padding:14px 16px}
+  .cor b{display:block;font-family:Nunito;font-weight:800;font-size:16px}
+  .cor code{font-family:ui-monospace,monospace;font-size:12px;color:var(--nevoa)}
+  .cor small{display:block;color:var(--nevoa);font-size:12px;margin-top:6px;line-height:1.35}
+  .prop{display:flex;height:16px;border-radius:99px;overflow:hidden;margin-top:22px}
+  .prop i{display:block}
+  .legprop{display:flex;justify-content:space-between;color:var(--nevoa);font-size:12px;margin-top:8px}
+
+  /* tipografia */
+  .tipos{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;margin-top:40px}
+  .tipo{padding:34px}
+  .tipo .grande{font-size:clamp(60px,7vw,96px);color:var(--arroz)}
+  .tipo .grande em{color:var(--verde)}
+  .tipo .meta{display:flex;justify-content:space-between;margin-top:20px;color:var(--nevoa);font-size:13px;border-top:1px solid var(--linha);padding-top:14px}
+  .tipo .corpo{font-size:28px;font-weight:600;letter-spacing:-.01em}
+  .tipo .corpo2{font-size:16px;color:var(--nevoa);margin-top:12px}
+  .escala{margin-top:18px;display:grid;gap:10px}
+  .escala div{display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--linha);padding-bottom:10px}
+  .escala span{width:84px;color:var(--nevoa);font-size:12px;flex:none}
+
+  /* elementos */
+  .elem{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+  .elem .card{display:flex;flex-direction:column;gap:14px}
+  .elem .card h4{font-size:12px;color:var(--nevoa);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+  .btn{display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:16px;padding:16px 20px;font:700 16px Inter;cursor:pointer;width:100%}
+  .btn.v{background:var(--verde);color:#041004;box-shadow:0 10px 30px rgba(0,191,0,.35)}
+  .btn.v:hover{background:var(--neon)}
+  .btn.a{background:rgba(242,166,90,.12);color:var(--ambar);border:1px solid rgba(242,166,90,.35)}
+  .btn.g{background:rgba(244,241,234,.06);color:var(--arroz);border:1px solid var(--linha)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:8px 14px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid var(--linha);background:rgba(244,241,234,.04)}
+  .chip.on{background:var(--verde);color:#041004;border-color:var(--verde)}
+  .chip.st{display:inline-flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--verde);box-shadow:0 0 10px var(--verde)}
+  .badge{background:var(--salmao);color:#2a0b04;font:800 11px Inter;padding:4px 8px;border-radius:8px;letter-spacing:.04em}
+  .prato{display:flex;gap:14px;align-items:center;background:rgba(244,241,234,.03);border:1px solid var(--linha);border-radius:18px;padding:10px}
+  .prato img{width:74px;height:74px;border-radius:14px;object-fit:cover}
+  .prato b{display:block;font-family:Nunito;font-weight:800;font-size:16px;line-height:1.15}
+  .prato small{color:var(--nevoa);font-size:12px}
+  .prato .p{margin-left:auto;font-weight:700;font-size:16px;white-space:nowrap}
+  .icos{display:flex;gap:10px}
+  .icos span{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:rgba(0,191,0,.12);color:var(--verde);border:1px solid rgba(0,191,0,.25)}
+  .icos span.am{background:rgba(242,166,90,.12);color:var(--ambar);border-color:rgba(242,166,90,.3)}
+  .icos svg{width:24px;height:24px}
+  .traco{height:60px;position:relative;overflow:hidden;border-radius:14px;background:var(--noite);border:1px solid var(--linha)}
+  .traco i{position:absolute;top:-20px;width:6px;height:100px;background:var(--verde);border-radius:6px;transform:rotate(28deg)}
+
+  /* telas */
+  .telas{display:flex;gap:34px;justify-content:center;flex-wrap:wrap;margin-top:50px}
+  .cel{width:300px;height:620px;border-radius:44px;padding:10px;background:#000;box-shadow:0 0 0 1px #2a2733,0 50px 100px rgba(0,0,0,.6),0 0 80px rgba(0,191,0,.12);flex:none}
+  .tela{position:relative;width:100%;height:100%;border-radius:35px;overflow:hidden;background:var(--noite)}
+  .tela video,.tela .foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .tela .sombra{position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,6,14,.55) 0%,rgba(8,6,14,.1) 30%,rgba(8,6,14,.75) 58%,var(--noite) 88%)}
+  .tela .in{position:absolute;inset:0;padding:16px;display:flex;flex-direction:column}
+  .tela .top{display:flex;justify-content:space-between}
+  .tela .top .chip{font-size:10.5px;padding:6px 10px;background:rgba(8,6,14,.55);backdrop-filter:blur(10px)}
+  .tela .marca{display:flex;align-items:center;gap:10px;margin-top:auto}
+  .tela .marca img{width:44px;height:44px;border-radius:50%;box-shadow:0 0 20px rgba(0,191,0,.4)}
+  .tela .marca .disp{font-size:26px}
+  .tela .marca small{display:block;text-shadow:0 1px 6px #000;font:italic 400 9.5px Nunito;letter-spacing:.25em;color:var(--verde);margin-top:3px}
+  .tela .boas{font-family:Nunito;font-weight:900;font-style:italic;font-size:27px;line-height:1.02;margin:14px 0 6px}
+  .tela .boas em{color:var(--verde)}
+  .tela .lead{font-size:11px;color:var(--nevoa)}
+  .tela .cta{margin-top:12px;font-size:13px;padding:13px;border-radius:14px}
+  .tela .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .tela .tile{background:rgba(30,27,39,.8);border:1px solid var(--linha);border-radius:14px;padding:10px;display:flex;gap:8px;align-items:center;font-size:11px}
+  .tela .tile i{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(0,191,0,.14);color:var(--verde);flex:none}
+  .tela .tile.am i{background:rgba(242,166,90,.14);color:var(--ambar)}
+  .tela .tile i svg{width:15px;height:15px}
+  .tela .tile b{display:block;font-size:11.5px}
+  .tela .tile span{color:var(--nevoa);font-size:9.5px}
+  .tela .barra{margin-top:8px;font-size:10.5px;text-align:center;padding:9px;border-radius:12px;border:1px solid rgba(0,191,0,.25);background:rgba(0,191,0,.08)}
+  .tela .barra .badge{font-size:8.5px;padding:2px 6px;margin-left:4px}
+  .reel .sombra{background:linear-gradient(180deg,rgba(8,6,14,.6) 0%,transparent 25%,transparent 45%,rgba(8,6,14,.92) 80%)}
+  .reel .cats{display:flex;gap:6px;overflow:hidden}
+  .reel .cats .chip{font-size:10px;padding:6px 10px;white-space:nowrap;background:rgba(8,6,14,.55);backdrop-filter:blur(10px)}
+  .reel .cats .chip.on{background:var(--verde)}
+  .reel .info{margin-top:auto}
+  .reel .info .badge{font-size:9px}
+  .reel .info h3{font-family:Nunito;font-weight:900;font-style:italic;font-size:26px;line-height:1;margin:8px 0 6px}
+  .reel .info p{font-size:11px;color:var(--nevoa)}
+  .reel .linha{display:flex;align-items:center;gap:8px;margin-top:12px}
+  .reel .preco{font-weight:700;font-size:20px;margin-right:auto}
+  .reel .add{background:var(--verde);color:#041004;border-radius:12px;padding:10px 14px;font-weight:700;font-size:12px}
+  .reel .side{position:absolute;right:12px;bottom:170px;display:flex;flex-direction:column;gap:14px;align-items:center;font-size:9.5px;color:var(--arroz)}
+  .reel .side i{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(8,6,14,.55);backdrop-filter:blur(10px);border:1px solid var(--linha)}
+  .reel .side i svg{width:18px;height:18px}
+  .rotulo{text-align:center;color:var(--nevoa);font-size:13px;margin-top:14px}
+
+  /* voz */
+  .voz{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:40px}
+  .voz ul{list-style:none;display:grid;gap:12px;margin-top:6px}
+  .voz li{display:flex;gap:12px;font-size:15px}
+  .voz li::before{content:"";width:8px;height:8px;border-radius:50%;margin-top:8px;flex:none;background:var(--verde)}
+  .voz .nao li::before{background:var(--salmao)}
+  .frases{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:18px}
+  .frases .card{font-family:Nunito;font-weight:900;font-style:italic;font-size:24px;line-height:1.1}
+  .frases .card em{color:var(--verde)}
+  .frases .card small{display:block;font:500 12px Inter;color:var(--nevoa);margin-top:12px;font-style:normal}
+
+  footer{padding:60px 0 80px;border-top:1px solid var(--linha);color:var(--nevoa);font-size:14px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  footer b{color:var(--arroz)}
+
+  @media (max-width:900px){
+    .capa{grid-template-columns:1fr;min-height:auto;text-align:left}
+    .logo-wrap{max-width:300px;order:-1}
+    .conceito,.elem,.frases{grid-template-columns:1fr}
+    .cores{grid-template-columns:repeat(2,1fr)}
+    .tipos,.voz{grid-template-columns:1fr}
+    section{padding:64px 0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- CAPA -->
+  <section class="capa">
+    <div>
+      <div class="rot">identidade visual · cardápio digital</div>
+      <h1 class="disp" style="margin-top:18px">Sushi<br><em>Höuze</em><br>na mesa.</h1>
+      <p>A marca que o cliente já conhece, levada para o celular dele: o verde neon da logo, a noite da fachada e o calor das luminárias, num cardápio que dá vontade de pedir.</p>
+      <div class="selo"><span class="dot"></span> Proposta para aprovação · <b>Unlock</b></div>
+    </div>
+    <div class="logo-wrap"><img src="logo.png" alt="Logo Sushi Höuze"></div>
+  </section>
+
+  <!-- CONCEITO -->
+  <section>
+    <div class="rot">o conceito</div>
+    <h2 class="disp">Neon na noite,<br>calor na mesa.</h2>
+    <p class="sub">Nada foi inventado do zero. Tudo vem do que o Sushi Höuze já é: a logo, a fachada e a comida.</p>
+    <div class="conceito">
+      <div class="card"><div class="n">01</div><h3>A logo manda</h3><p>Verde #00BF00 sobre preto, exatamente como na logo. Ele é a cor de ação: tudo o que o cliente pode tocar fica verde.</p></div>
+      <div class="card"><div class="n">02</div><h3>A fachada dá o clima</h3><p>A noite, os varais de luz e as luminárias de palha viram o âmbar da marca. Aparece nos detalhes, como o "chamar garçom".</p></div>
+      <div class="card"><div class="n">03</div><h3>A comida é a estrela</h3><p>Fundo escuro faz o salmão e o verde do prato brilharem. As fotos e os vídeos ocupam a tela inteira, estilo Reels.</p></div>
+    </div>
+    <div class="fotofachada"><video src="entrada.mp4" autoplay muted loop playsinline></video><span>Sua gravação da fachada · vira o fundo da tela inicial</span></div>
+  </section>
+
+  <!-- CORES -->
+  <section>
+    <div class="rot">paleta</div>
+    <h2 class="disp">Seis cores, e só.</h2>
+    <p class="sub">O verde e o preto vieram da própria logo, medidos no arquivo dela. O âmbar e o salmão vieram da fachada e do prato.</p>
+    <div class="cores">
+      <div class="cor"><div class="sw" style="background:#08060E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)"></div><div class="i"><b>Noite</b><code>#08060E</code><small>Fundo. O mesmo preto da logo.</small></div></div>
+      <div class="cor"><div class="sw" style="background:#15131C"></div><div class="i"><b>Carvão</b><code>#15131C</code><small>Cartões, folhas e painéis.</small></div></div>
+      <div class="cor"><div class="sw" style="background:#00BF00;box-shadow:inset 0 0 60px rgba(57,255,106,.5)"></div><div class="i"><b>Verde Höuze</b><code>#00BF00</code><small>A cor da logo. Botões e ações.</small></div></div>
+      <div class="cor"><div class="sw" style="background:#F2A65A"></div><div class="i"><b>Âmbar</b><code>#F2A65A</code><small>As luminárias. Garçom e avisos.</small></div></div>
+      <div class="cor"><div class="sw" style="background:#FF7A5C"></div><div class="i"><b>Salmão</b><code>#FF7A5C</code><small>Só para promoção e "novo".</small></div></div>
+      <div class="cor"><div class="sw" style="background:#F4F1EA"></div><div class="i"><b>Arroz</b><code>#F4F1EA</code><small>Textos. Um branco quente.</small></div></div>
+    </div>
+    <div class="prop"><i style="flex:62;background:#08060E;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)"></i><i style="flex:18;background:#15131C"></i><i style="flex:10;background:#00BF00"></i><i style="flex:5;background:#F4F1EA"></i><i style="flex:3;background:#F2A65A"></i><i style="flex:2;background:#FF7A5C"></i></div>
+    <div class="legprop"><span>Quanto de cada cor aparece na tela</span><span>muito escuro · pouco verde · pitadas de âmbar e salmão</span></div>
+  </section>
+
+  <!-- TIPOGRAFIA -->
+  <section>
+    <div class="rot">tipografia</div>
+    <h2 class="disp">Letra com a cara da logo.</h2>
+    <p class="sub">A logo é redonda, grossa e inclinada. Os títulos seguem o mesmo jeito. O texto corrido fica numa letra limpa, fácil de ler no celular.</p>
+    <div class="tipos">
+      <div class="card tipo">
+        <div class="grande disp">Hot <em>roll</em><br>crocante.</div>
+        <div class="meta"><span>Títulos · <b style="color:var(--arroz)">Nunito Black Itálico</b></span><span>Aa Bb Öö 123</span></div>
+        <div class="escala">
+          <div><span>Rótulo</span><b class="rot" style="font-size:13px">sushi bar e delivery</b></div>
+          <div><span>Prato</span><b style="font:italic 900 22px Nunito">Joy Caribe</b></div>
+        </div>
+      </div>
+      <div class="card tipo">
+        <div class="corpo">Salmão fresco, cream cheese e cebolinha.</div>
+        <div class="corpo2">Texto e preços · <b style="color:var(--arroz)">Inter</b>. Clara, firme e com números bem desenhados: R$ 38,00.</div>
+        <div class="escala">
+          <div><span>Preço</span><b style="font:700 22px Inter">R$ 64,00</b></div>
+          <div><span>Descrição</span><span style="width:auto;font-size:14px;color:var(--arroz)">8 unidades · salmão grelhado</span></div>
+          <div><span>Botão</span><b style="font:700 15px Inter">Adicionar à comanda</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ELEMENTOS -->
+  <section>
+    <div class="rot">elementos</div>
+    <h2 class="disp">As peças do cardápio.</h2>
+    <p class="sub">Os mesmos botões e telas que o sistema já tem, agora vestidos de Sushi Höuze. O traço duplo dos hashis da logo vira o "//" dos rótulos.</p>
+    <div class="elem">
+      <div class="card">
+        <h4>Botões</h4>
+        <button class="btn v"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h6"/></svg> Ver cardápio</button>
+        <button class="btn a"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg> Chamar garçom</button>
+        <button class="btn g">Pedir a conta</button>
+      </div>
+      <div class="card">
+        <h4>Categorias e status</h4>
+        <div class="chips"><span class="chip on">Combos</span><span class="chip">Hot Roll</span><span class="chip">Joy</span><span class="chip">Temakis</span><span class="chip">Poke</span><span class="chip">Folhas de arroz</span></div>
+        <div class="chips"><span class="chip st"><span class="dot"></span>Aberto agora</span><span class="chip st" style="color:var(--ambar)">● Preparando</span><span class="badge">PROMO</span></div>
+        <h4 style="margin-top:6px">Traço dos hashis</h4>
+        <div class="traco"><i style="left:44%"></i><i style="left:52%"></i></div>
+      </div>
+      <div class="card">
+        <h4>Prato na lista</h4>
+        <div class="prato"><img src="https://sushihouze.com/wp-content/uploads/2026/01/folha-de-arroz-salmao-grelhado.jpg" alt=""><div><b>Folha de arroz salmão grelhado</b><small>8 unidades</small></div><span class="p">R$ 39,00</span></div>
+        <div class="prato"><img src="https://sushihouze.com/wp-content/uploads/2026/01/folha-de-arroz-salmao.jpg" alt=""><div><b>Folha de arroz salmão</b><small>8 unidades</small></div><span class="p">R$ 38,00</span></div>
+        <h4 style="margin-top:6px">Ícones</h4>
+        <div class="icos">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h6"/></svg></span>
+          <span class="am"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/></svg></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELAS -->
+  <section>
+    <div class="rot">aplicação</div>
+    <h2 class="disp">Assim fica no celular<br>do cliente.</h2>
+    <p class="sub">Mesmas telas e funções do sistema que você já testou. Muda só a roupa: a fachada no fundo, a logo deles e as fotos reais dos pratos.</p>
+    <div class="telas">
+      <div>
+        <div class="cel"><div class="tela">
+          <video src="entrada.mp4" autoplay muted loop playsinline></video>
+          <div class="sombra"></div>
+          <div class="in">
+            <div class="top"><span class="chip">Mesa <b>5</b></span><span class="chip st"><span class="dot"></span> Aberto agora</span></div>
+            <div class="marca"><img src="logo.png" alt=""><div><div class="disp">Sushi Höuze</div><small>sushi bar e delivery</small></div></div>
+            <div class="boas">Peça, chame<br>e pague <em>sem esperar.</em></div>
+            <div class="lead">Veja os pratos em vídeo, chame o garçom e peça a conta daqui da mesa.</div>
+            <div class="btn v cta">Ver cardápio →</div>
+            <div class="g2">
+              <div class="tile am"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></svg></i><div><b>Chamar garçom</b><span>Ele vem até você</span></div></div>
+              <div class="tile"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></i><div><b>Pedir a conta</b><span>Pix, cartão ou dinheiro</span></div></div>
+            </div>
+            <div class="barra">Promoções no canal do WhatsApp <span class="badge">GRÁTIS</span></div>
+          </div>
+        </div></div>
+        <div class="rotulo">Tela inicial · fundo com o vídeo da fachada</div>
+      </div>
+      <div>
+        <div class="cel"><div class="tela reel">
+          <img class="foto" src="https://sushihouze.com/wp-content/uploads/2026/01/folha-de-arroz-salmao-grelhado.jpg" alt="">
+          <div class="sombra"></div>
+          <div class="side"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg></i>128<i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></i>3D</div>
+          <div class="in">
+            <div class="cats"><span class="chip">Combos</span><span class="chip on">Folhas de arroz</span><span class="chip">Joy</span><span class="chip">Hot</span></div>
+            <div class="info">
+              <span class="badge">MAIS PEDIDO</span>
+              <h3>Folha de arroz<br>salmão grelhado</h3>
+              <p>8 unidades. Salmão grelhado, cream cheese e folha de arroz crocante.</p>
+              <div class="linha"><span class="preco">R$ 39,00</span><span class="add">+ Adicionar</span></div>
+            </div>
+          </div>
+        </div></div>
+        <div class="rotulo">Cardápio em Reels · foto real do site deles</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VOZ -->
+  <section>
+    <div class="rot">jeito de falar</div>
+    <h2 class="disp">Leve, rápido<br>e com fome.</h2>
+    <div class="voz">
+      <div class="card"><h3 style="font:800 20px Nunito;margin-bottom:10px">É assim</h3><ul><li>Frases curtas, de quem está com pressa de comer.</li><li>Fala "você", como o garçom falaria na mesa.</li><li>O prato é o herói: nome grande, foto grande.</li></ul></div>
+      <div class="card nao"><h3 style="font:800 20px Nunito;margin-bottom:10px">Não é assim</h3><ul><li>Textão explicando o prato.</li><li>Verde em todo lugar: ele é só para o que dá para tocar.</li><li>Mudar a logo ou a cor deles.</li></ul></div>
+    </div>
+    <div class="frases">
+      <div class="card">Peça, chame e pague <em>sem esperar.</em><small>Tela inicial</small></div>
+      <div class="card">Bateu a fome? <em>O garçom já vem.</em><small>Ao chamar o garçom</small></div>
+      <div class="card">Promo nova <em>toda semana</em> no canal.<small>Botão do WhatsApp</small></div>
+    </div>
+  </section>
+
+  <footer>
+    <span><b>Sushi Höuze</b> · identidade do cardápio digital · proposta v1</span>
+    <span>Feito pela <b>Unlock</b> · A gente destrava seu negócio.</span>
+  </footer>
+</div>
+</body>
+</html>
