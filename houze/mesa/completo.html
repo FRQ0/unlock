@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08060E">
+<link rel="manifest" href="app-equipe.json">
+<link rel="apple-touch-icon" href="icone.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Equipe Höuze">
+<title>Salão e delivery · Sushi Höuze</title>
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,700;0,800;0,900;1,400;1,700;1,800;1,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="painel.css">
+<style>
+  body{min-height:100dvh;display:flex;align-items:center;justify-content:center;background:radial-gradient(70% 45% at 50% 20%,rgba(0,191,0,.14),transparent 70%),linear-gradient(rgba(0,191,0,.05) 1px,transparent 1px) 0 0/30px 30px,linear-gradient(90deg,rgba(0,191,0,.05) 1px,transparent 1px) 0 0/30px 30px,var(--bg)}
+  .wrap{width:100%;max-width:440px;padding:32px 20px calc(32px + var(--safe-b))}
+  .logo{width:72px;height:72px;border-radius:20px;box-shadow:0 0 40px rgba(0,191,0,.35);margin-bottom:18px}
+  h1{font-family:var(--display);font-style:italic;font-weight:900;font-size:38px;line-height:.95;margin:8px 0 10px}
+  h1 em{font-style:normal;color:var(--lime)}
+  p.l{color:var(--mute);font-size:14.5px;line-height:1.5;margin-bottom:24px}
+  a.role{display:flex;align-items:center;gap:14px;padding:18px;border-radius:22px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);text-decoration:none;margin-bottom:10px;transition:transform .12s,border-color .2s}
+  a.role:active{transform:scale(.97);border-color:rgba(0,191,0,.5)}
+  a.role .ic{width:50px;height:50px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:24px;background:rgba(0,191,0,.12);color:var(--lime);border:1px solid rgba(0,191,0,.28);flex:none}
+  a.role b{display:block;font-family:var(--display);font-style:italic;font-weight:900;font-size:19px;}
+  a.role span.s{font-size:12.5px;color:var(--mute)}
+  a.role .go{margin-left:auto;color:var(--mute);font-size:20px}
+  .foot{margin-top:18px;text-align:center}
+  a.role.cli{margin-top:18px;background:transparent;border-style:dashed}
+  a.role.cli .ic{background:var(--bg3);color:var(--ink);border-color:var(--line)}
+  a.role .eu{display:block;margin-top:3px;font-size:11.5px;font-weight:700;color:var(--lime)}
+  .foot .btn{width:100%;justify-content:center}
+  .dica{margin:12px 0 0;font-size:12.5px;color:var(--mute);text-align:center;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <img class="logo" src="icone.png" alt="">
+  <div class="tag">// Sushi Höuze · salão e delivery</div>
+  <h1>Quem está<br><em>trabalhando?</em></h1>
+  <p class="l">Um link só para a equipe toda. Toque na sua função e entre com o seu PIN.</p>
+  <a class="role" href="garcom.html" data-p="garcom"><span class="ic"><span data-i="bell"></span></span><span><b>Garçom</b><span class="s">Chamados, mesas e pedidos</span></span><span class="go"><span data-i="arrow"></span></span></a>
+  <a class="role" href="cozinha.html" data-p="cozinha"><span class="ic"><span data-i="chef"></span></span><span><b>Cozinha</b><span class="s">Fila de pedidos em tempo real</span></span><span class="go"><span data-i="arrow"></span></span></a>
+  <a class="role" href="/entrar?quem=dono" data-p="dono"><span class="ic"><span data-i="chart"></span></span><span><b>Dono ou gerente</b><span class="s">Painel único: salão + delivery ao vivo</span></span><span class="go"><span data-i="arrow"></span></span></a>
+  <a class="role cli" href="index.html?mesa=1" target="_blank"><span class="ic"><span data-i="phone"></span></span><span><b>Cliente na mesa</b><span class="s">O cardápio que o cliente abre na mesa 1</span></span><span class="go"><span data-i="arrow"></span></span></a>
+  <a class="role cli" style="margin-top:0" href="/sushi-houze" target="_blank"><span class="ic"><span data-i="bag"></span></span><span><b>Cliente no delivery</b><span class="s">A loja de delivery, como o cliente pede em casa</span></span><span class="go"><span data-i="arrow"></span></span></a>
+  <div class="foot" id="foot"></div>
+</div>
+<script type="module">
+import { CONFIG, hidratar, esc } from "./sistema.js";
+import "./equipe.js";
+hidratar();
+// a partir daqui, as telas da equipe mostram "Trocar de função" e não pedem para instalar cada uma
+localStorage.setItem(`unlock-hub:${CONFIG.loja}`, "1");
+localStorage.setItem(`unlock-hub-url:${CONFIG.loja}`, "completo.html");
+// quem já entrou neste aparelho, em cada função
+const VALE = { dono: 12 * 3600e3, garcom: 30 * 864e5, cozinha: 30 * 864e5 };
+document.querySelectorAll("[data-p]").forEach(a => {
+  let s = null; try { s = JSON.parse(localStorage.getItem(`unlock-sessao:${CONFIG.loja}:${a.dataset.p}`)); } catch {}
+  if (s?.nome && Date.now() - s.em < VALE[a.dataset.p]) a.querySelector(".s").insertAdjacentHTML("afterend", `<span class="eu">Entrou: ${esc(s.nome)}</span>`);
+});
+const emApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+document.getElementById("foot").innerHTML = emApp ? "" : `<button class="btn lime js-instalar" onclick="instalarApp()"><span data-i="phone"></span> Instalar como app</button>
+  <p class="dica">Instale uma vez em cada aparelho. O ícone abre esta tela, e cada um entra na sua função.</p>`;
+hidratar();
+</script>
+</body>
+</html>

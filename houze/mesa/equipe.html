@@ -45,7 +45,7 @@
   <p class="l">Um link só para a equipe toda. Toque na sua função e entre com o seu PIN.</p>
   <a class="role" href="garcom.html" data-p="garcom"><span class="ic"><span data-i="bell"></span></span><span><b>Garçom</b><span class="s">Chamados, mesas e pedidos</span></span><span class="go"><span data-i="arrow"></span></span></a>
   <a class="role" href="cozinha.html" data-p="cozinha"><span class="ic"><span data-i="chef"></span></span><span><b>Cozinha</b><span class="s">Fila de pedidos em tempo real</span></span><span class="go"><span data-i="arrow"></span></span></a>
-  <a class="role" href="/painel" data-p="dono"><span class="ic"><span data-i="chart"></span></span><span><b>Dono ou gerente</b><span class="s">Painel único: salão + delivery ao vivo</span></span><span class="go"><span data-i="arrow"></span></span></a>
+  <a class="role" href="dono.html" data-p="dono"><span class="ic"><span data-i="chart"></span></span><span><b>Dono ou gerente</b><span class="s">Vendas do salão, cardápio ao vivo e promoções</span></span><span class="go"><span data-i="arrow"></span></span></a>
   <a class="role cli" href="index.html?mesa=1" target="_blank"><span class="ic"><span data-i="phone"></span></span><span><b>Ver como cliente</b><span class="s">O cardápio que o cliente abre na mesa 1</span></span><span class="go"><span data-i="arrow"></span></span></a>
   <div class="foot" id="foot"></div>
 </div>
@@ -55,6 +55,7 @@ import "./equipe.js";
 hidratar();
 // a partir daqui, as telas da equipe mostram "Trocar de função" e não pedem para instalar cada uma
 localStorage.setItem(`unlock-hub:${CONFIG.loja}`, "1");
+localStorage.setItem(`unlock-hub-url:${CONFIG.loja}`, "equipe.html");
 // quem já entrou neste aparelho, em cada função
 const VALE = { dono: 12 * 3600e3, garcom: 30 * 864e5, cozinha: 30 * 864e5 };
 document.querySelectorAll("[data-p]").forEach(a => {

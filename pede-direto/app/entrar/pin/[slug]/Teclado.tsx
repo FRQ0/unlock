@@ -12,8 +12,8 @@ const QUEM: { p: Papel; nome: string; d: string; ic: string }[] = [
 ];
 
 /** 1º escolhe quem é; garçom e cozinha vão para as telas deles (que pedem o PIN lá); o dono digita o PIN aqui. */
-export function TecladoPin({ slug, site }: { slug: string; site: string | null }) {
-  const [papel, setPapel] = useState<Papel | null>(null);
+export function TecladoPin({ slug, site, inicio = null }: { slug: string; site: string | null; inicio?: Papel | null }) {
+  const [papel, setPapel] = useState<Papel | null>(inicio);
   const [v, setV] = useState('');
   const [erro, setErro] = useState<string | null>(null);
   const [tela, setTela] = useState<{ nome: string; url: string } | null>(null);

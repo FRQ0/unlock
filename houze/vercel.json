@@ -101,6 +101,16 @@
       "source": "/central.html",
       "destination": "/painel",
       "permanent": false
+    },
+    {
+      "source": "/presencial",
+      "destination": "/mesa/equipe.html",
+      "permanent": false
+    },
+    {
+      "source": "/completo",
+      "destination": "/mesa/completo.html",
+      "permanent": false
     }
   ]
 }

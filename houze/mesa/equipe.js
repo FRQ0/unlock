@@ -11,7 +11,8 @@ addEventListener("beforeinstallprompt", e => { e.preventDefault(); pedidoInstala
 addEventListener("appinstalled", () => { pedidoInstalar = null; document.querySelectorAll(".js-instalar").forEach(b => b.hidden = true); aviso("App instalado! Abra pelo ícone na tela de início"); });
 // um app só para a equipe toda: qualquer tela instalada abre a escolha da função (equipe.html)
 export const HUB = () => true;  // todas as telas da equipe voltam para a escolha da função
-const voltarHub = () => HUB() ? `<a class="btn sm ghost" href="equipe.html" style="text-decoration:none;color:var(--ink)">${ic("back")} Trocar de função</a>` : "";
+export const HUBURL = () => { try { return localStorage.getItem(`unlock-hub-url:${CONFIG.loja}`) || "equipe.html"; } catch { return "equipe.html"; } };
+const voltarHub = () => HUB() ? `<a class="btn sm ghost" href="${HUBURL()}" style="text-decoration:none;color:var(--ink)">${ic("back")} Trocar de função</a>` : "";
 export const botaoInstalar = (classe = "btn") => emApp() ? "" : `<button class="${classe} js-instalar" onclick="instalarApp()">${ic("phone")} Instalar como app</button>`;
 window.instalarApp = async () => {
   if (pedidoInstalar) { pedidoInstalar.prompt(); await pedidoInstalar.userChoice; pedidoInstalar = null; return; }
@@ -129,7 +130,7 @@ export async function entrar(papel, titulo, aoEntrar) {
     const top = document.querySelector(".top");
     if (top && !top.querySelector(".js-sair")) top.insertAdjacentHTML("beforeend", `<button class="icbtn js-sair" title="Sair (${esc(s.nome)})" aria-label="Sair">${ic("logout")}</button>`);
     top?.querySelector(".js-sair")?.addEventListener("click", () => { if (confirm(`Sair da conta de ${s.nome}?`)) sair(); });
-    if (top && HUB() && !top.querySelector(".js-hub")) top.insertAdjacentHTML("afterbegin", `<a class="icbtn js-hub" href="equipe.html" title="Trocar de função" aria-label="Trocar de função">${ic("back")}</a>`);
+    if (top && HUB() && !top.querySelector(".js-hub")) top.insertAdjacentHTML("afterbegin", `<a class="icbtn js-hub" href="${HUBURL()}" title="Trocar de função" aria-label="Trocar de função">${ic("back")}</a>`);
     const sub = top?.querySelector(".ttl span"); if (sub) sub.textContent = `${s.nome} · ${CARGOS[s.papel]}`;
     // se o dono tirar a pessoa ou trocar o PIN dela, o aparelho sai na hora
     db.on(`equipe/${s.uid}`, async v => { if (!v || v.t > SESSAO.t || !PODE[papel].includes(v.papel)) { localStorage.removeItem(chave); if (papel !== "dono") await desligar(papel).catch(() => {}); location.reload(); } });
