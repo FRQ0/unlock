@@ -60,6 +60,8 @@ export interface GenerateOptions {
   /** Escala atual: células travadas são mantidas; com stabilityWeight, mexe o mínimo. */
   current?: Grid;
   stabilityWeight?: number;
+  /** quantas vezes tentar de novo (outra semente) se sobrar problema que não é falta de gente */
+  retries?: number;
 }
 
 /**
@@ -67,6 +69,17 @@ export interface GenerateOptions {
  * Determinístico para a mesma entrada e semente.
  */
 export function generateSchedule(input: ScheduleInput, opts: GenerateOptions = {}): ScheduleResult {
+  const temErro = (r: ScheduleResult) => r.violations.some((v) => v.severity === 'erro' && v.code !== 'COBERTURA');
+  let best = generateOnce(input, opts);
+  const tentativas = opts.retries ?? 3;
+  for (let k = 1; k <= tentativas && temErro(best); k++) {
+    const r = generateOnce(input, { ...opts, seed: (opts.seed ?? 1) * 101 + k, timeBudgetMs: Math.min(opts.timeBudgetMs ?? 2500, 1500) });
+    if (r.cost < best.cost) best = r;
+  }
+  return best;
+}
+
+function generateOnce(input: ScheduleInput, opts: GenerateOptions = {}): ScheduleResult {
   const t0 = Date.now();
   const seed = opts.seed ?? 1;
   const current = opts.current ? normalize(input, opts.current) : undefined;
