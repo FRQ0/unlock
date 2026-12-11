@@ -407,6 +407,8 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
           if (cells[d]?.t || cells[d + 1]?.t || ctx.closed.has(d) || ctx.closed.has(d + 1)) continue;
           if (input.unavailability.some((u) => u.employeeId === e.id && (u.date === input.dates[d] || u.date === input.dates[d + 1]))) continue;
           if (forcada(d) && forcada(d + 1)) continue;
+          // sábado e domingo juntos pode, quando o domingo (ou o sábado) é folga combinada (ex.: domingo da turma)
+          if (d === 5 && (ctx.fixo.has(`${e.id}|5`) || ctx.fixo.has(`${e.id}|6`))) continue;
           cost += W.FOLGA_SEGUIDA;
           if (out)
             out.push({
