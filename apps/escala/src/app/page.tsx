@@ -13,6 +13,8 @@ import { useApp } from '@/lib/store';
 const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
 const AUSENCIA: Record<string, string> = { ferias: 'FÉRIAS', atestado: 'ATESTADO', indisponivel: 'FALTA', folga: 'FOLGA' };
 const horario = (t: Pick<ShiftTemplate, 'start' | 'end'>) => `${hm(t.start)} às ${hm(t.end)}`;
+/** na célula: numa linha só, para ler fácil no papel ("12h–20h30") */
+const curto = (t: Pick<ShiftTemplate, 'start' | 'end'>) => `${hm(t.start)}–${hm(t.end)}`;
 
 function periodo(ws: string) {
   const a = parse(ws);
@@ -73,6 +75,9 @@ export default function Escala() {
   const ausencia = (emp: string, day: number): Unavailability | undefined => data.unavailability.find((u) => u.employeeId === emp && u.date === dates[day]);
   const usados = data.templates.filter((t) => Object.values(grid).some((row) => row.some((c) => c.t === t.id)));
   const manual = Object.values(grid).some((row) => row.some((c) => c.lock));
+  // folha numa página só: com muita gente imprime em pé (A4 retrato) e a linha encolhe para caber todo mundo
+  const retrato = emps.length > 16;
+  const alturaLinha = Math.max(20, Math.min(54, Math.floor(((retrato ? 1000 : 640) - 200 - grupos.length * 24) / Math.max(1, emps.length))));
 
   const salvarHist = () => setHist((h) => ({ ...h, [ws]: [...(h[ws] ?? []).slice(-19), { grid: structuredClone(grid), aus: structuredClone(data.unavailability) }] }));
   const mudar = (fn: (d: CompanyData, g: Grid) => void) => {
@@ -192,7 +197,8 @@ export default function Escala() {
         )}
 
         <div className="folha-wrap">
-          <article className="folha" style={{ ['--rh' as string]: emps.length <= 8 ? '54px' : emps.length <= 10 ? '44px' : emps.length <= 12 ? '36px' : emps.length <= 16 ? '29px' : '24px' }}>
+          {retrato && <style>{'@page { size: A4 portrait; margin: 8mm; }'}</style>}
+          <article className={retrato ? 'folha retrato' : 'folha'} style={{ ['--rh' as string]: `${alturaLinha}px` }}>
             <div className="f-topo">
               <img src={`${base}/marca/logo-fundo-claro.svg`} alt={data.company.name} width={179} height={52} />
               <div className="f-titulo">
@@ -257,7 +263,7 @@ export default function Escala() {
                                 onClick={() => setEdit({ emp: e.id, day: d })}
                                 aria-label={`${e.name}, ${DAYS_TITLE[d]}: ${t ? horario(t) : 'folga'}`}
                               >
-                                {t ? horario(t) : au ? AUSENCIA[au.kind] : 'FOLGA'}
+                                {t ? curto(t) : au ? AUSENCIA[au.kind] : 'FOLGA'}
                               </button>
                             </td>
                           );

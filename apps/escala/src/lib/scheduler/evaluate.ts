@@ -36,7 +36,7 @@ export const W = {
   MISSING_DAY: 400000, // CLT com mais folgas do que o regime (5x2 = exatamente 2 folgas)
   FOLGA_SEGUIDA: 10000, // as 2 folgas não podem ser em dias seguidos
   SPREAD: 300, // por par de colegas da mesma turma folgando no mesmo dia
-  OUTRO_TURNO: 200000, // fora do turno da pessoa: só quando é o único jeito de cumprir a lei (ex.: sábado de manhã antes do domingo)
+  OUTRO_TURNO: 20000, // fora do turno da pessoa: só quando ajuda muito (lei ou cobrir um buraco grande, ex.: sábado de manhã antes do domingo)
 };
 
 export interface Ctx {

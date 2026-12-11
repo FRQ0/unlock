@@ -202,6 +202,7 @@ export function generateSchedule(input: ScheduleInput, opts: GenerateOptions = {
   function finish(): ScheduleResult {
     const out: Violation[] = [];
     const final = bestGrid ?? grid;
+    polish(ctx, final, mutable, cands);
     // mantém a origem das células iguais à escala atual
     if (current) {
       for (const e of input.employees) {
@@ -215,6 +216,83 @@ export function generateSchedule(input: ScheduleInput, opts: GenerateOptions = {
     const plainCtx = prepare(input);
     const cost = evaluate(plainCtx, final, out);
     return { grid: final, cost, violations: dedupe(out), ms: Date.now() - t0 };
+  }
+}
+
+/** Acabamento: troca dias (e turnos) de cada pessoa enquanto melhorar. Resolve o que o sorteio deixou para trás. */
+function polish(ctx: Ctx, grid: Grid, mutable: boolean[][], cands: Cand[][][]) {
+  let cur = evaluate(ctx, grid);
+  for (let pass = 0; pass < 4; pass++) {
+    let melhorou = false;
+    ctx.emps.forEach((e, i) => {
+      const row = grid[e.id];
+      // troca dois dias
+      for (let a = 0; a < 7; a++)
+        for (let b = a + 1; b < 7; b++) {
+          if (!mutable[i][a] || !mutable[i][b]) continue;
+          const A = row[a];
+          const B = row[b];
+          if ((A.t ?? '') === (B.t ?? '')) continue;
+          const ca = fit(cands[i][a], B);
+          const cb = fit(cands[i][b], A);
+          if (!ca || !cb) continue;
+          row[a] = ca.t ? { t: ca.t, r: ca.r, o: 'auto' } : { t: null };
+          row[b] = cb.t ? { t: cb.t, r: cb.r, o: 'auto' } : { t: null };
+          const n = evaluate(ctx, grid);
+          if (n < cur) {
+            cur = n;
+            melhorou = true;
+          } else {
+            row[a] = A;
+            row[b] = B;
+          }
+        }
+      // muda o turno de um dia
+      for (let d = 0; d < 7; d++) {
+        if (!mutable[i][d]) continue;
+        const old = row[d];
+        for (const c of cands[i][d]) {
+          if (c.t === old.t && c.r === old.r) continue;
+          row[d] = c.t ? { t: c.t, r: c.r, o: 'auto' } : { t: null };
+          const n = evaluate(ctx, grid);
+          if (n < cur) {
+            cur = n;
+            melhorou = true;
+            break;
+          }
+          row[d] = old;
+        }
+      }
+    });
+    // duas colegas trocam folga entre si (a folga de uma vai para o dia da outra): o total de cada dia não muda
+    const n = ctx.emps.length;
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++) {
+        const ei = ctx.emps[i];
+        const ej = ctx.emps[j];
+        if (ctx.turma.get(ei.id) !== ctx.turma.get(ej.id)) continue;
+        const ri = grid[ei.id];
+        const rj = grid[ej.id];
+        for (let a = 0; a < 7; a++)
+          for (let b = 0; b < 7; b++) {
+            if (a === b || ri[a].t || !ri[b].t || !rj[a].t || rj[b].t) continue;
+            if (!mutable[i][a] || !mutable[i][b] || !mutable[j][a] || !mutable[j][b]) continue;
+            const ia = fit(cands[i][a], rj[a]);
+            const jb = fit(cands[j][b], ri[b]);
+            if (!ia || !jb) continue;
+            const old = [ri[a], ri[b], rj[a], rj[b]];
+            ri[a] = { t: ia.t, r: ia.r, o: 'auto' };
+            rj[b] = { t: jb.t, r: jb.r, o: 'auto' };
+            ri[b] = { t: null };
+            rj[a] = { t: null };
+            const v = evaluate(ctx, grid);
+            if (v < cur) {
+              cur = v;
+              melhorou = true;
+            } else [ri[a], ri[b], rj[a], rj[b]] = old;
+          }
+      }
+    if (!melhorou) break;
   }
 }
 
