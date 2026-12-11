@@ -240,7 +240,7 @@ describe('domingo revezado: a turma da tarde trabalha de manhã no domingo dela'
     ];
     d.opening = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, open: 240, close: day === 6 ? 720 : 1230, closed: false }));
     d.coverage = [{ id: 'c', role: 'balc', days: [0, 1, 2, 3, 4, 5, 6], start: 240, end: 720, min: 5 }];
-    d.noOffDays = [5];
+    d.noOffDays = []; // a turma da tarde folga no sábado antes do domingo dela (11h de descanso)
     d.laws = d.laws.map((l) => ({ ...l, daysOff: 2, regime: '5x2' as const, maxWeek: 44 }));
     const dom = (m: '' | 'F' | 'T') => ['', '', '', '', '', '', m] as ('' | 'F' | 'T')[];
     const mk = (id: string, turno: string, folgaA: boolean) => ({
