@@ -48,6 +48,7 @@ export interface CoverageRule {
   end: number;
   min: number;
   ideal?: number;
+  max?: number; // no máximo (ex.: balconistas sempre 5, nunca 6)
 }
 
 export interface LawProfile {
@@ -115,6 +116,7 @@ export interface ScheduleInput {
   closedDays?: number[]; // dias em que a loja fica fechada
   noOffDays?: number[]; // dias em que ninguém da CLT pode folgar
   semana?: 'a' | 'b'; // semana A ou B (para folgas que alternam)
+  semanaN?: number; // número da semana (para revezar quem troca de turno)
   opening?: { day: number; open: number; close: number; closed?: boolean }[]; // horário de funcionamento
   extraNeeds?: ExtraNeed[];
   prev?: {
