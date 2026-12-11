@@ -138,6 +138,30 @@ export function prepare(input: ScheduleInput, baseline?: Grid, stabilityWeight =
       ctx.opcoes.set(`${e.id}|${d}`, list);
     }
   }
+  // Dia trocado: se uma turma tem trabalho combinado no dia seguinte e, pela lei (descanso entre turnos),
+  // não pode fazer o turno dela na véspera (ex.: a tarde trabalha domingo cedo, não pode fechar no sábado),
+  // nessa véspera as turmas da mesma função trocam de turno sem custo.
+  const descanso = input.law.interjornadaH * 60;
+  const trocado = new Set<string>(); // `${função}|${dia}`
+  for (const e of emps) {
+    const t0 = e.turno ? tpl.get(e.turno) : undefined;
+    if (!t0) continue;
+    for (let d = 0; d < 6; d++) {
+      if (!ctx.naoFolga.has(`${e.id}|${d + 1}`)) continue;
+      const amanha = ctx.opcoes.get(`${e.id}|${d + 1}`) ?? [];
+      if (!amanha.length) continue;
+      const fim = t0.end > t0.start ? t0.end : t0.end + 1440;
+      if (amanha.every((o) => 1440 + (tpl.get(o.t)?.start ?? 0) - fim < descanso)) trocado.add(`${e.roles[0]}|${d}`);
+    }
+  }
+  if (trocado.size)
+    for (const e of emps)
+      for (let d = 0; d < 6; d++)
+        if (trocado.has(`${e.roles[0]}|${d}`))
+          ctx.opcoes.set(
+            `${e.id}|${d}`,
+            (ctx.opcoes.get(`${e.id}|${d}`) ?? []).map((o) => ({ t: o.t, r: o.r })),
+          );
   return ctx;
 }
 
@@ -522,7 +546,8 @@ export function evaluate(ctx: Ctx, grid: Grid, out?: Violation[]): number {
         const missing = inRange && have < need;
         if (inRange) {
           // a falta cresce mais que linear: melhor faltar 1 em dois dias do que 2 num dia só
-          if (missing) cost += ((W.COVER_MISSING * (need - have) * (need - have + 1)) / 2) * (d === 6 ? 1.5 : 1); // domingo pesa mais: só uma turma cobre
+          if (missing)
+            cost += ((W.COVER_MISSING * (need - have) * (need - have + 1)) / 2) * (d === 6 ? 1.5 : 1); // domingo pesa mais: só uma turma cobre
           else if (have < ideal) cost += W.BELOW_IDEAL * (ideal - have);
           const teto = ctx.maxCap[d][ri][s];
           if (have > teto) cost += W.ACIMA * (have - teto);

@@ -8,6 +8,7 @@ const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
 const ABAS = [
   { href: '/', label: 'Escala da semana' },
+  { href: '/mes/', label: 'Mês' },
   { href: '/equipe/', label: 'Equipe' },
   { href: '/horarios/', label: 'Horários e regras' },
 ];
@@ -66,5 +67,32 @@ export function Janela({ onClose, children }: { onClose: () => void; children: R
         {children}
       </div>
     </div>
+  );
+}
+
+type Grupo<R, E> = { r: R; emps: E[] };
+/** 'todas' = uma folha com todo mundo · 'cada' = uma folha por função · id da função = só ela */
+export function folhasPorFuncao<R extends { id: string }, E>(grupos: Grupo<R, E>[], funcao: string): Grupo<R, E>[][] {
+  if (funcao === 'todas') return [grupos];
+  if (funcao === 'cada') return grupos.map((g) => [g]);
+  const g = grupos.filter((x) => x.r.id === funcao);
+  return [g.length ? g : grupos];
+}
+
+/** Escolhe o que aparece e o que sai na impressão: todo mundo junto, uma folha por função ou uma função só. */
+export function EscolhaFuncao({ roles, value, onChange }: { roles: { id: string; name: string }[]; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="escolha-funcao">
+      <span>Mostrar</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="todas">Todas as funções juntas</option>
+        <option value="cada">Uma folha para cada função</option>
+        {roles.map((r) => (
+          <option key={r.id} value={r.id}>
+            Só {r.name.toLowerCase()}
+          </option>
+        ))}
+      </select>
+    </label>
   );
 }

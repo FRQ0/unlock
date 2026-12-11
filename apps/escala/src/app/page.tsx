@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
-import { Janela, Topo } from '@/components/ui';
+import { EscolhaFuncao, Janela, Topo, folhasPorFuncao } from '@/components/ui';
 import { addDays, dayMonth, longDate, parse, today, weekDates, weekStartOf } from '@/lib/dates';
 import { holidayOn, hoursOf, tplMap, tplOptions } from '@/lib/derive';
 import { buildInput, makeSchedule } from '@/lib/input';
@@ -44,6 +44,7 @@ export default function Escala() {
   const { data, update, toast } = useApp();
   const [ws, setWs] = useState(() => weekStartOf(today()));
   const [edit, setEdit] = useState<{ emp: string; day: number } | null>(null);
+  const [funcao, setFuncao] = useState('todas');
   const [hist, setHist] = useState<Record<string, { grid: Grid; aus: Unavailability[] }[]>>({});
   const s = data.schedules[ws];
 
@@ -75,9 +76,10 @@ export default function Escala() {
   const ausencia = (emp: string, day: number): Unavailability | undefined => data.unavailability.find((u) => u.employeeId === emp && u.date === dates[day]);
   const usados = data.templates.filter((t) => Object.values(grid).some((row) => row.some((c) => c.t === t.id)));
   const manual = Object.values(grid).some((row) => row.some((c) => c.lock));
-  // folha numa página só: com muita gente imprime em pé (A4 retrato) e a linha encolhe para caber todo mundo
-  const retrato = emps.length > 16;
-  const alturaLinha = Math.max(20, Math.min(54, Math.floor(((retrato ? 1000 : 640) - 200 - grupos.length * 24) / Math.max(1, emps.length))));
+  // uma folha com todo mundo, uma folha por função ou só uma função
+  const folhas = folhasPorFuncao(grupos, funcao);
+  // cada folha numa página só: com muita gente imprime em pé (A4 retrato) e a linha encolhe para caber todo mundo
+  const retrato = folhas.some((f) => f.reduce((n, g) => n + g.emps.length, 0) > 16);
 
   const salvarHist = () => setHist((h) => ({ ...h, [ws]: [...(h[ws] ?? []).slice(-19), { grid: structuredClone(grid), aus: structuredClone(data.unavailability) }] }));
   const mudar = (fn: (d: CompanyData, g: Grid) => void) => {
@@ -136,6 +138,7 @@ export default function Escala() {
             <button className="btn" onClick={() => gerar('nova')}>
               ⟳ Montar outra
             </button>
+            <EscolhaFuncao roles={grupos.map((g) => g.r)} value={funcao} onChange={setFuncao} />
             <button className="btn prim" onClick={() => window.print()}>
               🖨 Imprimir
             </button>
@@ -198,117 +201,127 @@ export default function Escala() {
 
         <div className="folha-wrap">
           {retrato && <style>{'@page { size: A4 portrait; margin: 8mm; }'}</style>}
-          <article className={retrato ? 'folha retrato' : 'folha'} style={{ ['--rh' as string]: `${alturaLinha}px` }}>
-            <div className="f-topo">
-              <img src={`${base}/marca/logo-fundo-claro.svg`} alt={data.company.name} width={179} height={52} />
-              <div className="f-titulo">
-                <h1>Escala da semana</h1>
-                <span>
-                  {periodo(ws)}
-                  {data.employees.some((e) => e.padrao?.b) && <> · Semana {(input.semana ?? 'a').toUpperCase()}</>}
-                </span>
-              </div>
-              <div className="f-info">
-                <span className="f-tag">
-                  Escala {law.regime} · {law.daysOff} folgas por semana
-                </span>
-                <br />
-                <b>Funcionamento:</b> {funcionamento(data)}
-                <br />
-                Até {law.maxWeek}h por semana · {law.interjornadaH}h de descanso entre um dia e outro
-              </div>
-            </div>
+          {folhas.map((fg) => {
+            const n = fg.reduce((k, g) => k + g.emps.length, 0);
+            const alturaLinha = Math.max(20, Math.min(54, Math.floor(((retrato ? 1000 : 640) - 200 - fg.length * 24) / Math.max(1, n))));
+            const titulo = funcao === 'todas' ? '' : fg[0].r.name;
+            const usadosAqui = usados.filter((t) => fg.some((g) => g.emps.some((e) => grid[e.id]?.some((c) => c.t === t.id))));
+            return (
+              <article key={fg.map((g) => g.r.id).join()} className={retrato ? 'folha retrato' : 'folha'} style={{ ['--rh' as string]: `${alturaLinha}px` }}>
+                <div className="f-topo">
+                  <img src={`${base}/marca/logo-fundo-claro.svg`} alt={data.company.name} width={179} height={52} />
+                  <div className="f-titulo">
+                    <h1>Escala da semana{titulo && <em className="f-funcao"> · {titulo}</em>}</h1>
+                    <span>
+                      {periodo(ws)}
+                      {data.employees.some((e) => e.padrao?.b) && <> · Semana {(input.semana ?? 'a').toUpperCase()}</>}
+                    </span>
+                  </div>
+                  <div className="f-info">
+                    <span className="f-tag">
+                      Escala {law.regime} · {law.daysOff} folgas por semana
+                    </span>
+                    <br />
+                    <b>Funcionamento:</b> {funcionamento(data)}
+                    <br />
+                    Até {law.maxWeek}h por semana · {law.interjornadaH}h de descanso entre um dia e outro
+                  </div>
+                </div>
 
-            <table className="grade">
-              <thead>
-                <tr>
-                  <th className="nomecol">Nome</th>
-                  {dates.map((dt, d) => {
-                    const h = holidayOn(data, dt);
-                    return (
-                      <th key={dt}>
-                        {DAYS_TITLE[d]}
-                        <small>{dayMonth(dt)}</small>
-                        {h && <span className="fer">{h.name}</span>}
-                      </th>
-                    );
-                  })}
-                  <th className="horascol">Horas</th>
-                </tr>
-              </thead>
-              <tbody>
-                {grupos.map(({ r, emps: lista }) => [
-                  <tr key={r.id} className="grupo">
-                    <td colSpan={9}>{r.name}</td>
-                  </tr>,
-                  ...lista.map((e) => {
-                    const h = hoursOf(data, grid, e.id);
-                    return (
-                      <tr key={e.id}>
-                        <td className="nome">{e.name}</td>
-                        {grid[e.id].map((c, d) => {
-                          if (closed.has(d))
-                            return (
-                              <td key={d}>
-                                <span className="c fechado">FECHADO</span>
-                              </td>
-                            );
-                          const t = c.t ? tpl.get(c.t) : undefined;
-                          const au = !t ? ausencia(e.id, d) : undefined;
-                          const cls = t ? t.color : au && au.kind !== 'folga' ? 'ausente' : 'folga';
-                          return (
-                            <td key={d}>
-                              <button
-                                className={`c ${cls}${c.lock ? ' mao' : ''}${errCell.has(`${e.id}:${d}`) ? ' erro' : ''}`}
-                                onClick={() => setEdit({ emp: e.id, day: d })}
-                                aria-label={`${e.name}, ${DAYS_TITLE[d]}: ${t ? horario(t) : 'folga'}`}
-                              >
-                                {t ? curto(t) : au ? AUSENCIA[au.kind] : 'FOLGA'}
-                              </button>
-                            </td>
-                          );
-                        })}
-                        <td className={`horas${h > law.maxWeek ? ' passou' : ''}`}>{fmtHours(h)}</td>
-                      </tr>
-                    );
-                  }),
-                ])}
-              </tbody>
-            </table>
+                <table className="grade">
+                  <thead>
+                    <tr>
+                      <th className="nomecol">Nome</th>
+                      {dates.map((dt, d) => {
+                        const h = holidayOn(data, dt);
+                        return (
+                          <th key={dt}>
+                            {DAYS_TITLE[d]}
+                            <small>{dayMonth(dt)}</small>
+                            {h && <span className="fer">{h.name}</span>}
+                          </th>
+                        );
+                      })}
+                      <th className="horascol">Horas</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {fg.map(({ r, emps: lista }) => [
+                      <tr key={r.id} className="grupo">
+                        <td colSpan={9}>{r.name}</td>
+                      </tr>,
+                      ...lista.map((e) => {
+                        const h = hoursOf(data, grid, e.id);
+                        return (
+                          <tr key={e.id}>
+                            <td className="nome">{e.name}</td>
+                            {grid[e.id].map((c, d) => {
+                              if (closed.has(d))
+                                return (
+                                  <td key={d}>
+                                    <span className="c fechado">FECHADO</span>
+                                  </td>
+                                );
+                              const t = c.t ? tpl.get(c.t) : undefined;
+                              const au = !t ? ausencia(e.id, d) : undefined;
+                              const cls = t ? t.color : au && au.kind !== 'folga' ? 'ausente' : 'folga';
+                              return (
+                                <td key={d}>
+                                  <button
+                                    className={`c ${cls}${c.lock ? ' mao' : ''}${errCell.has(`${e.id}:${d}`) ? ' erro' : ''}`}
+                                    onClick={() => setEdit({ emp: e.id, day: d })}
+                                    aria-label={`${e.name}, ${DAYS_TITLE[d]}: ${t ? horario(t) : 'folga'}`}
+                                  >
+                                    {t ? curto(t) : au ? AUSENCIA[au.kind] : 'FOLGA'}
+                                  </button>
+                                </td>
+                              );
+                            })}
+                            <td className={`horas${h > law.maxWeek ? ' passou' : ''}`}>{fmtHours(h)}</td>
+                          </tr>
+                        );
+                      }),
+                    ])}
+                  </tbody>
+                </table>
 
-            <div className="f-pe">
-              <div className="legenda">
-                {usados.map((t) => (
-                  <span key={t.id}>
-                    <i style={{ background: `var(--t-${t.color})` }} />
-                    {horario(t)} ({fmtHours(workHours(t))}
-                    {t.breakMin ? `, ${t.breakMin >= 60 ? hm(t.breakMin) : `${t.breakMin} min`} de intervalo` : ''})
+                <div className="f-pe">
+                  <div className="legenda">
+                    {usadosAqui.map((t) => (
+                      <span key={t.id}>
+                        <i style={{ background: `var(--t-${t.color})` }} />
+                        {horario(t)} ({fmtHours(workHours(t))}
+                        {t.breakMin ? `, ${t.breakMin >= 60 ? hm(t.breakMin) : `${t.breakMin} min`} de intervalo` : ''})
+                      </span>
+                    ))}
+                    <span>
+                      <i style={{ background: 'repeating-linear-gradient(135deg,#f4f1ec 0 3px,#e2dcd2 3px 6px)' }} />
+                      Folga
+                    </span>
+                    {manual && (
+                      <span className="noprint">
+                        <i style={{ background: 'var(--laranja)', width: 8, height: 8, borderRadius: 9 }} />
+                        mudado à mão
+                      </span>
+                    )}
+                    <p>Trocas de folga só com o responsável. Confira seu horário toda segunda-feira.</p>
+                  </div>
+                  <div className="assina">
+                    <div>Responsável</div>
+                    <div>Data</div>
+                  </div>
+                </div>
+                <div className="f-rodape">
+                  <span>
+                    {data.company.name} · Escala da semana de {periodo(ws)}
                   </span>
-                ))}
-                <span>
-                  <i style={{ background: 'repeating-linear-gradient(135deg,#f4f1ec 0 3px,#e2dcd2 3px 6px)' }} />
-                  Folga
-                </span>
-                {manual && (
-                  <span className="noprint">
-                    <i style={{ background: 'var(--laranja)', width: 8, height: 8, borderRadius: 9 }} />
-                    mudado à mão
+                  <span>
+                    Impressa em {dayMonth(today())}/{today().slice(0, 4)}
                   </span>
-                )}
-                <p>Trocas de folga só com o responsável. Confira seu horário toda segunda-feira.</p>
-              </div>
-              <div className="assina">
-                <div>Responsável</div>
-                <div>Data</div>
-              </div>
-            </div>
-            <div className="f-rodape">
-              <span>
-                {data.company.name} · Escala da semana de {periodo(ws)}
-              </span>
-              <span>Impressa em {dayMonth(today())}/{today().slice(0, 4)}</span>
-            </div>
-          </article>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </main>
 
@@ -365,7 +378,12 @@ function EditarDia({
       </p>
       <div className="opcoes">
         {opts.map((t) => (
-          <button key={t.id} className={cell.t === t.id ? 'on' : ''} style={{ background: `var(--t-${t.color})` }} onClick={() => onSet({ t: t.id, r: role, lock: true, o: 'manual' })}>
+          <button
+            key={t.id}
+            className={cell.t === t.id ? 'on' : ''}
+            style={{ background: `var(--t-${t.color})` }}
+            onClick={() => onSet({ t: t.id, r: role, lock: true, o: 'manual' })}
+          >
             {horario(t)} <small>{fmtHours(workHours(t))} de trabalho</small>
           </button>
         ))}
