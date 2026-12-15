@@ -264,6 +264,22 @@
   .flink{display:block;margin:12px auto 0;font-size:12.5px;color:var(--mute);text-decoration:underline}
   .fine{display:flex;align-items:center;gap:8px;justify-content:center;font-size:12px;color:var(--mute);margin-top:14px}
   .fine .i{color:var(--lime)}
+  /* catálogo de prêmios (clube de pontos) */
+  .fbar{height:8px;border-radius:8px;background:rgba(244,241,234,.1);overflow:hidden;margin-top:4px}
+  .fbar i{display:block;height:100%;border-radius:8px;background:var(--lime);box-shadow:0 0 12px rgba(0,191,0,.5);transition:width .4s}
+  .cat-t{font-family:var(--display);font-style:italic;font-weight:900;font-size:17px;margin:18px 0 10px}
+  .cat{display:grid;gap:8px}
+  .pr{display:flex;align-items:center;gap:12px;padding:10px;border-radius:16px;background:var(--bg3);border:1px solid var(--line2)}
+  .pr.ok{border-color:rgba(0,191,0,.4)}
+  .pr.quer{border-color:var(--cyan);background:rgba(242,166,90,.08)}
+  .pr .ph{width:52px;height:52px;flex:0 0 52px;border-radius:12px;overflow:hidden;background:#1a1726;display:flex;align-items:center;justify-content:center;font-size:24px}
+  .pr .tx{flex:1;min-width:0}
+  .pr .tx b{display:block;font-size:14px;font-weight:700;line-height:1.25}
+  .pr .tx span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+  .pr .tx span.pp{color:var(--lime);font-weight:700}
+  .pr button{flex:0 0 auto;height:38px;padding:0 14px;border-radius:12px;background:var(--lime);color:#08060E;font-weight:800;font-size:13.5px}
+  .pr button:disabled{background:rgba(244,241,234,.08);color:var(--mute)}
+  .pr button.sair{background:transparent;border:1px solid var(--line2);color:var(--ink)}
 
   /* prévia da tela de início */
   .phone{position:relative;margin:2px auto 16px;width:100%;height:150px;border-radius:22px;overflow:hidden;background:
@@ -456,7 +472,7 @@
 
       <div class="bar rise" style="--d:9">
         <button class="wa" onclick="openSheet('sheetPromo')"><span class="bi"><span data-i="mega"></span></span><span class="bt"><b>Promoções</b><span>No WhatsApp</span></span></button>
-        <button class="fidb" onclick="abrirFid()"><span class="bi"><span data-i="star"></span></span><span class="bt"><b>Fidelidade</b><span id="fidBadge">Ganhe prêmios</span></span><span class="prog" id="fidProg" hidden><i></i></span></button>
+        <button class="fidb" onclick="abrirFid()"><span class="bi"><span data-i="star"></span></span><span class="bt"><b>Pontos</b><span id="fidBadge">Ganhe prêmios</span></span><span class="prog" id="fidProg" hidden><i></i></span></button>
       </div>
     </div>
   </section>
@@ -572,7 +588,7 @@
       <div class="perk"><span class="pi"><span data-i="cake"></span></span><span><b>Mimo de aniversário</b><span>Um agrado especial no seu mês.</span></span></div>
     </div>
     <div class="opts">
-      <button class="opt" onclick="abrirFid()"><span class="oi" style="background:rgba(242,166,90,.15);color:var(--cyan)"><span data-i="star"></span></span><span>Cartão fidelidade<small id="fidSub">Junte selos e ganhe prêmio</small></span></button>
+      <button class="opt" onclick="abrirFid()"><span class="oi" style="background:rgba(242,166,90,.15);color:var(--cyan)"><span data-i="star"></span></span><span>Clube de pontos<small id="fidSub">Junte pontos e troque por prêmios</small></span></button>
       <button class="opt" onclick="seguirCanal()"><span class="oi" style="background:#25D366;color:#fff"><span data-i="mega"></span></span><span>Seguir o canal <span class="rec">RECOMENDADO</span><small>Você só recebe. Ninguém vê o seu número, nem a gente.</small></span></button>
       <button class="opt" onclick="avaliarGoogle()"><span class="oi" style="background:#fff;color:#FBBC04"><span data-i="star"></span></span><span>Avaliar no Google<small>Conte como foi a sua visita</small></span></button>
     </div>
@@ -582,7 +598,7 @@
 
   <div class="sheet" id="sheetFid">
     <div class="grab"></div>
-    <div class="sh"><span class="ico" style="color:var(--cyan);background:rgba(242,166,90,.12);border-color:rgba(242,166,90,.3)"><span data-i="star"></span></span><h2>Cartão<br>fidelidade</h2></div>
+    <div class="sh"><span class="ico" style="color:var(--cyan);background:rgba(242,166,90,.12);border-color:rgba(242,166,90,.3)"><span data-i="star"></span></span><h2>Clube de<br>pontos</h2></div>
     <div id="fidCorpo"></div>
   </div>
 
@@ -592,8 +608,8 @@
 <script type="module">
 import { sugerir } from "./sugestao.js";
 import { arrastarParaFechar } from "./gestos.js";
-import { FID, PREMIO, meuCartao, guardarCartao, criarCartao, celularValido, caminhoCartao, caminhoMesa, marcarNaMesa, selosValendo, vencido, regraTexto, podeGanharAgora, proximoSelo, quandoTexto } from "./fidelidade.js";
-import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, esc, ic, hidratar } from "./sistema.js";
+import { FID, CATALOGO, MAIS_BARATO, premioPorId, pts, meuCartao, guardarCartao, criarCartao, celularValido, caminhoCartao, caminhoMesa, marcarNaMesa, pedirPremio, pontosValendo, vencido, regraTexto, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
+import { CONFIG, MENU, ITEM, db, mini, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, esc, ic, hidratar } from "./sistema.js";
 const brl = v => (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
 const $ = id => document.getElementById(id);
 const expor = o => Object.assign(window, o); // funções usadas pelos botões do HTML
@@ -742,7 +758,7 @@ async function enviarSacola() {
   try {
     const id = await db.add("solicitacoes", { mesa: MESA, status: "aberto", criado: Date.now(), itens, ...(obs ? { obs } : {}) });
     minhas.push(id); sessionStorage.setItem(CH_MINHAS, JSON.stringify(minhas.slice(-20)));
-    // quem tem cartão fidelidade e pediu daqui da mesa já entra para ganhar o selo
+    // quem está no clube de pontos e pediu daqui da mesa já entra para ganhar os pontos
     const cf = meuCartao(); if (cf && !fidNaMesa[cf.k]) marcarNaMesa(MESA, cf).catch(() => {});
     sacola = {}; sacSug = new Set(); $("sacObs").value = ""; guardarSacola(); desenharSacola();
     go("sHome"); navigator.vibrate?.([12, 40, 12]); toast("Pedido enviado! O garçom já vai confirmar");
@@ -991,7 +1007,7 @@ function toast(msg) {
   clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2600);
 }
 
-/* ===================== CARTÃO FIDELIDADE ===================== */
+/* ===================== CLUBE DE PONTOS (antes: cartão fidelidade) ===================== */
 let fidCartao = null, fidNaMesa = {}, fidOff = null;
 function ouvirCartao() {
   fidOff?.(); fidOff = null; fidCartao = null;
@@ -1001,28 +1017,44 @@ function ouvirCartao() {
 }
 db.on(caminhoMesa(MESA), v => { fidNaMesa = v || {}; desenharFid(); });
 function abrirFid() { desenharFid(); openSheet("sheetFid"); }
+// próximo prêmio que o cliente ainda não alcança (para a barrinha)
+const proximoPremio = n => CATALOGO.find(p => p.pontos > n) || null;
+function linhaPremio(p, n, quer, podeTrocar) {
+  const tem = n >= p.pontos, eQuer = quer === p.id;
+  const acao = eQuer ? `<button class="sair" onclick="trocarPremio('')">Desistir</button>`
+    : podeTrocar && tem && !quer ? `<button onclick="trocarPremio('${p.id}')">Trocar</button>`
+    : `<button disabled>${tem ? "Trocar" : `Faltam ${p.pontos - n}`}</button>`;
+  return `<div class="pr ${eQuer ? "quer" : tem ? "ok" : ""}"><span class="ph">${mini(p.item)}</span>
+    <span class="tx"><b>${esc(p.nome)}</b><span class="pp">${pts(p.pontos)}</span></span>${acao}</div>`;
+}
 function desenharFid() {
   const c = meuCartao(), el = $("fidCorpo");
-  const n = selosValendo(fidCartao), meta = FID.meta;
-  $("fidBadge").textContent = c ? (n >= meta ? "Prêmio liberado!" : `${n} de ${meta} selos`) : "Ganhe prêmios";
-  $("fidProg").hidden = !c; $("fidProg").firstElementChild.style.width = `${Math.min(100, n / meta * 100)}%`;
-  $("fidSub").textContent = c ? `${n} de ${meta} selos` : `Junte selos e ganhe ${PREMIO?.nome || "um prêmio"}`;
+  const n = pontosValendo(fidCartao), prox = proximoPremio(n);
+  const alcancaveis = CATALOGO.filter(p => p.pontos <= n).length;
+  const alvo = prox ? prox.pontos : (CATALOGO[CATALOGO.length - 1]?.pontos || 1);
+  $("fidBadge").textContent = c ? (alcancaveis ? "Prêmio liberado!" : pts(n)) : "Ganhe prêmios";
+  $("fidProg").hidden = !c; $("fidProg").firstElementChild.style.width = `${Math.min(100, n / alvo * 100)}%`;
+  $("fidSub").textContent = c ? `${pts(n)} · ${alcancaveis ? `${alcancaveis} prêmio${alcancaveis > 1 ? "s" : ""} para trocar` : `faltam ${prox ? prox.pontos - n : 0} para o 1º prêmio`}` : "Junte pontos e troque por prêmios";
+  const catalogo = q => `<div class="cat-t">Prêmios</div><div class="cat">${CATALOGO.map(p => linhaPremio(p, n, q, !!c)).join("")}</div>`;
   if (!c) {
-    el.innerHTML = `<p class="sub">Junte <b>${meta} selos</b> e ganhe <b>${esc(PREMIO?.nome || "um prêmio")}</b>. Leva 10 segundos, sem baixar nada.</p>
+    el.innerHTML = `<p class="sub">A cada <b>R$ 1</b> gasto você ganha <b>${pts(FID.pontosPorReal || 1)}</b> e troca por prêmios. O primeiro sai com ${pts(MAIS_BARATO?.pontos || 0)}. Leva 10 segundos, sem baixar nada.</p>
       <div class="fform"><input id="fNome" placeholder="Seu nome" maxlength="30" autocomplete="given-name"><input id="fTel" placeholder="Seu celular com DDD" inputmode="tel" maxlength="16" autocomplete="tel"></div>
-      <button class="big" onclick="criarFid()">Criar meu cartão ${ic("arrow")}</button>
+      <button class="big" onclick="criarFid()">Entrar no clube ${ic("arrow")}</button>
       <div class="fine">${ic("shield")}Guardamos só o seu nome e os 4 últimos dígitos.</div>
+      ${catalogo(null)}
       <p class="sub" style="margin-top:14px;font-size:12.5px">${esc(regraTexto())}</p>`;
     return;
   }
-  const naMesa = !!fidNaMesa[c.k], premio = n >= meta, jaHoje = fidCartao && !podeGanharAgora(fidCartao);
-  el.innerHTML = `<div class="fcard"><div class="fh"><img src="logo.png" alt=""><span><b>${esc(c.nome)}</b><span>final ${esc(c.final)}</span></span><span class="n">${Math.min(n, meta)}<small>de ${meta}</small></span></div>
-      <div class="dots">${Array.from({ length: meta }, (_, i) => i < n ? `<i class="f">${ic("star")}</i>` : i === meta - 1 ? `<i class="p">${ic("gift")}</i>` : `<i>${i + 1}</i>`).join("")}</div>
-      <div class="fmsg">${premio ? `<b>Prêmio liberado!</b> Peça ao garçom: ${esc(PREMIO?.nome || "")}.` : `Faltam <b>${meta - n} selo${meta - n > 1 ? "s" : ""}</b> para ganhar <b>${esc(PREMIO?.nome || "o prêmio")}</b>.`}${vencido(fidCartao) ? " Seus selos antigos venceram, mas hoje você já começa de novo." : ""}</div></div>
-    ${premio ? `<div class="fpremio">🎁 Mostre esta tela ao garçom. Ele lança o prêmio na sua comanda, de graça.</div>` : ""}
-    ${jaHoje ? `<div class="fpremio" style="color:var(--ink)">${ic("clock")} Você já ganhou o selo desta visita. O próximo vale a partir de <b>${quandoTexto(proximoSelo(fidCartao))}</b>.</div>`
-      : naMesa ? `<div class="fok">${ic("check")} Você está na mesa ${MESA}. O selo entra quando a conta for fechada.</div>`
-             : `<button class="big" onclick="fidNaMesaAgora()">Ganhar selo nesta visita ${ic("arrow")}</button>`}
+  const minha = fidNaMesa[c.k], naMesa = !!minha, quer = minha?.quer && premioPorId(minha.quer) ? minha.quer : null;
+  const jaHoje = fidCartao && !podeGanharAgora(fidCartao);
+  el.innerHTML = `<div class="fcard"><div class="fh"><img src="logo.png" alt=""><span><b>${esc(c.nome)}</b><span>final ${esc(c.final)}</span></span><span class="n">${n.toLocaleString("pt-BR")}<small>pontos</small></span></div>
+      <div class="fbar"><i style="width:${Math.min(100, n / alvo * 100)}%"></i></div>
+      <div class="fmsg">${prox ? `Faltam <b>${pts(prox.pontos - n)}</b> para <b>${esc(prox.nome)}</b>.` : `<b>Você já pode trocar por qualquer prêmio!</b>`}${alcancaveis && prox ? ` Você já pode trocar por ${alcancaveis} prêmio${alcancaveis > 1 ? "s" : ""}.` : ""}${vencido(fidCartao) ? " Seus pontos antigos venceram, mas hoje você já começa de novo." : ""}</div></div>
+    ${quer ? `<div class="fpremio">🎁 Você pediu <b>${esc(premioPorId(quer).nome)}</b>. O garçom confirma e lança na sua comanda, de graça.</div>` : ""}
+    ${jaHoje ? `<div class="fpremio" style="color:var(--ink)">${ic("clock")} Você já ganhou os pontos desta visita. A próxima vale a partir de <b>${quandoTexto(proximoPonto(fidCartao))}</b>.</div>`
+      : naMesa ? `<div class="fok">${ic("check")} Você está na mesa ${MESA}. Os pontos entram quando a conta for fechada.</div>`
+             : `<button class="big" onclick="fidNaMesaAgora()">Ganhar pontos nesta visita ${ic("arrow")}</button>`}
+    ${catalogo(quer)}
     <p class="sub" style="margin-top:12px;font-size:12.5px">${esc(regraTexto())}</p>
     <button class="flink" onclick="sairFid()">Não é você? Trocar de cartão</button>`;
 }
@@ -1033,14 +1065,21 @@ async function criarFid() {
   try {
     const c = await criarCartao(nome, tel);
     await marcarNaMesa(MESA, c);
-    ouvirCartao(); navigator.vibrate?.([12, 40, 12]); toast("Cartão criado! O primeiro selo entra hoje");
-  } catch (e) { console.warn(e); toast("Não deu para criar agora. Tente de novo"); }
+    ouvirCartao(); navigator.vibrate?.([12, 40, 12]); toast("Pronto! Os pontos de hoje entram ao fechar a conta");
+  } catch (e) { console.warn(e); toast("Não deu para entrar agora. Tente de novo"); }
 }
-async function fidNaMesaAgora() { const c = meuCartao(); if (!c) return; await marcarNaMesa(MESA, c); navigator.vibrate?.(10); toast("Pronto! O selo entra quando fechar a conta"); }
+async function fidNaMesaAgora() { const c = meuCartao(); if (!c) return; await marcarNaMesa(MESA, c); navigator.vibrate?.(10); toast("Pronto! Os pontos entram quando fechar a conta"); }
+async function trocarPremio(id) {
+  const c = meuCartao(); if (!c) return;
+  const p = id && premioPorId(id);
+  if (p && pontosValendo(fidCartao) < p.pontos) { toast("Ainda faltam pontos para este prêmio"); return; }
+  try { await pedirPremio(MESA, c, id); navigator.vibrate?.(10); toast(p ? "Pedido! O garçom confirma e lança na comanda" : "Troca cancelada"); }
+  catch (e) { console.warn(e); toast("Não deu agora. Tente de novo"); }
+}
 function sairFid() { guardarCartao(null); ouvirCartao(); }
 ouvirCartao();
 
-expor({ abrirFid, criarFid, fidNaMesaAgora, sairFid, go, open3d, abrirItem, like, setMode, openSheet, closeSheets, step, callWaiter, askBill, cancelStatus, toast, seguirCanal, verPar, pedirSugestao, addSacola, menosSacola, abrirSacola, enviarSacola, avaliarGoogle, pedirAvaliacao });
+expor({ abrirFid, criarFid, fidNaMesaAgora, trocarPremio, sairFid, go, open3d, abrirItem, like, setMode, openSheet, closeSheets, step, callWaiter, askBill, cancelStatus, toast, seguirCanal, verPar, pedirSugestao, addSacola, menosSacola, abrirSacola, enviarSacola, avaliarGoogle, pedirAvaliacao });
 desenharSacola();
 
 /* ===================== INÍCIO ===================== */

@@ -86,6 +86,9 @@
   .fid .pc{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(242,166,90,.15)}
   .fid .pc:first-of-type{border-top:0}
   .fid .pc .nm{flex:1;min-width:0;font-size:14px}
+  .fid .pc{flex-wrap:wrap}
+  .fid .quer{flex-basis:100%;font-size:13px;color:var(--cyan);font-weight:700}
+  .fid select{height:38px;max-width:100%;border-radius:10px;border:1px solid var(--line2);background:var(--bg3);color:var(--ink);padding:0 8px;font:600 13px Inter,sans-serif}
   .fid .pc .nm b{display:block}
   .fid .pc .nm span{font-size:12px;color:var(--mute)}
   .fid .pc .btn{height:36px;font-size:12.5px;padding:0 11px}
@@ -173,7 +176,7 @@
 <script type="module">
 import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
 import { sugerir } from "./sugestao.js";
-import { FID, PREMIO, caminhoMesa, caminhoCartao, lerUmaVez, selosValendo, selosDaVisita, darSelos, resgatar, podeGanharAgora, proximoSelo, quandoTexto } from "./fidelidade.js";
+import { FID, CATALOGO, premioPorId, pts, caminhoMesa, caminhoCartao, lerUmaVez, pontosValendo, pontosDaVisita, darPontos, resgatar, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
 import { entrar, topo, aviso, folhas, abas, selo, hidratar } from "./equipe.js";
 
 hidratar();
@@ -200,8 +203,13 @@ entrar("garcom", "Garçom", () => {
   });
   db.on("pedidos", v => { pedidos = v || {}; alertaProntos(); desenhar(); });
   db.on("esgotados", v => { esgotados = v || {}; });
-  // cartões fidelidade marcados nas mesas (e os selos de cada um)
+  // cartões do clube de pontos marcados nas mesas (e os pontos de cada um)
+  let querVisto = null;
   db.on("fidmesa", async v => {
+    // cliente escolheu um prêmio no celular: avisa o garçom
+    const quer = Object.entries(v || {}).flatMap(([mesa, m]) => Object.values(m || {}).filter(x => x && x.quer).map(x => [mesa, x]));
+    if (querVisto) quer.filter(([mesa, x]) => !querVisto.has(`${mesa}:${x.final}:${x.quer}`)).forEach(([mesa, x]) => { const p = premioPorId(x.quer); if (p) { aviso(`Mesa ${mesa}: ${x.nome} quer trocar pontos por ${p.nome}`); apito("chamado"); } });
+    querVisto = new Set(quer.map(([mesa, x]) => `${mesa}:${x.final}:${x.quer}`));
     fidMesas = v || {};
     const ks = new Set(Object.values(fidMesas).flatMap(m => Object.keys(m || {})));
     await Promise.all([...ks].filter(k => !(k in fidCartoes)).map(async k => { fidCartoes[k] = await lerUmaVez(caminhoCartao(k)); }));
@@ -371,25 +379,39 @@ function desenharMesa() {
   document.getElementById("mFechar").disabled = !com.length;
 }
 
-// ---------- cartão fidelidade ----------
+// ---------- clube de pontos ----------
 function caixaFid(mesa) {
   const m = fidMesas[mesa] || {}, ks = Object.keys(m);
   if (!ks.length) return "";
-  return `<div class="fid"><div class="tt">${ic("star")}Cartão fidelidade nesta mesa</div>${ks.map(k => {
-    const c = fidCartoes[k], n = selosValendo(c);
-    const hoje = c && !podeGanharAgora(c);
-    return `<div class="pc"><div class="nm"><b>${esc(m[k].nome)}</b><span>final ${esc(m[k].final)} · ${n}/${FID.meta} selos${hoje ? ` · já ganhou selo, próximo ${quandoTexto(proximoSelo(c))}` : ""}</span></div>
-      ${n >= FID.meta ? `<button class="btn lime" data-resgatar="${k}">${ic("gift")} Lançar prêmio</button>` : ""}
-      <button class="btn ghost" data-tirarfid="${k}" aria-label="Tirar da mesa">${ic("x")}</button></div>`;
+  return `<div class="fid"><div class="tt">${ic("star")}Clube de pontos nesta mesa</div>${ks.map(k => {
+    const c = fidCartoes[k], n = pontosValendo(c), quer = premioPorId(m[k].quer);
+    const hoje = c && !podeGanharAgora(c), daPra = CATALOGO.filter(p => p.pontos <= n);
+    // o cliente já escolheu no celular: o garçom só confirma. Senão, escolhe com o cliente na lista.
+    const acao = quer ? (n >= quer.pontos ? `<button class="btn lime" data-resgatar="${k}" data-premio="${quer.id}">${ic("gift")} Confirmar prêmio</button>` : "")
+      : daPra.length ? `<select data-escolha="${k}"><option value="">Trocar por…</option>${daPra.map(p => `<option value="${p.id}">${esc(p.nome)} (${p.pontos})</option>`).join("")}</select>` : "";
+    return `<div class="pc"><div class="nm"><b>${esc(m[k].nome)}</b><span>final ${esc(m[k].final)} · ${pts(n)}${hoje ? ` · já ganhou pontos hoje, próxima visita ${quandoTexto(proximoPonto(c))}` : ""}</span></div>
+      ${acao}
+      <button class="btn ghost" data-tirarfid="${k}" aria-label="Tirar da mesa">${ic("x")}</button>
+      ${quer ? `<div class="quer">🎁 Pediu: ${esc(quer.nome)} (${pts(quer.pontos)})${n < quer.pontos ? " · pontos não bastam" : ""}</div>` : ""}</div>`;
   }).join("")}</div>`;
+}
+async function lancarPremio(b, k, id) {
+  const p = premioPorId(id); if (!p) return;
+  b.disabled = true;
+  const ok = await resgatar(mesaAberta, k, id);
+  if (ok) { fidCartoes[k] = await lerUmaVez(caminhoCartao(k)); aviso(`Prêmio lançado: ${p.nome}`); desenharMesa(); }
+  else { b.disabled = false; aviso("Esse cartão ainda não tem pontos suficientes"); }
 }
 document.getElementById("mCorpo").addEventListener("click", async e => {
   const b = e.target.closest("[data-resgatar],[data-tirarfid]"); if (!b) return;
   if (b.dataset.tirarfid) { await db.del(`${caminhoMesa(mesaAberta)}/${b.dataset.tirarfid}`); aviso("Cartão tirado desta mesa"); return; }
-  b.disabled = true;
-  const ok = await resgatar(mesaAberta, b.dataset.resgatar);
-  if (ok) { fidCartoes[b.dataset.resgatar] = await lerUmaVez(caminhoCartao(b.dataset.resgatar)); aviso(`Prêmio lançado: ${PREMIO.nome}`); desenharMesa(); }
-  else { b.disabled = false; aviso("Esse cartão ainda não tem selos suficientes"); }
+  lancarPremio(b, b.dataset.resgatar, b.dataset.premio);
+});
+document.getElementById("mCorpo").addEventListener("change", e => {
+  const s = e.target.closest("[data-escolha]"); if (!s || !s.value) return;
+  const p = premioPorId(s.value);
+  if (p && confirm(`Lançar ${p.nome} de graça e descontar ${p.pontos} pontos?`)) lancarPremio(s, s.dataset.escolha, p.id);
+  else s.value = "";
 });
 
 // ---------- novo pedido ----------
@@ -471,14 +493,14 @@ document.getElementById("mFechar").onclick = () => {
   document.getElementById("fTitulo").textContent = `Mesa ${mesaAberta}`;
   document.getElementById("fTotal").textContent = brl(fTot);
   const fmk = Object.entries(fidMesas[mesaAberta] || {});
-  const g = fmk.length ? selosDaVisita(fTot / fmk.length) : 0;
+  const g = fmk.length ? pontosDaVisita(fTot / fmk.length) : 0;
   const ganham = fmk.filter(([k]) => !fidCartoes[k] || podeGanharAgora(fidCartoes[k])).map(([, c]) => c);
   const jaHoje = fmk.filter(([k]) => fidCartoes[k] && !podeGanharAgora(fidCartoes[k]));
   let fc = document.getElementById("fFid");
   if (!fc) { fc = document.createElement("p"); fc.id = "fFid"; fc.className = "fidc"; document.getElementById("fDiv").after(fc); }
-  fc.innerHTML = !fmk.length ? "" : `${ic("star")} ` + (!g ? `Conta abaixo de ${brl(FID.minimo)} por pessoa: não ganha selo desta vez.`
-    : (ganham.length ? `Ao confirmar, ${ganham.map(c => esc(c.nome)).join(", ")} ganha${ganham.length > 1 ? "m" : ""} <b>${g} selo${g > 1 ? "s" : ""}</b> no cartão fidelidade.` : "")
-      + jaHoje.map(([k, c]) => ` ${esc(c.nome)} já ganhou selo nas últimas ${FID.intervaloHoras || 12} h: o próximo vale ${quandoTexto(proximoSelo(fidCartoes[k]))}.`).join(""));
+  fc.innerHTML = !fmk.length ? "" : `${ic("star")} ` + (!g ? `Conta abaixo de ${brl(FID.minimo)} por pessoa: não ganha pontos desta vez.`
+    : (ganham.length ? `Ao confirmar, ${ganham.map(c => esc(c.nome)).join(", ")} ganha${ganham.length > 1 ? "m" : ""} <b>${pts(g)}</b>${ganham.length > 1 ? " cada" : ""} no clube de pontos.` : "")
+      + jaHoje.map(([k, c]) => ` ${esc(c.nome)} já ganhou pontos nas últimas ${FID.intervaloHoras || 12} h: a próxima visita vale ${quandoTexto(proximoPonto(fidCartoes[k]))}.`).join(""));
   document.getElementById("fDiv").textContent = ch ? (ch.pagamentos ? `O cliente já dividiu: ${resumoFormas(ch.pagamentos)}. Confira e confirme.` : `O cliente pediu para pagar no ${ch.pagamento}.`) : "Como o cliente vai pagar?";
   desenharPartesG(); F.abrir("shConta");
 };
@@ -508,17 +530,17 @@ document.getElementById("fOk").onclick = async () => {
   await Promise.all(lista(chamados).filter(c => String(c.mesa) === String(mesaAberta) && c.status !== "ok").map(c => db.patch(`chamados/${c.id}`, { status: "ok", tOk: agora })));
   const mesaFechada = mesaAberta;
   F.fechar(); aviso(`Mesa ${mesaFechada} fechada · ${resumoFormas(fForm)}`);
-  // cartão fidelidade: selos da visita para quem marcou presença na mesa
+  // clube de pontos: pontos da visita para quem marcou presença na mesa
   try {
-    const ganhos = await darSelos(mesaFechada, fTot);
+    const ganhos = await darPontos(mesaFechada, fTot);
     const com = ganhos.filter(x => x.ganho), hoje = ganhos.filter(x => x.jaGanhou), erro = ganhos.filter(x => x.erro);
     const msgs = [];
-    if (com.length) msgs.push(`${com.length > 1 ? `${com.length} cartões ganharam` : `${com[0].nome} ganhou`} selo no cartão fidelidade`);
-    hoje.forEach(x => msgs.push(`${x.nome} já ganhou selo hoje. Próximo ${quandoTexto(x.proximo)}`));
-    erro.forEach(x => msgs.push(`Não deu para dar o selo de ${x.nome}`));
+    if (com.length) msgs.push(com.length > 1 ? `${com.length} cartões ganharam pontos no clube` : `${com[0].nome} ganhou ${pts(com[0].ganho)}`);
+    hoje.forEach(x => msgs.push(`${x.nome} já ganhou pontos hoje. Próxima ${quandoTexto(x.proximo)}`));
+    erro.forEach(x => msgs.push(`Não deu para dar os pontos de ${x.nome}`));
     msgs.forEach((m, i) => setTimeout(() => aviso(m), 2600 * (i + 1)));
     ganhos.forEach(x => delete fidCartoes[x.k]);
-  } catch (e) { console.warn("Não deu para dar os selos", e); }
+  } catch (e) { console.warn("Não deu para dar os pontos", e); }
 };
 </script>
 </body>

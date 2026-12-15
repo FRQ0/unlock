@@ -14,14 +14,27 @@ export const CONFIG = {
   pins: { garcom: "1111", cozinha: "2222", dono: "1234" },
   // quando a conta é paga, o cliente é convidado a avaliar no Google (abre direto a caixa de avaliação)
   googleAvaliar: "https://search.google.com/local/writereview?placeid=ChIJ3-_GvXKxvJQRN6alZ-yXQY4",
-  // Cartão fidelidade: "que gastem mais e voltem mais"
+  // Clube de pontos (substituiu o cartão de selos): o cliente junta pontos e troca por prêmios do catálogo.
+  // Para mudar: altere os números abaixo. O "id" do prêmio é o id do item em cardapio-dados.js.
   fidelidade: {
-    meta: 10,              // selos para ganhar o prêmio
-    minimo: 60,            // conta por pessoa (R$) para ganhar 1 selo na visita
-    dobroAcima: 150,       // conta por pessoa (R$) que vale 2 selos
-    validadeDias: 90,      // sem voltar por esse tempo, os selos vencem
-    intervaloHoras: 12,    // 1 visita com selo a cada 12 h (fechou a conta e abriu outra no mesmo dia não ganha de novo)
-    premio: "c334",        // item do cardápio que é o prêmio
+    pontosPorReal: 1,      // pontos por R$ 1 da conta (a conta é dividida entre os cartões da mesa)
+    minimo: 20,            // conta por pessoa (R$) a partir da qual ganha pontos
+    validadeDias: 90,      // sem voltar por esse tempo, os pontos vencem
+    intervaloHoras: 12,    // ganha pontos em 1 visita a cada 12 h (evita a mesma pessoa somar em 2 mesas)
+    pontosPorSelo: 60,     // quem tinha selos do cartão antigo: cada selo vira 60 pontos
+    // catálogo de prêmios: do mais barato ao mais caro
+    premios: [
+      { id: "c69",  pontos: 80 },    // Coca-Cola 310ml (R$ 7,50)
+      { id: "c107", pontos: 80 },    // Guaraná Antártica 350ml (R$ 7,50)
+      { id: "c104", pontos: 200 },   // Suco de laranja 500ml (R$ 18)
+      { id: "c01",  pontos: 300 },   // Sunomono (R$ 26)
+      { id: "c63",  pontos: 300 },   // Canapé banana com creme de avelã (R$ 28)
+      { id: "c334", pontos: 350 },   // Hot roll banana com creme de avelã (R$ 32), o prêmio do cartão antigo
+      { id: "c50",  pontos: 350 },   // Temaki skin (R$ 29)
+      { id: "c39",  pontos: 450 },   // Hot roll tradicional (R$ 38)
+      { id: "c09",  pontos: 800 },   // Combo leve (R$ 69)
+      { id: "c12",  pontos: 1500 },  // Combo pra dois (R$ 124)
+    ],
   },
 };
 
