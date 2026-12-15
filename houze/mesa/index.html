@@ -472,7 +472,7 @@
 
       <div class="bar rise" style="--d:9">
         <button class="wa" onclick="openSheet('sheetPromo')"><span class="bi"><span data-i="mega"></span></span><span class="bt"><b>Promoções</b><span>No WhatsApp</span></span></button>
-        <button class="fidb" onclick="abrirFid()"><span class="bi"><span data-i="star"></span></span><span class="bt"><b>Pontos</b><span id="fidBadge">Ganhe prêmios</span></span><span class="prog" id="fidProg" hidden><i></i></span></button>
+        <button class="fidb" onclick="abrirFid()"><span class="bi"><span data-i="star"></span></span><span class="bt"><b id="fidTit">Clube de pontos</b><span id="fidBadge">Ganhe prêmios</span></span><span class="prog" id="fidProg" hidden><i></i></span></button>
       </div>
     </div>
   </section>
@@ -1032,7 +1032,9 @@ function desenharFid() {
   const n = pontosValendo(fidCartao), prox = proximoPremio(n);
   const alcancaveis = CATALOGO.filter(p => p.pontos <= n).length;
   const alvo = prox ? prox.pontos : (CATALOGO[CATALOGO.length - 1]?.pontos || 1);
-  $("fidBadge").textContent = c ? (alcancaveis ? "Prêmio liberado!" : pts(n)) : "Ganhe prêmios";
+  // botão de baixo: quem já está no clube vê os pontos no lugar do nome
+  $("fidTit").textContent = c ? pts(n) : "Clube de pontos";
+  $("fidBadge").textContent = c ? (alcancaveis ? "Troque por prêmio!" : prox ? `Faltam ${prox.pontos - n} p/ prêmio` : "Veja os prêmios") : "Ganhe prêmios";
   $("fidProg").hidden = !c; $("fidProg").firstElementChild.style.width = `${Math.min(100, n / alvo * 100)}%`;
   $("fidSub").textContent = c ? `${pts(n)} · ${alcancaveis ? `${alcancaveis} prêmio${alcancaveis > 1 ? "s" : ""} para trocar` : `faltam ${prox ? prox.pontos - n : 0} para o 1º prêmio`}` : "Junte pontos e troque por prêmios";
   const catalogo = q => `<div class="cat-t">Prêmios</div><div class="cat">${CATALOGO.map(p => linhaPremio(p, n, q, !!c)).join("")}</div>`;
