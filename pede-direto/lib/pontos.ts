@@ -17,7 +17,7 @@ type ProdutoBase = { nome: string; preco: number | string; ativo?: boolean; esgo
 export function premiosPadrao(produtos: ProdutoBase[]): Premio[] {
   const vistos = new Set<string>();
   const cand = produtos
-    .filter((p) => p.ativo !== false && !p.esgotado && Number(p.preco) >= 5)
+    .filter((p) => p.ativo !== false && !p.esgotado && Number(p.preco) >= 10)
     .sort((a, b) => Number(a.preco) - Number(b.preco))
     .filter((p) => { const k = p.nome.trim().toLowerCase(); if (vistos.has(k)) return false; vistos.add(k); return true; });
   let escolhidos = cand;

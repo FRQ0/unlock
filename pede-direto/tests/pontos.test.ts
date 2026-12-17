@@ -12,10 +12,10 @@ describe('pontos', () => {
     expect(pontosLigado({ tipo: 'off' })).toBe(false);
   });
   it('sugere até 6 prêmios do cardápio', () => {
-    const prods = Array.from({ length: 12 }, (_, i) => ({ nome: `Item ${i}`, preco: 5 + i * 10 }));
+    const prods = Array.from({ length: 12 }, (_, i) => ({ nome: `Item ${i}`, preco: 10 + i * 10 }));
     const p = premiosPadrao(prods);
     expect(p).toHaveLength(6);
-    expect(p[0]).toEqual({ nome: 'Item 0', pontos: 50, valor: 5 });
+    expect(p[0]).toEqual({ nome: 'Item 0', pontos: 100, valor: 10 });
     expect(p[5].nome).toBe('Item 11');
   });
   it('usa os prêmios salvos e descarta os inválidos', () => {
