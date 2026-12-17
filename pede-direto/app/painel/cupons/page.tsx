@@ -44,7 +44,7 @@ export default async function Pagina() {
         </table>
         {cupons.length === 0 && <div className="vazio"><b>Nenhum cupom</b>Crie o cupom do panfleto da sacola (ex.: DIRETO10).</div>}
       </div>
-      {!!premios && <p className="peq" style={{ marginTop: 10 }}>{premios} cupom(ns) de prêmio da fidelidade gerados automaticamente para clientes.</p>}
+      {!!premios && <p className="peq" style={{ marginTop: 10 }}>{premios} cupom(ns) de prêmio trocados com pontos pelos clientes.</p>}
     </>
   );
 }

@@ -32,7 +32,7 @@ const loja = must(await sb.from('pd_lojas').insert({
   endereco: 'Rua Exemplo, 100 · Centro', cidade: 'Frutal', chave_pix: 'pix@pizzariadobeto.com.br', nome_pix: 'Pizzaria do Beto', cidade_pix: 'Frutal',
   taxa_ifood: 27, meta_direto: 50, google_review_url: 'https://search.google.com/local/writereview?placeid=EXEMPLO',
   horarios, modo_abertura: 'aberta', pedido_minimo: 30, tempo_entrega: '40 a 55 min',
-  fidelidade: { tipo: 'selos', meta: 8, premio: '1 pizza grande', premio_valor: 69, cashback_pct: 5 },
+  fidelidade: { tipo: 'pontos' },
   cupom_sacola: 'DIRETO10', oferta_sacola: 'Na próxima, peça direto e ganhe R$ 10 de desconto',
   plano: 'pro', assinatura_status: 'ativa', assinatura_vence: new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10),
 }).select('*').single());

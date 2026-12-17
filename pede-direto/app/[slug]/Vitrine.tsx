@@ -4,14 +4,15 @@ import { useRouter } from 'next/navigation';
 import { estaAberta, proximaAbertura } from '@/lib/horario';
 import { Ic } from '@/lib/icones';
 import { brl, linkWhats } from '@/lib/formato';
-import type { Bairro, Categoria, Fidelidade, Grupo, ItemCarrinho, Loja, Produto } from '@/lib/tipos';
-import { criarPedido, meuPerfil, previa, type DadosPedido } from './acoes';
+import type { Bairro, Categoria, Fidelidade, Grupo, ItemCarrinho, Loja, Premio, Produto } from '@/lib/tipos';
+import { criarPedido, meuPerfil, previa, trocarPremio, type DadosPedido } from './acoes';
+import { pontosLigado, proximoPremio, pts } from '@/lib/pontos';
 
 type LojaPublica = {
   slug: string; nome: string; cor: string; logo_url: string | null; capa_url: string | null; whatsapp: string | null; instagram: string | null;
   endereco: string | null; cidade: string | null; pedido_minimo: number; tempo_entrega: string | null;
   horarios: Loja['horarios']; modo_abertura: Loja['modo_abertura']; cancelada: boolean;
-  aceita_entrega: boolean; aceita_retirada: boolean; pagamentos: { pix: boolean; dinheiro: boolean; cartao: boolean }; fidelidade: Fidelidade;
+  aceita_entrega: boolean; aceita_retirada: boolean; pagamentos: { pix: boolean; dinheiro: boolean; cartao: boolean }; fidelidade: Fidelidade; premios: Premio[];
 };
 type Perfil = Awaited<ReturnType<typeof meuPerfil>>;
 type Linha = ItemCarrinho & { chave: string };
@@ -93,6 +94,12 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
     setToast(item.sug ? `${mapa.get(item.produto_id)?.nome || 'Item'} adicionado` : 'Adicionado ao carrinho');
   }
 
+  function trocou(r: { codigo: string; nome: string; valor: number; validade: string; saldo: number }) {
+    setPerfil((p) => p ? { ...p, selos: r.saldo, premios: [{ codigo: r.codigo, valor: r.valor, validade: r.validade, nome: r.nome }, ...p.premios] } : p);
+    setCupomUrl(r.codigo);
+    setToast(`Prêmio trocado: ${r.nome}`);
+  }
+
   function pedirDeNovo() {
     if (!perfil?.ultimo) return;
     let n = 0;
@@ -144,9 +151,10 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
               </div>
               {perfil.ultimo && <button className="btn btn-acento btn-pq" onClick={pedirDeNovo} disabled={!aberta}><Ic n="pedido" />Pedir de novo</button>}
             </div>
-            <Fidel f={loja.fidelidade} selos={perfil.selos} cashback={perfil.cashback} />
+            {pontosLigado(loja.fidelidade) && <Pontos slug={loja.slug} premios={loja.premios} saldo={perfil.selos} onTroca={trocou} />}
             {perfil.premios.map((p) => (
-              <div key={p.codigo} className="aviso a-ok" style={{ marginTop: 10 }}><Ic n="presente" /><div><b>Você ganhou: {loja.fidelidade.premio}!</b> Cupom <b>{p.codigo}</b>{Number(p.valor) > 0 ? ` (vale ${brl(Number(p.valor))})` : ''}. Use no próximo pedido.</div></div>
+              <div key={p.codigo} className="aviso a-ok" style={{ marginTop: 10 }}><Ic n="presente" /><div><b>Seu prêmio: {p.nome}</b> · cupom <b>{p.codigo}</b>{Number(p.valor) > 0 ? ` (vale ${brl(Number(p.valor))})` : ''}. Coloque o item no carrinho e use o cupom.
+                {cupomUrl !== p.codigo && <button className="btn btn-txt btn-pq" style={{ padding: 0, marginLeft: 6 }} onClick={() => { setCupomUrl(p.codigo); setToast('Cupom guardado para o seu pedido'); }}>Usar no próximo pedido</button>}</div></div>
             ))}
             {perfil.ultimo && perfil.ultimo.status !== 'entregue' && (
               <a className="btn-txt btn" href={`/${loja.slug}/pedido/${perfil.ultimo.token}`}>Acompanhar pedido #{perfil.ultimo.numero} <Ic n="seta" /></a>
@@ -154,8 +162,8 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
           </section>
         )}
 
-        {!perfil && loja.fidelidade?.tipo !== 'off' && (
-          <div className="vt-fid-chamada"><Ic n="presente" /><span>{loja.fidelidade.tipo === 'selos' ? <>A cada pedido direto{loja.fidelidade.minimo ? <> a partir de <b>{brl(loja.fidelidade.minimo)}</b></> : null} você ganha 1 selo (1 a cada 12 horas). Com <b>{loja.fidelidade.meta}</b>, ganha <b>{loja.fidelidade.premio}</b>.</> : <>Pedindo direto, <b>{loja.fidelidade.cashback_pct}%</b> do valor volta pra você usar no próximo pedido.</>}</span></div>
+        {!perfil && pontosLigado(loja.fidelidade) && loja.premios.length > 0 && (
+          <div className="vt-fid-chamada"><Ic n="presente" /><span>Pedindo direto, <b>cada R$ 1 vira 1 ponto</b>. Troque por prêmios como {loja.premios.slice(0, 3).map((p) => p.nome).join(', ')}, a partir de <b>{pts(loja.premios[0].pontos)}</b>.</span></div>
         )}
 
         {destaques.length > 0 && (
@@ -222,14 +230,47 @@ export default function Vitrine(props: { loja: LojaPublica; aberta: boolean; pro
   );
 }
 
-function Fidel({ f, selos, cashback }: { f: Fidelidade; selos: number; cashback: number }) {
-  if (!f || f.tipo === 'off') return null;
-  if (f.tipo === 'cashback') return <div className="vt-fid"><span className="rot">Seu crédito</span><b className="num" style={{ fontSize: 22 }}>{brl(cashback)}</b><span className="peq">Usa no checkout. {f.cashback_pct}% de cada pedido direto volta pra você.</span></div>;
-  const meta = Math.max(2, Number(f.meta) || 10);
+/** Clube de pontos: saldo, quanto falta para o próximo prêmio e o catálogo para trocar. */
+function Pontos({ slug, premios, saldo, onTroca }: { slug: string; premios: Premio[]; saldo: number; onTroca: (r: { codigo: string; nome: string; valor: number; validade: string; saldo: number }) => void }) {
+  const [confirmar, setConfirmar] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const prox = proximoPremio(saldo, premios);
+  const chave = (p: Premio) => `${p.nome}|${p.pontos}`;
+  async function trocar(p: Premio) {
+    if (confirmar !== chave(p)) { setConfirmar(chave(p)); setErro(null); return; }
+    setEnviando(true); setErro(null);
+    try {
+      const tk = localStorage.getItem(`pd_cli_${slug}`) || '';
+      const r = await trocarPremio(slug, tk, { nome: p.nome, pontos: p.pontos });
+      if (r.ok) { onTroca(r.dados); setConfirmar(null); } else setErro(r.erro);
+    } catch { setErro('Não deu para trocar agora. Tente de novo.'); }
+    setEnviando(false);
+  }
   return (
     <div className="vt-fid">
-      <div className="entre"><span className="rot">Cartão fidelidade</span><span className="peq">Faltam {meta - selos} para {f.premio}</span></div>
-      <div className="vt-selos">{Array.from({ length: meta }, (_, i) => <i key={i} className={i < selos ? 'on' : ''}>{i < selos ? <Ic n="ok" /> : i + 1}</i>)}</div>
+      <div className="entre"><span className="rot">Seus pontos</span><b className="num" style={{ fontSize: 22 }}>{pts(saldo)}</b></div>
+      {prox && (
+        <>
+          <div className="barra"><i style={{ width: `${Math.min(100, (saldo / prox.pontos) * 100)}%` }} /></div>
+          <span className="peq">Faltam {pts(prox.pontos - saldo)} para {prox.nome}. Cada R$ 1 em pedido direto vira 1 ponto.</span>
+        </>
+      )}
+      {premios.length > 0 && (
+        <div className="vt-premios">
+          {premios.map((p) => {
+            const pode = saldo >= p.pontos;
+            const conf = confirmar === chave(p);
+            return (
+              <div key={chave(p)} className={`vt-premio ${pode ? 'on' : ''}`}>
+                <span><b>{p.nome}</b><span className="peq">{pts(p.pontos)}</span></span>
+                {pode && <button className={`btn btn-pq ${conf ? 'btn-acento' : 'btn-con'}`} disabled={enviando} onClick={() => trocar(p)}>{conf ? 'Confirmar troca' : 'Trocar'}</button>}
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {erro && <span className="peq" style={{ color: 'var(--erro, #ef4e4e)' }}>{erro}</span>}
     </div>
   );
 }
@@ -464,7 +505,7 @@ function Checkout(props: {
     if (r.ok) props.onFeito(r.dados.pedido, r.dados.cliente); else setErro(r.erro);
   }
 
-  const podeCashback = !!perfil && perfil.cashback > 0 && loja.fidelidade.tipo === 'cashback';
+  const podeCashback = !!perfil && perfil.cashback > 0; // crédito que sobrou do cashback antigo ainda pode ser usado
 
   return (
     <div className="vt-fundo" onClick={props.onFechar}>

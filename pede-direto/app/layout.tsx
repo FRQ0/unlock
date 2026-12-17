@@ -9,7 +9,7 @@ const mono = Geist_Mono({ subsets: ['latin'], weight: ['500'], variable: '--f-mo
 const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: 'italic', variable: '--f-serif', display: 'swap', preload: false });
 
 export const metadata: Metadata = {
-  title: { default: 'Pede Direto · Queiroz Gestão', template: '%s · Pede Direto' },
+  title: { default: 'Queiroz Delivery', template: '%s · Queiroz Delivery' },
   description: 'Delivery próprio sem taxa por pedido. O cliente pede direto com você e volta toda semana.',
   icons: { icon: '/marca/icone-laranja.svg' },
 };

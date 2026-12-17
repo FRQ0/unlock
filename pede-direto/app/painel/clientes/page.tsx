@@ -4,6 +4,7 @@ import { brl, dataHora, linkWhats, ORIGEM_NOME, telefoneBonito } from '@/lib/for
 import { Ic } from '@/lib/icones';
 import type { Cliente } from '@/lib/tipos';
 import { siteUrl } from '@/lib/site';
+import { pontosLigado, pts } from '@/lib/pontos';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,7 +38,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
       </div>
       <div className="card rolar" style={{ padding: 0 }}>
         <table className="tabela">
-          <thead><tr><th>Cliente</th><th>Origem</th><th className="v">Pedidos</th><th className="v">Gastou</th><th>Último pedido</th><th>Fidelidade</th><th></th></tr></thead>
+          <thead><tr><th>Cliente</th><th>Origem</th><th className="v">Pedidos</th><th className="v">Gastou</th><th>Último pedido</th><th className="v">Pontos</th><th></th></tr></thead>
           <tbody>
             {clientes.map((c) => (
               <tr key={c.id}>
@@ -46,7 +47,7 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<{
                 <td className="v">{c.pedidos_count}</td>
                 <td className="v">{brl(Number(c.total_gasto))}</td>
                 <td className="peq">{c.ultimo_pedido_em ? dataHora(c.ultimo_pedido_em) : '—'}</td>
-                <td className="peq">{loja.fidelidade.tipo === 'selos' ? `${c.selos}/${loja.fidelidade.meta} selos` : loja.fidelidade.tipo === 'cashback' ? brl(Number(c.cashback)) : '—'}</td>
+                <td className="v">{pontosLigado(loja.fidelidade) ? pts(c.selos) : '—'}</td>
                 <td><a className="btn btn-zap btn-pq" target="_blank" rel="noopener" href={linkWhats(c.telefone, f === 'sumindo' ? `Oi, ${c.nome.split(' ')[0]}! Tá sumido(a) da ${loja.nome} 😅 Separamos um mimo pra você voltar: ${loja.cupom_sacola ? `cupom ${loja.cupom_sacola} em ` : ''}${url}` : `Oi, ${c.nome.split(' ')[0]}! Aqui é da ${loja.nome}.`)} aria-label="WhatsApp"><Ic n="zap" /></a></td>
               </tr>
             ))}

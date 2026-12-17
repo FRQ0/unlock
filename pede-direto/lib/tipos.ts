@@ -12,7 +12,10 @@ export type Categoria = { id: string; loja_id: string; nome: string; ordem: numb
 export type Bairro = { id: string; loja_id: string; nome: string; taxa: number; ativo: boolean };
 
 export type Horario = { ativo: boolean; abre: string; fecha: string };
-export type Fidelidade = { tipo: 'selos' | 'cashback' | 'off'; meta: number; premio: string; cashback_pct: number; premio_valor?: number; minimo?: number };
+/** Prêmio do clube de pontos: nome, quantos pontos custa e quanto vale o cupom que o cliente ganha (R$). */
+export type Premio = { nome: string; pontos: number; valor: number };
+/** tipo 'pontos' é o clube de pontos (R$ 1 = 1 ponto). 'selos' e 'cashback' são de lojas antigas e hoje também funcionam como pontos. */
+export type Fidelidade = { tipo: 'pontos' | 'selos' | 'cashback' | 'off'; meta?: number; premio?: string; cashback_pct?: number; premio_valor?: number; minimo?: number; premios?: Premio[] };
 
 export type Loja = {
   id: string; slug: string; nome: string; cor: string; logo_url: string | null; capa_url: string | null;
@@ -50,7 +53,9 @@ export type Endereco = { rua: string; numero: string; complemento?: string; refe
 
 export type Cliente = {
   id: string; loja_id: string; telefone: string; nome: string; token: string; endereco: Endereco | null;
-  origem: string | null; aniversario: string | null; opt_in: boolean; selos: number; cashback: number;
+  origem: string | null; aniversario: string | null; opt_in: boolean;
+  /** Saldo de pontos do clube (a coluna se chama selos desde o cartão antigo). */
+  selos: number; cashback: number;
   total_gasto: number; pedidos_count: number; ultimo_pedido_em: string | null; criado_em: string;
 };
 

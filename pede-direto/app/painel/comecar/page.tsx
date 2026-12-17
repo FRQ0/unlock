@@ -19,7 +19,7 @@ export default async function Pagina() {
     { ok: !!loja.chave_pix, t: 'Chave Pix', d: 'O cliente paga direto na sua conta, sem taxa.', href: '/painel/configuracoes' },
     { ok: !!loja.google_review_url, t: 'Link de avaliação do Google', d: 'Depois da entrega, o cliente avalia você.', href: '/painel/configuracoes' },
     { ok: (peds || 0) > 0, t: 'Faça um pedido de teste', d: 'Peça no seu próprio cardápio e veja chegar no painel.', href: `/${loja.slug}` },
-    { ok: false, t: 'Imprima os panfletos da sacola', d: 'Comece o desmame já no próximo pedido do iFood.', href: '/painel/desmame/panfleto' },
+    { ok: false, t: 'Imprima os panfletos da sacola', d: 'Comece a sair do iFood já no próximo pedido.', href: '/painel/desmame/panfleto' },
   ];
   const feitos = passos.filter((p) => p.ok).length;
   return (

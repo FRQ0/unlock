@@ -26,8 +26,8 @@ export default async function Pagina() {
 
   return (
     <>
-      <div className="pn-topo"><h1>Desmame do iFood</h1><a className="btn btn-pri" href="/painel/desmame/panfleto" target="_blank"><Ic n="imprimir" />Imprimir panfletos da sacola</a></div>
-      <p className="lead" style={{ marginTop: -10, marginBottom: 20 }}>O iFood te apresenta o cliente. Aqui você faz ele pedir direto na próxima vez. Sem sair do iFood: ele continua como vitrine para cliente novo.</p>
+      <div className="pn-topo"><h1>Sair do iFood</h1><a className="btn btn-pri" href="/painel/desmame/panfleto" target="_blank"><Ic n="imprimir" />Imprimir panfletos da sacola</a></div>
+      <p className="lead" style={{ marginTop: -10, marginBottom: 20 }}>O iFood te apresenta o cliente. Aqui você faz ele pedir direto na próxima vez. O iFood continua como vitrine para cliente novo.</p>
 
       <div className="grade g3" style={{ marginBottom: 18 }}>
         <div className="kpi forte"><span className="rot">Economia este mês</span><strong>{brl(n.economiaMes)}</strong><span className="peq">taxa de {n.taxa}% que ficou com você</span></div>
@@ -38,7 +38,7 @@ export default async function Pagina() {
       <section className="card" style={{ marginBottom: 18 }}>
         <h2 className="h3">Como funciona em 4 passos</h2>
         <div className="grade g4" style={{ marginTop: 14 }}>
-          {[['imprimir', 'Imprima o panfleto', 'QR + cupom. Vai dentro de toda sacola do iFood.'], ['qr', 'Cliente escaneia', 'Cai no seu cardápio com o cupom já aplicado.'], ['pedido', 'Pede direto', 'Sem taxa pra você. Nome e telefone ficam com você.'], ['presente', 'Volta sempre', 'Fidelidade e promoções fazem ele voltar.']].map(([ic, t, d], i) => (
+          {[['imprimir', 'Imprima o panfleto', 'QR + cupom. Vai dentro de toda sacola do iFood.'], ['qr', 'Cliente escaneia', 'Cai no seu cardápio com o cupom já aplicado.'], ['pedido', 'Pede direto', 'Sem taxa pra você. Nome e telefone ficam com você.'], ['presente', 'Volta sempre', 'Pontos e promoções fazem ele voltar.']].map(([ic, t, d], i) => (
             <div key={t} className="pilha" style={{ gap: 6 }}><span className="tag t-la" style={{ alignSelf: 'flex-start' }}>Passo {i + 1}</span><Ic n={ic} style={{ width: 26, height: 26, color: 'var(--laranja)' }} /><b>{t}</b><span className="peq">{d}</span></div>
           ))}
         </div>
@@ -86,7 +86,7 @@ export default async function Pagina() {
       </div>
 
       <section className="card" style={{ marginTop: 18 }}>
-        <h2 className="h3">Ajustes do desmame</h2>
+        <h2 className="h3">Ajustes da saída do iFood</h2>
         <FormAcao acao={salvarDesmame} className="grade g4" style={{ marginTop: 14, alignItems: 'end' }}>
           <label className="campo">Sua taxa no iFood (%)<input name="taxa_ifood" inputMode="decimal" defaultValue={loja.taxa_ifood} /><small>Plano básico 12%, entrega iFood 23%+, com pagamento online ~27%.</small></label>
           <label className="campo">Meta de pedidos diretos (%)<input name="meta_direto" inputMode="numeric" defaultValue={loja.meta_direto} /></label>

@@ -13,7 +13,8 @@ import { subirArquivo } from '@/lib/upload';
 import { creditarFidelidade, estornarCancelamento } from '@/lib/fidelidade';
 import { corValida } from '@/lib/cor';
 import { normalizarTelefone } from '@/lib/formato';
-import type { Grupo, Pedido, StatusPedido } from '@/lib/tipos';
+import type { Grupo, Pedido, Premio, StatusPedido } from '@/lib/tipos';
+import { MAX_PREMIOS, limparPremios } from '@/lib/pontos';
 
 type R = { ok: boolean; erro?: string; msg?: string };
 const num = (v: FormDataEntryValue | null, pad = 0) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : pad; };
@@ -294,15 +295,10 @@ export async function salvarConfig(fd: FormData): Promise<R> {
     const pagamentos = { pix: fd.get('pg_pix') === 'on', dinheiro: fd.get('pg_dinheiro') === 'on', cartao: fd.get('pg_cartao') === 'on' };
     if (!pagamentos.pix && !pagamentos.dinheiro && !pagamentos.cartao) return { ok: false, erro: 'Deixe pelo menos uma forma de pagamento.' };
     if (pagamentos.pix && !txt(fd.get('chave_pix'))) return { ok: false, erro: 'Para aceitar Pix, preencha a chave Pix.' };
-    const tipoF = String(fd.get('fid_tipo'));
     const dados: Record<string, unknown> = {
       nome, whatsapp: tel, instagram: txt(fd.get('instagram'), 40) || null, endereco: txt(fd.get('endereco'), 140) || null, cidade: txt(fd.get('cidade'), 60) || null,
       cor: corValida(txt(fd.get('cor'))), chave_pix: txt(fd.get('chave_pix'), 80) || null, nome_pix: txt(fd.get('nome_pix'), 25) || null, cidade_pix: txt(fd.get('cidade_pix'), 15) || null,
       google_review_url: google || null, pagamentos,
-      fidelidade: {
-        tipo: ['selos', 'cashback', 'off'].includes(tipoF) ? tipoF : 'off', meta: Math.min(30, Math.max(2, Math.floor(num(fd.get('fid_meta'), 10)))),
-        premio: txt(fd.get('fid_premio'), 60) || 'um prêmio', premio_valor: Math.max(0, num(fd.get('fid_premio_valor'))), minimo: Math.max(0, num(fd.get('fid_minimo'))), cashback_pct: Math.min(30, Math.max(0, num(fd.get('fid_cashback'), 5))),
-      },
     };
     const logo = await subirArquivo(lojaId, fd.get('logo'), ['imagem']);
     const capa = await subirArquivo(lojaId, fd.get('capa'), ['imagem']);
@@ -311,6 +307,24 @@ export async function salvarConfig(fd: FormData): Promise<R> {
     await db().from('pd_lojas').update(dados).eq('id', lojaId);
     rv('/painel', 'layout');
     return { ok: true, msg: 'Configurações salvas' };
+  } catch (e) { return falha(e); }
+}
+
+/* ---------- pontos ---------- */
+export async function salvarPontos(fd: FormData): Promise<R> {
+  try {
+    const { loja, lojaId } = await exigirDono();
+    const lista: Partial<Premio>[] = [];
+    for (let i = 0; i < MAX_PREMIOS; i++) lista.push({ nome: txt(fd.get(`nome_${i}`), 60), pontos: num(fd.get(`pontos_${i}`)), valor: num(fd.get(`valor_${i}`)) });
+    const preenchidos = lista.filter((p) => String(p.nome || '').length > 0);
+    const premios = limparPremios(preenchidos);
+    if (premios.length < preenchidos.length) return { ok: false, erro: 'Confira os prêmios: cada um precisa de nome e de 10 pontos ou mais.' };
+    const ligado = fd.get('ligado') === 'on';
+    if (ligado && !premios.length) return { ok: false, erro: 'Cadastre pelo menos um prêmio.' };
+    const antigo = (loja.fidelidade || {}) as Record<string, unknown>;
+    await db().from('pd_lojas').update({ fidelidade: { ...antigo, tipo: ligado ? 'pontos' : 'off', premios } }).eq('id', lojaId);
+    rv('/painel', 'layout');
+    return { ok: true, msg: ligado ? 'Prêmios salvos' : 'Pontos desligados' };
   } catch (e) { return falha(e); }
 }
 

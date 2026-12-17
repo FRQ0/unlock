@@ -2,7 +2,9 @@ import { exigirLoja } from '@/lib/auth';
 import { numerosLoja } from '@/lib/numeros';
 import { estaAberta } from '@/lib/horario';
 import { brl } from '@/lib/formato';
+import { Suspense } from 'react';
 import Quadro from './Quadro';
+import Resultados from './Resultados';
 import Abertura from './Abertura';
 import SalaoAgora from './SalaoAgora';
 import { salaoDaLoja } from '@/lib/salao';
@@ -32,7 +34,7 @@ export default async function Inicio() {
             <div style={{ position: 'relative', zIndex: 1, minWidth: 220 }}>
               <div className="entre" style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}><span>{n.pctDireto}% dos pedidos já vêm direto</span><span>Meta {meta}%</span></div>
               <div className="barra"><i style={{ width: `${Math.min(100, (n.pctDireto / meta) * 100)}%` }} /></div>
-              {!n.ifood && <span style={{ fontSize: 12, fontWeight: 600, opacity: .75 }}>Lance os pedidos do iFood em Desmame para a % ficar exata.</span>}
+              {!n.ifood && <span style={{ fontSize: 12, fontWeight: 600, opacity: .75 }}>Lance os pedidos do iFood em Sair do iFood para a % ficar exata.</span>}
             </div>
           </section>
           <div className="grade g4" style={{ margin: '14px 0 26px' }}>
@@ -44,6 +46,11 @@ export default async function Inicio() {
         </>
       )}
       <Quadro slug={loja.slug} />
+      {sessao.papel !== 'atendente' && (
+        <Suspense fallback={<p className="peq" style={{ marginTop: 30 }}>Carregando resultados do mês…</p>}>
+          <Resultados loja={loja} />
+        </Suspense>
+      )}
     </>
   );
 }

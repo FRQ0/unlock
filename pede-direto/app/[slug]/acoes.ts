@@ -3,6 +3,8 @@ import { db } from '@/lib/db';
 import { ErroPedido, montarItens, descontoCupom, totais } from '@/lib/preco';
 import { estaAberta } from '@/lib/horario';
 import { normalizarTelefone } from '@/lib/formato';
+import { premiosParaLoja, trocarPontos } from '@/lib/fidelidade';
+import { pontosLigado } from '@/lib/pontos';
 import type { Cliente, Cupom, Endereco, ItemCarrinho, Loja, Produto } from '@/lib/tipos';
 
 type Resp<T> = { ok: true; dados: T } | { ok: false; erro: string };
@@ -22,13 +24,37 @@ export async function meuPerfil(slug: string, token: string) {
   if (!c) return null;
   const cli = c as Cliente;
   const { data: ult } = await db().from('pd_pedidos').select('itens,criado_em,token,status,numero').eq('cliente_id', cli.id).neq('status', 'cancelado').order('criado_em', { ascending: false }).limit(1).maybeSingle();
-  const { data: premios } = await db().from('pd_cupons').select('codigo,valor,validade').eq('cliente_id', cli.id).eq('ativo', true).lt('usos', 1);
+  const [{ data: premios }, { data: trocas }] = await Promise.all([
+    db().from('pd_cupons').select('codigo,valor,validade').eq('cliente_id', cli.id).eq('ativo', true).lt('usos', 1),
+    db().from('pd_fidelidade_mov').select('descricao').eq('cliente_id', cli.id).eq('tipo', 'premio').order('criado_em', { ascending: false }).limit(50),
+  ]);
+  // nome do prêmio de cada cupom vem do registro da troca ("Coca lata · 80 pontos · cupom PREMIO-ABC123")
+  const nomeDoCupom = (codigo: string) => (trocas || []).map((t) => String(t.descricao || '')).find((d) => d.endsWith(`cupom ${codigo}`))?.split(' · ')[0] || 'Prêmio';
   return {
     nome: cli.nome, telefone: cli.telefone, endereco: cli.endereco, selos: cli.selos, cashback: Number(cli.cashback),
     pedidos: cli.pedidos_count, opt_in: cli.opt_in,
     ultimo: ult ? { itens: ult.itens as { produto_id: string; qtd: number; escolhas: ItemCarrinho['escolhas']; obs?: string; nome: string }[], quando: ult.criado_em, token: ult.token, status: ult.status, numero: ult.numero } : null,
-    premios: (premios || []) as { codigo: string; valor: number; validade: string | null }[],
+    premios: ((premios || []) as { codigo: string; valor: number; validade: string | null }[]).map((p) => ({ ...p, nome: nomeDoCupom(p.codigo) })),
   };
+}
+
+/** Cliente troca pontos por um prêmio do catálogo. O prêmio vira um cupom só dele, com o valor do item. */
+export async function trocarPremio(slug: string, token: string, premio: { nome: string; pontos: number }): Promise<Resp<{ codigo: string; nome: string; valor: number; validade: string; saldo: number }>> {
+  try {
+    if (!token || token.length < 20) return { ok: false, erro: 'Faça um pedido direto primeiro para juntar pontos.' };
+    const loja = await lojaPorSlug(slug);
+    if (!pontosLigado(loja.fidelidade)) return { ok: false, erro: 'O clube de pontos está desligado nesta loja.' };
+    const { data: c } = await db().from('pd_clientes').select('id,selos').eq('loja_id', loja.id).eq('token', token).maybeSingle();
+    if (!c) return { ok: false, erro: 'Não achamos seu cadastro. Faça um pedido direto para juntar pontos.' };
+    const p = (await premiosParaLoja(loja)).find((x) => x.nome === premio.nome && x.pontos === Number(premio.pontos));
+    if (!p) return { ok: false, erro: 'Esse prêmio mudou. Atualize a página e escolha de novo.' };
+    if (Number(c.selos) < p.pontos) return { ok: false, erro: `Faltam ${p.pontos - Number(c.selos)} pontos para esse prêmio.` };
+    const r = await trocarPontos(loja, c.id, p);
+    if (!r) return { ok: false, erro: 'Não deu para trocar agora. Tente de novo.' };
+    return { ok: true, dados: { codigo: r.codigo, nome: p.nome, valor: p.valor, validade: r.validade, saldo: r.saldo } };
+  } catch (e) {
+    return { ok: false, erro: e instanceof ErroPedido ? e.message : 'Não deu para trocar agora. Tente de novo.' };
+  }
 }
 
 async function validarCupom(loja: Loja, codigo: string, cliente: Cliente | null, tokenOk: boolean): Promise<Cupom> {

@@ -1,4 +1,4 @@
-# Pede Direto · Queiroz Gestão
+# Queiroz Delivery · Queiroz Gestão
 
 > **A Queiroz Gestão não faz SaaS.** Fazemos **sistemas sob medida** para empresas de **Frutal-MG**.
 > Cada cliente recebe o sistema montado e ajustado do jeito do negócio dele, implantado e acompanhado pela Queiroz.
@@ -38,7 +38,7 @@ Loja de demonstração: `node --env-file=.env.local scripts/seed.mjs` (Pizzaria 
 ## Implantar um cliente novo
 1. Entre no `/admin` com o acesso da Queiroz e preencha **Implantar cliente novo** (loja, dono, e-mail e senha inicial).
 2. Clique em **Abrir painel** e monte com o cliente, seguindo "Começar": logo e cor, cardápio, bairros e horário, chave Pix, link do Google.
-3. Imprima os panfletos em **Desmame do iFood** e coloque em toda sacola.
+3. Imprima os panfletos em **Sair do iFood** e coloque em toda sacola.
 4. Passe o acesso para o dono. Se precisar, pause os pedidos pelo site no `/admin`.
 
 ## Mostrar para um cliente

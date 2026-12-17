@@ -3,6 +3,7 @@ import { exigirDono } from '@/lib/auth';
 import { siteUrl } from '@/lib/site';
 import { corValida, textoSobre } from '@/lib/cor';
 import BotaoImprimir from './BotaoImprimir';
+import { pontosLigado } from '@/lib/pontos';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Panfleto da sacola' };
@@ -22,8 +23,7 @@ export default async function Pagina() {
       <div className="fl-oferta">{loja.oferta_sacola || 'Na próxima, peça direto com a gente'}</div>
       <img className="fl-qr" src={qr} alt="QR Code" />
       <div className="fl-passo">Aponte a câmera e peça direto{loja.cupom_sacola ? <> com o cupom <b>{loja.cupom_sacola}</b></> : null}</div>
-      {f?.tipo === 'selos' && <div className="fl-fid">Cartão fidelidade: {f.meta} pedidos diretos = {f.premio}</div>}
-      {f?.tipo === 'cashback' && <div className="fl-fid">{f.cashback_pct}% de volta em todo pedido direto</div>}
+      {pontosLigado(f) && <div className="fl-fid">Cada R$ 1 pedindo direto vale 1 ponto. Junte pontos e troque por prêmios.</div>}
       {loja.whatsapp && <div className="fl-zap">WhatsApp ({loja.whatsapp.slice(0, 2)}) {loja.whatsapp.slice(2, -4)}-{loja.whatsapp.slice(-4)}</div>}
     </div>
   );

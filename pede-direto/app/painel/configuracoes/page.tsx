@@ -10,7 +10,6 @@ export const dynamic = 'force-dynamic';
 export default async function Pagina() {
   const { loja, lojaId, sessao } = await exigirDono();
   const [{ data: usuarios }, salao] = await Promise.all([db().from('pd_usuarios').select('id,nome,email,papel').eq('loja_id', lojaId), salaoDaLoja(lojaId)]);
-  const f = loja.fidelidade;
   return (
     <>
       <div className="pn-topo"><h1>Configurações</h1></div>
@@ -43,19 +42,6 @@ export default async function Pagina() {
             <label className="campo">Cidade do recebedor<input name="cidade_pix" maxLength={15} defaultValue={loja.cidade_pix || ''} /></label>
           </div>
           <p className="peq" style={{ marginTop: 8 }}>O cliente recebe o Pix copia e cola com o valor certinho. O dinheiro cai direto na sua conta, sem intermediário e sem taxa. Você confirma no pedido quando cair.</p>
-        </section>
-
-        <section className="card">
-          <h2 className="h3">Cartão fidelidade</h2>
-          <p className="peq" style={{ margin: '4px 0 12px' }}>Só vale no pedido direto. É o motivo do cliente largar o aplicativo.</p>
-          <div className="grade g4">
-            <label className="campo">Modelo<select name="fid_tipo" defaultValue={f?.tipo || 'selos'}><option value="selos">Selos</option><option value="cashback">Cashback (dinheiro de volta)</option><option value="off">Desligado</option></select></label>
-            <label className="campo">Selos para ganhar<input name="fid_meta" inputMode="numeric" defaultValue={f?.meta || 10} /></label>
-            <label className="campo">Prêmio<input name="fid_premio" defaultValue={f?.premio || ''} placeholder="1 pizza grande" /></label>
-            <label className="campo">Prêmio vale (R$)<input name="fid_premio_valor" inputMode="decimal" defaultValue={f?.premio_valor || ''} /><small>Vira um cupom desse valor.</small></label>
-            <label className="campo">Pedido mínimo p/ selo (R$)<input name="fid_minimo" inputMode="decimal" defaultValue={f?.minimo || ''} placeholder="0" /><small>Sem a taxa de entrega. No máximo 1 selo a cada 12 horas.</small></label>
-            <label className="campo">Cashback (%)<input name="fid_cashback" inputMode="decimal" defaultValue={f?.cashback_pct ?? 5} /></label>
-          </div>
         </section>
 
         <section className="card">

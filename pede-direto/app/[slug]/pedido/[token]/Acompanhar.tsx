@@ -2,10 +2,11 @@
 import { useEffect, useState } from 'react';
 import { Ic } from '@/lib/icones';
 import { brl, linkWhats, STATUS_NOME } from '@/lib/formato';
-import type { Fidelidade, Pedido, StatusPedido } from '@/lib/tipos';
+import type { Fidelidade, Pedido, Premio, StatusPedido } from '@/lib/tipos';
+import { pontosDoPedido, pontosLigado, proximoPremio, pts } from '@/lib/pontos';
 import { avaliar, marcarCliqueGoogle } from '../../acoes';
 
-type L = { slug: string; nome: string; logo_url: string | null; whatsapp: string | null; google_review_url: string | null; fidelidade: Fidelidade; tem_pix: boolean };
+type L = { slug: string; nome: string; logo_url: string | null; whatsapp: string | null; google_review_url: string | null; fidelidade: Fidelidade; premios: Premio[]; tem_pix: boolean };
 
 export default function Acompanhar({ inicial, pix, loja, cliente }: { inicial: Pedido; pix: { codigo: string; qr: string } | null; loja: L; cliente: { nome: string; selos: number; cashback: number } | null }) {
   const [status, setStatus] = useState<StatusPedido>(inicial.status);
@@ -111,19 +112,17 @@ export default function Acompanhar({ inicial, pix, loja, cliente }: { inicial: P
         </section>
       )}
 
-      {cliente && loja.fidelidade?.tipo !== 'off' && status !== 'cancelado' && (
-        <section className="vt-fid" style={{ marginTop: 18 }}>
-          {loja.fidelidade.tipo === 'selos' ? (
-            <>
-              <div className="entre"><span className="rot">Cartão fidelidade</span><span className="peq">{status === 'entregue' ? 'Selo deste pedido já está no cartão' : 'O selo entra quando o pedido for entregue'}</span></div>
-              <div className="vt-selos">{Array.from({ length: Math.max(2, loja.fidelidade.meta) }, (_, i) => <i key={i} className={i < cliente.selos ? 'on' : ''}>{i < cliente.selos ? <Ic n="ok" /> : i + 1}</i>)}</div>
-              <span className="peq">Com {loja.fidelidade.meta} selos você ganha {loja.fidelidade.premio}.</span>
-            </>
-          ) : (
-            <><span className="rot">Seu crédito</span><b className="num" style={{ fontSize: 22 }}>{brl(cliente.cashback)}</b><span className="peq">{loja.fidelidade.cashback_pct}% deste pedido entra como crédito quando for entregue.</span></>
-          )}
-        </section>
-      )}
+      {cliente && pontosLigado(loja.fidelidade) && status !== 'cancelado' && (() => {
+        const ganha = pontosDoPedido(inicial.subtotal, inicial.desconto);
+        const prox = proximoPremio(cliente.selos, loja.premios);
+        return (
+          <section className="vt-fid" style={{ marginTop: 18 }}>
+            <div className="entre"><span className="rot">Seus pontos</span><b className="num" style={{ fontSize: 22 }}>{pts(cliente.selos)}</b></div>
+            {ganha > 0 && <span className="peq">{status === 'entregue' ? `Os ${pts(ganha)} deste pedido já entraram.` : `Este pedido soma ${pts(ganha)} quando for entregue.`}</span>}
+            {prox && <span className="peq">Faltam {pts(prox.pontos - cliente.selos)} para {prox.nome}. Troque no cardápio da loja.</span>}
+          </section>
+        );
+      })()}
 
       <section className="card" style={{ marginTop: 18 }}>
         <span className="rot">Resumo</span>

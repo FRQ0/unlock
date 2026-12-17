@@ -6,6 +6,7 @@ import { estaAberta, proximaAbertura } from '@/lib/horario';
 import type { Bairro, Categoria, Loja, Produto } from '@/lib/tipos';
 import { corValida, textoSobre } from '@/lib/cor';
 import Vitrine from './Vitrine';
+import { premiosDaLoja } from '@/lib/pontos';
 import './vitrine.css';
 
 // Vitrine fica pronta no servidor de borda e é refeita a cada 60 s (ou na hora, quando o dono salva algo no painel).
@@ -47,6 +48,7 @@ export default async function Pagina({ params }: { params: Promise<{ slug: strin
     endereco: loja.endereco, cidade: loja.cidade, pedido_minimo: Number(loja.pedido_minimo), tempo_entrega: loja.tempo_entrega,
     horarios: loja.horarios, modo_abertura: loja.modo_abertura, cancelada: loja.assinatura_status === 'cancelada',
     aceita_entrega: loja.aceita_entrega, aceita_retirada: loja.aceita_retirada, pagamentos: loja.pagamentos, fidelidade: loja.fidelidade,
+    premios: premiosDaLoja(loja.fidelidade, d.produtos),
   };
   return (
     <div className="vt tema-claro" style={{ ['--acento' as string]: cor, ['--acento-txt' as string]: textoSobre(cor) }}>
