@@ -13,14 +13,14 @@ const jaAvisados = new Map();      // evita mandar o mesmo aviso duas vezes (enq
 const sb = (caminho, init = {}) => fetch(`${URL_SB}/rest/v1/${caminho}`, { ...init, headers: { apikey: CHAVE, Authorization: `Bearer ${CHAVE}`, ...(init.headers || {}) } });
 // lê uma linha do salão: coleção + id (ex.: pedidos/abc)
 const ler = async (loja, col, id) => {
-  const r = await sb(`hz_no?select=valor&loja=eq.${encodeURIComponent(loja)}&caminho=eq.${encodeURIComponent(`${col}/${id}`)}`);
+  const r = await sb(`se_no?select=valor&loja=eq.${encodeURIComponent(loja)}&caminho=eq.${encodeURIComponent(`${col}/${id}`)}`);
   return r.ok ? (await r.json())[0]?.valor ?? null : null;
 };
 const aparelhosDa = async loja => {
-  const r = await sb(`hz_aviso?select=id,valor&loja=eq.${encodeURIComponent(loja)}`);
+  const r = await sb(`se_aviso?select=id,valor&loja=eq.${encodeURIComponent(loja)}`);
   return r.ok ? (await r.json()).map(a => [a.id, a.valor]) : [];
 };
-const apagarAparelho = (loja, id) => sb(`hz_aviso?loja=eq.${encodeURIComponent(loja)}&id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+const apagarAparelho = (loja, id) => sb(`se_aviso?loja=eq.${encodeURIComponent(loja)}&id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
 const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 
 function mensagem(tipo, v) {

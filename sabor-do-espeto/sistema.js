@@ -49,11 +49,13 @@ export const CONFIG = {
 
 // ---------- BANCO EM TEMPO REAL ----------
 // Banco próprio do Sabor do Espeto (separado do Sushi Höuze e da padaria).
-// Enquanto ele não estiver ligado (SUPABASE = null), o sistema roda no "modo local":
-// tudo fica salvo no aparelho e as telas abertas no MESMO aparelho conversam entre si.
-// Para ligar: rode supabase/sabor.sql num projeto Supabase novo e preencha url e chave (anon) abaixo.
-export const SUPABASE = null;
-// export const SUPABASE = { url: "https://SEU-PROJETO.supabase.co", chave: "CHAVE-ANON" };
+// ?local=1 no endereço roda sem banco (modo local, só no aparelho).
+// Ligado em 22/12/2026 no projeto Supabase da padaria, em tabelas e funções só do Sabor do Espeto (prefixo se_,
+// ver supabase/sabor.sql). Não usa nem mexe em nada da padaria. A chave é a pública (anon).
+export const SUPABASE = {
+  url: "https://qpeczcshneodlxqfqtso.supabase.co",
+  chave: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZWN6Y3NobmVvZGx4cWZxdHNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjIzNDEsImV4cCI6MjEwOTgzODM0MX0.XTJJy9sS2KBs4CNblW6PT4OD5r0Jx30OTSUzmadDEFY",
+};
 
 // ---------- CARDÁPIO ----------
 import DADOS from "./cardapio-dados.js";
@@ -165,7 +167,7 @@ async function bancoSupabase(cfg) {
     const p = (async () => {
       const mapa = new Map();
       for (let de = 0; ; de += 1000) {
-        const { data, error } = await sb.from("hz_no").select("caminho,valor,atualizado").eq("loja", L).eq("colecao", col).range(de, de + 999);
+        const { data, error } = await sb.from("se_no").select("caminho,valor,atualizado").eq("loja", L).eq("colecao", col).range(de, de + 999);
         if (error) throw error;
         data.forEach(r => mapa.set(r.caminho.slice(col.length + 1), { v: r.valor, t: r.atualizado }));
         if (data.length < 1000) break;
@@ -186,7 +188,7 @@ async function bancoSupabase(cfg) {
 
   await new Promise(ok => {
     const t = setTimeout(ok, 4000);
-    sb.channel(`hz:${L}`).on("postgres_changes", { event: "*", schema: "public", table: "hz_no", filter: `loja=eq.${L}` }, aoMudar)
+    sb.channel(`se:${L}`).on("postgres_changes", { event: "*", schema: "public", table: "se_no", filter: `loja=eq.${L}` }, aoMudar)
       .subscribe(st => { if (st === "SUBSCRIBED") { clearTimeout(t); ok(); } });
   });
 
@@ -197,7 +199,7 @@ async function bancoSupabase(cfg) {
   // cartão fidelidade: só se lê pela chave (ninguém lista todos); atualiza a cada 15 s e depois de gravar
   const cartoes = new Map(); // k -> Set(cb)
   async function lerCartao(k) {
-    const { data } = await sb.rpc("hz_ler_cartao", { p_loja: L, p_k: k });
+    const { data } = await sb.rpc("se_ler_cartao", { p_loja: L, p_k: k });
     cartoes.get(k)?.forEach(cb => cb(clone(data ?? null)));
   }
 
@@ -217,7 +219,7 @@ async function bancoSupabase(cfg) {
   async function gravar(ops) {
     ops = ops.map(o => ({ c: o.c, v: o.v == null ? null : limpar(o.v) }));
     const mexeu = local(ops);
-    const { error } = await sb.rpc("hz_gravar", { p_loja: L, p_ops: ops });
+    const { error } = await sb.rpc("se_gravar", { p_loja: L, p_ops: ops });
     if (error) { mexeu.forEach(recarregar); throw new Error(error.message); }
     ops.filter(o => o.c.startsWith("cartoes/")).forEach(o => lerCartao(o.c.split("/")[1]));
   }
@@ -249,17 +251,17 @@ async function bancoSupabase(cfg) {
     async set(cam, val) {
       const f = fora(cam);
       if (f?.tipo === "entradas") { // conferir o PIN: o banco diz se bate
-        const { data, error } = await sb.rpc("hz_conferir_pin", { p_loja: L, p_uid: val.uid, p_papel: val.papel, p_pin: String(val.pin) });
+        const { data, error } = await sb.rpc("se_conferir_pin", { p_loja: L, p_uid: val.uid, p_papel: val.papel, p_pin: String(val.pin) });
         if (error || !data) throw new Error("PIN errado"); return;
       }
-      if (f?.tipo === "avisos") { const { error } = await sb.rpc("hz_aviso_gravar", { p_loja: L, p_id: f.resto, p_valor: val ?? null }); if (error) throw new Error(error.message); return; }
+      if (f?.tipo === "avisos") { const { error } = await sb.rpc("se_aviso_gravar", { p_loja: L, p_id: f.resto, p_valor: val ?? null }); if (error) throw new Error(error.message); return; }
       await gravar([{ c: rel(cam), v: val ?? null }]);
     },
     async patch(cam, obj) {
       if (cam === "/") { // equipe: nome + PIN juntos, conferidos pelo PIN do dono
         const kSeg = Object.keys(obj).find(k => k.startsWith("segredos/")), kPub = Object.keys(obj).find(k => k.includes("/equipe/"));
         const uid = kSeg.split("/").pop();
-        const { error } = await sb.rpc("hz_salvar_pessoa", { p_loja: L, p_uid: uid, p_seg: limpar(obj[kSeg]), p_pub: obj[kPub] ? limpar(obj[kPub]) : null });
+        const { error } = await sb.rpc("se_salvar_pessoa", { p_loja: L, p_uid: uid, p_seg: limpar(obj[kSeg]), p_pub: obj[kPub] ? limpar(obj[kPub]) : null });
         if (error) throw new Error(error.message);
         return;
       }
@@ -270,7 +272,7 @@ async function bancoSupabase(cfg) {
     async del(cam) {
       const f = fora(cam);
       if (f?.tipo === "entradas") return;
-      if (f?.tipo === "avisos") { await sb.rpc("hz_aviso_gravar", { p_loja: L, p_id: f.resto, p_valor: null }); return; }
+      if (f?.tipo === "avisos") { await sb.rpc("se_aviso_gravar", { p_loja: L, p_id: f.resto, p_valor: null }); return; }
       await gravar([{ c: rel(cam), v: null }]);
     },
   };
