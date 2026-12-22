@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+process.env.VERCEL_ENV = "production"; process.env.FIREBASE_SEGREDO = "f";
+globalThis.fetch = async () => new Response("null");
+const { default: h } = await import(new URL("../api/salao.js", import.meta.url));
+const call = async b => { let st, o; await h({ method: "POST", body: b }, { setHeader() {}, status(s) { st = s; return this; }, json(j) { o = j; return this; } }); return { st, ...o }; };
+assert.equal((await call({ f: "semear", loja: "sushihouse" })).st, 503, "sem SEGREDO_SALAO não grava nada");
+process.env.SEGREDO_SALAO = "z".repeat(48);
+assert.equal((await call({ f: "semear", loja: "sushihouse" })).st, 403);
+assert.equal((await call({ f: "semear", loja: "sushihouse-teste" })).st, 404);
+console.log("produção ok");

@@ -1,0 +1,31 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "lojas": {
+      "sushihouse": {
+        "pedidos":      { ".read": true, ".write": false },
+        "chamados":     { ".read": true, ".write": false },
+        "contas":       { ".read": true, ".write": false },
+        "solicitacoes": { ".read": true, ".write": false },
+        "esgotados":    { ".read": true, ".write": false },
+        "equipe":       { ".read": true, ".write": false },
+        "fidmesa":      { ".read": true, ".write": false }
+      },
+      "sushihouse-teste": {
+        "pedidos":      { ".read": true, ".write": false },
+        "chamados":     { ".read": true, ".write": false },
+        "contas":       { ".read": true, ".write": false },
+        "solicitacoes": { ".read": true, ".write": false },
+        "esgotados":    { ".read": true, ".write": false },
+        "equipe":       { ".read": true, ".write": false },
+        "fidmesa":      { ".read": true, ".write": false }
+      }
+    },
+    "cartoes":  { ".read": false, ".write": false },
+    "segredos": { ".read": false, ".write": false },
+    "avisos":   { ".read": false, ".write": false },
+    "privado":  { ".read": false, ".write": false },
+    "entradas": { ".read": false, ".write": false }
+  }
+}

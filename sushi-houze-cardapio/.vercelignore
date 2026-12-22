@@ -1,0 +1,5 @@
+regras-firebase.json
+*.pdf
+LEIA-ME.txt
+testes
+node_modules
