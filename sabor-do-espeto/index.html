@@ -1002,7 +1002,7 @@ async function pedirSugestao(id) {
   addSacola(id, null, true); abrirSacola();
 }
 // quem paga: só a comanda deste celular ou a mesa toda
-const comConta = () => quemPaga === "mesa" ? comandaDaMesa(pedidos, MESA) : minhaCom();
+function comConta() { return quemPaga === "mesa" ? comandaDaMesa(pedidos, MESA) : minhaCom(); }
 $("quemPaga").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   quemPaga = b.dataset.q; $("quemPaga").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
@@ -1102,7 +1102,7 @@ function ouvirCartao() {
 db.on(caminhoMesa(MESA), v => { fidNaMesa = v || {}; desenharFid(); });
 function abrirFid() { desenharFid(); openSheet("sheetFid"); }
 // próximo prêmio que o cliente ainda não alcança (para a barrinha)
-const proximoPremio = n => CATALOGO.find(p => p.pontos > n) || null;
+function proximoPremio(n) { return CATALOGO.find(p => p.pontos > n) || null; }
 function linhaPremio(p, n, quer, podeTrocar) {
   const tem = n >= p.pontos, eQuer = quer === p.id;
   const acao = eQuer ? `<button class="sair" onclick="trocarPremio('')">Desistir</button>`
