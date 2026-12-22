@@ -23,7 +23,7 @@ window.instalarApp = async () => {
       : `<li>Abra este link no <b>Chrome</b> ou no <b>Edge</b>.</li><li>Clique no ícone de <b>instalar</b> no fim da barra de endereço (um monitor com uma seta).</li><li>Clique em <b>Instalar</b>. Ele vira um programa com ícone na área de trabalho.</li>`;
   let m = document.getElementById("mInstalar");
   if (!m) { m = document.createElement("div"); m.id = "mInstalar"; m.className = "gate"; m.style.zIndex = 95; document.body.appendChild(m); }
-  m.innerHTML = `<img src="icone.png" alt=""><div><div class="tag">// Instalar</div><h1>Vira app em 3 toques</h1></div>
+  m.innerHTML = `<img src="img/icone-96.png" alt=""><div><div class="tag">// Instalar</div><h1>Vira app em 3 toques</h1></div>
     <ol style="text-align:left;max-width:330px;line-height:1.6;color:var(--mute);padding-left:20px">${passos}</ol>
     <p style="color:var(--mute);font-size:13px;max-width:330px">Depois é só abrir pelo ícone: tela cheia, sem barra de navegador, e já entra direto.</p>
     <button class="btn lime" onclick="this.closest('.gate').remove()">Entendi</button>`;
@@ -115,7 +115,7 @@ export async function entrar(papel, titulo, aoEntrar) {
   const chave = `unlock-sessao:${CONFIG.loja}:${papel}`;
   const gate = document.createElement("div");
   gate.className = "gate";
-  const cab = `<img src="icone.png" alt=""><div><div class="tag">// Equipe ${CONFIG.nome}</div><h1>${titulo}</h1></div>`;
+  const cab = `<img src="img/icone-96.png" alt=""><div><div class="tag">// Equipe ${CONFIG.nome}</div><h1>${titulo}</h1></div>`;
   gate.innerHTML = cab + `<p>Carregando…</p>`;
   document.body.appendChild(gate);
   await semearLocal();
@@ -205,7 +205,7 @@ export async function entrar(papel, titulo, aoEntrar) {
 
 export function topo(titulo, sub) {
   const el = document.querySelector(".top");
-  el.innerHTML = `<img src="icone.png" alt=""><div class="ttl"><b>${titulo}</b><span>${sub}</span></div><div class="sp"></div>
+  el.innerHTML = `<img src="img/icone-96.png" alt=""><div class="ttl"><b>${titulo}</b><span>${sub}</span></div><div class="sp"></div>
     <div class="conn ${db.modo === "local" ? "local" : ""}" title="${db.modo === "local" ? "Modo local: só as abas deste aparelho se falam" : "Conectado pela internet"}"><i></i>${db.modo === "local" ? "Modo local" : "Online"}</div>`;
 }
 

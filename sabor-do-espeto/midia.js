@@ -42,10 +42,14 @@ export async function subir(arquivo, aoProgredir) {
   if (arquivo.size > 50 * 1024 * 1024) throw new Error("Arquivo maior que 50 MB. Diminua o vídeo e tente de novo");
   const nome = `${CONFIG.loja}/${chave}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${ext(arquivo)}`;
   aoProgredir?.(0);
-  const { error } = await db.sb.storage.from(BALDE).upload(nome, arquivo, { cacheControl: "31536000", contentType: arquivo.type || undefined, upsert: false });
-  if (error) throw new Error(error.message);
+  const caminho = nome.split("/").map(encodeURIComponent).join("/");
+  const r = await fetch(`${db.sb.url}/storage/v1/object/${BALDE}/${caminho}`, {
+    method: "POST", body: arquivo,
+    headers: { ...db.sb.H, "Content-Type": arquivo.type || "application/octet-stream", "cache-control": "max-age=31536000", "x-upsert": "false" },
+  }).catch(() => null);
+  if (!r || !r.ok) { const t = r ? await r.text().catch(() => "") : ""; throw new Error(/maximum|size|large/i.test(t) ? "Arquivo grande demais" : "Não deu para enviar. Confira a internet e tente de novo"); }
   aoProgredir?.(1);
-  return db.sb.storage.from(BALDE).getPublicUrl(nome).data.publicUrl;
+  return `${db.sb.url}/storage/v1/object/public/${BALDE}/${caminho}`;
 }
 
 // apaga um arquivo que o dono tirou (só os da pasta desta loja)
@@ -54,7 +58,7 @@ export async function apagarArquivo(url) {
   const i = url.indexOf(`/${BALDE}/`); if (i < 0) return;
   const nome = decodeURIComponent(url.slice(i + BALDE.length + 2));
   if (!nome.startsWith(`${CONFIG.loja}/${chave}/`)) return;
-  await db.sb.storage.from(BALDE).remove([nome]).catch(() => {});
+  await fetch(`${db.sb.url}/storage/v1/object/${BALDE}`, { method: "DELETE", headers: { ...db.sb.H, "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [nome] }) }).catch(() => {});
 }
 
 // grava a foto e/ou o vídeo de um prato (null tira)

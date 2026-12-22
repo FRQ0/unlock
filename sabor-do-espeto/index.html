@@ -11,12 +11,13 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Sabor do Espeto">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="img/icone-chama.png">
-<link rel="apple-touch-icon" href="img/icone-chama.png">
+<link rel="icon" href="img/chama-96.png">
+<link rel="apple-touch-icon" href="img/chama-192.png">
 <title>Sabor do Espeto · Cardápio da mesa</title>
+<link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="cardapio-dados.js"><link rel="modulepreload" href="fidelidade.js"><link rel="modulepreload" href="sugestao.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="midia.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600..800&family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#16110D; --bg2:#201812; --bg3:#2A2018; --line:rgba(247,239,226,.09); --line2:rgba(247,239,226,.16);
@@ -289,7 +290,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .apps{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 0;padding:18px 12px;justify-items:center;align-content:start}
   .app-i{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:10px;color:rgba(255,255,255,.8)}
   .app-i i{width:48px;height:48px;border-radius:13px;background:rgba(255,255,255,.14);display:block}
-  .app-i.me i{background:url(icone.png) center/cover;box-shadow:0 0 0 2px var(--lime),0 0 22px rgba(204,147,56,.6);animation:appin 2.4s var(--spring) infinite}
+  .app-i.me i{background:url(img/icone-96.png) center/cover;box-shadow:0 0 0 2px var(--lime),0 0 22px rgba(204,147,56,.6);animation:appin 2.4s var(--spring) infinite}
   .app-i.me{color:#fff;font-weight:700}
   @keyframes appin{0%{transform:scale(0)}18%,85%{transform:scale(1)}100%{transform:scale(1)}}
   .steps{display:grid;gap:10px;margin:0 0 6px}
@@ -634,7 +635,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   <div class="sheet" id="sheetAvaliar">
     <div class="grab"></div>
     <div class="av-top">
-      <img src="img/icone-chama.png" alt="" style="border-radius:0;box-shadow:none;object-fit:contain">
+      <img src="img/chama-96.png" alt="" width="48" height="48" style="border-radius:0;box-shadow:none;object-fit:contain">
       <h2>Obrigado pela visita!</h2>
       <p class="sub">Conta pra todo mundo como foi. Sua avaliação no Google ajuda muito o Sabor do Espeto e leva só 10 segundos.</p>
       <div class="av-stars" id="avStars"></div>
@@ -1180,7 +1181,7 @@ function desenharFid() {
   }
   const minha = fidNaMesa[c.k], naMesa = !!minha, quer = minha?.quer && premioPorId(minha.quer) ? minha.quer : null;
   const jaHoje = fidCartao && !podeGanharAgora(fidCartao);
-  el.innerHTML = `<div class="fcard"><div class="fh"><img src="img/icone-chama.png" alt="" style="object-fit:contain;border-radius:0"><span><b>${esc(c.nome)}</b><span>final ${esc(c.final)}</span></span><span class="n">${n.toLocaleString("pt-BR")}<small>pontos</small></span></div>
+  el.innerHTML = `<div class="fcard"><div class="fh"><img src="img/chama-96.png" alt="" style="object-fit:contain;border-radius:0"><span><b>${esc(c.nome)}</b><span>final ${esc(c.final)}</span></span><span class="n">${n.toLocaleString("pt-BR")}<small>pontos</small></span></div>
       <div class="fbar"><i style="width:${Math.min(100, n / alvo * 100)}%"></i></div>
       <div class="fmsg">${prox ? `Faltam <b>${pts(prox.pontos - n)}</b> para <b>${esc(prox.nome)}</b>.` : `<b>Você já pode trocar por qualquer prêmio!</b>`}${alcancaveis && prox ? ` Você já pode trocar por ${alcancaveis} prêmio${alcancaveis > 1 ? "s" : ""}.` : ""}${vencido(fidCartao) ? " Seus pontos antigos venceram, mas hoje você já começa de novo." : ""}</div></div>
     ${quer ? `<div class="fpremio">🎁 Você pediu <b>${esc(premioPorId(quer).nome)}</b>. O garçom confirma e lança na sua comanda, de graça.</div>` : ""}

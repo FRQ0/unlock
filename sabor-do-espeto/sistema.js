@@ -110,11 +110,46 @@ function bancoLocal() {
   };
 }
 
-// carrega o supabase-js (cópia local, sem depender de CDN)
-const carregarScript = src => new Promise((ok, erro) => {
-  if (window.supabase) return ok();
-  const el = document.createElement("script"); el.src = new URL(src, import.meta.url).href; el.onload = ok; el.onerror = erro; document.head.appendChild(el);
-});
+// ---------- cliente leve do Supabase (no lugar da biblioteca de 220 KB) ----------
+// Só o que o sistema usa: ler a tabela, chamar as funções (RPC) e ouvir as mudanças em tempo real.
+export function clienteLeve(cfg) {
+  const H = { apikey: cfg.chave, Authorization: `Bearer ${cfg.chave}` };
+  const resposta = async r => {
+    const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch { d = t; }
+    return r.ok ? { data: d, error: null } : { data: null, error: { message: (d && (d.message || d.error || d.msg)) || r.statusText || "erro" } };
+  };
+  const falha = e => ({ data: null, error: { message: e?.message || "sem conexão" } });
+  return {
+    url: cfg.url, H,
+    rpc: (fn, args) => fetch(`${cfg.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) }).then(resposta, falha),
+    get: caminho => fetch(`${cfg.url}/rest/v1/${caminho}`, { headers: H }).then(resposta, falha),
+    // tempo real (Phoenix/Supabase Realtime): reconecta sozinho e avisa a cada (re)conexão
+    ouvir(topico, filtro, aoMudar, aoConectar) {
+      const url = cfg.url.replace(/^http/, "ws") + `/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.chave)}&vsn=1.0.0`;
+      let ws = null, ref = 0, hb = null, espera = 1000, joinRef = null;
+      const abrir = () => {
+        try { ws = new WebSocket(url); } catch { setTimeout(abrir, espera); return; }
+        ws.onopen = () => {
+          joinRef = String(++ref);
+          ws.send(JSON.stringify({ topic: `realtime:${topico}`, event: "phx_join", ref: joinRef, join_ref: joinRef,
+            payload: { config: { broadcast: { ack: false, self: false }, presence: { key: "" }, postgres_changes: [{ event: "*", schema: "public", table: "se_no", filter: filtro }], private: false }, access_token: cfg.chave } }));
+          clearInterval(hb);
+          hb = setInterval(() => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++ref) })); }, 25e3);
+        };
+        ws.onmessage = m => {
+          let d; try { d = JSON.parse(m.data); } catch { return; }
+          if (d.event === "phx_reply" && d.ref === joinRef) { if (d.payload?.status === "ok") { espera = 1000; aoConectar?.(); } else console.warn("Tempo real recusou", d.payload); }
+          else if (d.event === "postgres_changes" && d.payload?.data) { const x = d.payload.data; aoMudar({ eventType: x.type, new: x.record, old: x.old_record }); }
+        };
+        ws.onclose = () => { clearInterval(hb); setTimeout(abrir, espera); espera = Math.min(espera * 2, 15e3); };
+        ws.onerror = () => { try { ws.close(); } catch {} };
+      };
+      abrir();
+      // celular voltou da tela apagada: se a conexão caiu, tenta de novo na hora
+      document.addEventListener("visibilitychange", () => { if (!document.hidden && ws && ws.readyState > 1) { espera = 1000; } });
+    },
+  };
+}
 // tira os null de dentro dos objetos (o Firebase fazia isso sozinho)
 const limpar = v => {
   if (Array.isArray(v)) return v.map(limpar);
@@ -132,8 +167,7 @@ const jset = (obj, path, val) => {
 };
 
 async function bancoSupabase(cfg) {
-  await carregarScript("./vendor/supabase.js");
-  const sb = window.supabase.createClient(cfg.url, cfg.chave, { auth: { persistSession: false, autoRefreshToken: false } });
+  const sb = clienteLeve(cfg);
   const L = CONFIG.loja;
   const cache = new Map();      // coleção -> Map(chave -> { v, t })
   const carregando = new Map(); // coleção -> Promise (com a fila de eventos que chegaram durante a carga)
@@ -167,7 +201,7 @@ async function bancoSupabase(cfg) {
     const p = (async () => {
       const mapa = new Map();
       for (let de = 0; ; de += 1000) {
-        const { data, error } = await sb.from("se_no").select("caminho,valor,atualizado").eq("loja", L).eq("colecao", col).range(de, de + 999);
+        const { data, error } = await sb.get(`se_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}&order=caminho&offset=${de}&limit=1000`);
         if (error) throw error;
         data.forEach(r => mapa.set(r.caminho.slice(col.length + 1), { v: r.valor, t: r.atualizado }));
         if (data.length < 1000) break;
@@ -186,11 +220,9 @@ async function bancoSupabase(cfg) {
   // recarrega uma coleção (depois de um erro de gravação, para desfazer o que foi mostrado antes da hora)
   const recarregar = async col => { cache.delete(col); await carregar(col).catch(() => {}); avisar(col); };
 
-  await new Promise(ok => {
-    const t = setTimeout(ok, 4000);
-    sb.channel(`se:${L}`).on("postgres_changes", { event: "*", schema: "public", table: "se_no", filter: `loja=eq.${L}` }, aoMudar)
-      .subscribe(st => { if (st === "SUBSCRIBED") { clearTimeout(t); ok(); } });
-  });
+  // tempo real em segundo plano: a tela abre na hora, sem esperar a conexão.
+  // A cada (re)conexão relê o que já estava aberto, para não perder nada que mudou no meio.
+  sb.ouvir(`se:${L}`, `loja=eq.${L}`, aoMudar, () => [...cache.keys()].forEach(recarregar));
 
   // caminhos que no Firebase ficavam fora da loja ("/cartoes/<loja>/k", "/avisos/...", "/entradas/...")
   const fora = cam => { const m = /^\/(\w+)\/[^/]+\/?(.*)$/.exec(cam || ""); return m ? { tipo: m[1], resto: m[2] } : null; };
