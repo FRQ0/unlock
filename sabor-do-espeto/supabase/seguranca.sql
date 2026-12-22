@@ -613,3 +613,7 @@ grant execute on function
   public.se_nomes(text, text[], text), public.se_mesa_marcar(text, text, text, text, text),
   public.se_resgatar(text, text, text, text, text, text), public.se_cartao_apagar(text, text, text)
 to anon, authenticated;
+
+-- dados que já estavam no banco: tira o final do celular e deixa só o primeiro nome no que todo mundo lê
+update se_no set valor = se_priv.publico_col(colecao, valor)
+  where loja = 'saborespeto' and colecao in ('pedidos','chamados','contas','solicitacoes','fidmesa');
