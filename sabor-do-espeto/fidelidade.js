@@ -102,7 +102,7 @@ export async function resgatar(mesa, k, id) {
   const c = await lerUmaVez(caminhoCartao(k));
   if (!p || !c || pontosValendo(c) < p.pontos) return false;
   await db.patch(caminhoCartao(k), { pontos: pontosValendo(c) - p.pontos, resgates: (c.resgates || 0) + 1 });
-  await db.add("pedidos", { mesa: String(mesa), area: ITEM[p.id]?.area || "porcoes", comanda: k, cliente: c.nome, final: c.final, itens: [{ id: p.id, nome: `PRÊMIO: ${p.nome}`, preco: 0, qtd: 1, obs: `Clube de pontos de ${c.nome} (${p.pontos} pontos)` }], status: "novo", criado: Date.now(), pago: false });
+  await db.add("pedidos", { mesa: String(mesa), area: ITEM[p.id]?.area || "porcoes", comanda: k, cliente: c.nome, final: c.final, origem: "premio", premio: true, itens: [{ id: p.id, nome: `Prêmio: ${p.nome}`, preco: 0, qtd: 1, premio: true, obs: `Clube de pontos · ${p.pontos} pontos` }], status: "novo", criado: Date.now(), pago: false });
   await db.patch(`${caminhoMesa(mesa)}/${k}`, { quer: null }).catch(() => {});
   return true;
 }

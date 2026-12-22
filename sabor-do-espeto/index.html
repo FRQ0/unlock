@@ -686,7 +686,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <script type="module">
 import { sugerir } from "./sugestao.js";
 import { arrastarParaFechar } from "./gestos.js";
-import { FID, CATALOGO, MAIS_BARATO, premioPorId, pts, meuCartao, guardarCartao, criarCartao, garantirCartao, celularValido, caminhoCartao, caminhoMesa, marcarNaMesa, pedirPremio, pontosValendo, vencido, regraTexto, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
+import { FID, CATALOGO, MAIS_BARATO, premioPorId, pts, meuCartao, guardarCartao, criarCartao, garantirCartao, celularValido, caminhoCartao, caminhoMesa, marcarNaMesa, pedirPremio, resgatar, pontosValendo, vencido, regraTexto, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
 import { CONFIG, MENU, ITEM, db, mini, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, esc, ic, hidratar, porArea } from "./sistema.js";
 import { EXEMPLO } from "./cardapio-dados.js";
 import { ouvirMidia } from "./midia.js";
@@ -1202,12 +1202,22 @@ async function criarFid() {
   } catch (e) { console.warn(e); toast("Não deu para entrar agora. Tente de novo"); }
 }
 async function fidNaMesaAgora() { const c = meuCartao(); if (!c) return; await marcarNaMesa(MESA, c); navigator.vibrate?.(10); toast("Pronto! Os pontos entram quando fechar a conta"); }
+let trocando = false;
 async function trocarPremio(id) {
   const c = meuCartao(); if (!c) return;
   const p = id && premioPorId(id);
   if (p && pontosValendo(fidCartao) < p.pontos) { toast("Ainda faltam pontos para este prêmio"); return; }
-  try { await pedirPremio(MESA, c, id); navigator.vibrate?.(10); toast(p ? "Pedido! O garçom confirma e lança na comanda" : "Troca cancelada"); }
-  catch (e) { console.warn(e); toast("Não deu agora. Tente de novo"); }
+  if (!p) { try { await pedirPremio(MESA, c, null); } catch {} return; }
+  // o prêmio vai direto para a cozinha (R$ 0, na comanda deste celular) e os pontos saem na hora
+  if (trocando) return;
+  if (!confirm(`Trocar ${pts(p.pontos)} por ${p.nome}? O pedido vai direto pra cozinha, de graça.`)) return;
+  trocando = true;
+  try {
+    const ok = await resgatar(MESA, c.k, id);
+    if (ok) { navigator.vibrate?.([12, 40, 12]); closeSheets(); toast(`${p.nome} pedido! Já foi pra cozinha`); }
+    else toast("Ainda faltam pontos para este prêmio");
+  } catch (e) { console.warn(e); toast("Não deu agora. Tente de novo"); }
+  trocando = false;
 }
 function sairFid() { guardarCartao(null); ouvirCartao(); desenharComanda(); closeSheets(); mostrarGate(true); }
 // entrada: nome e celular abrem a comanda deste celular (e já entram no clube de pontos)
