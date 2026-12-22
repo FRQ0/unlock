@@ -60,6 +60,13 @@ export async function criarCartao(nome, tel) {
   return c;
 }
 
+// cartão que só existe neste celular (ex.: criado no teste sem banco): recria no banco com os mesmos dados
+export async function garantirCartao(c) {
+  if (!c?.k) return;
+  const atual = await lerUmaVez(caminhoCartao(c.k));
+  if (!atual) await db.set(caminhoCartao(c.k), { nome: String(c.nome || "").slice(0, 30), final: c.final || "", pontos: 0, visitas: 0, tSelo: 0, criado: Date.now() });
+}
+
 // presença na mesa: o garçom vê quem está com cartão e os pontos entram ao fechar a conta
 export const caminhoMesa = mesa => `fidmesa/${mesa}`;
 export const marcarNaMesa = (mesa, c) => db.patch(`${caminhoMesa(mesa)}/${c.k}`, { nome: c.nome, final: c.final, t: Date.now() });

@@ -669,7 +669,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <script type="module">
 import { sugerir } from "./sugestao.js";
 import { arrastarParaFechar } from "./gestos.js";
-import { FID, CATALOGO, MAIS_BARATO, premioPorId, pts, meuCartao, guardarCartao, criarCartao, celularValido, caminhoCartao, caminhoMesa, marcarNaMesa, pedirPremio, pontosValendo, vencido, regraTexto, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
+import { FID, CATALOGO, MAIS_BARATO, premioPorId, pts, meuCartao, guardarCartao, criarCartao, garantirCartao, celularValido, caminhoCartao, caminhoMesa, marcarNaMesa, pedirPremio, pontosValendo, vencido, regraTexto, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
 import { CONFIG, MENU, ITEM, db, mini, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, esc, ic, hidratar, porArea } from "./sistema.js";
 import { EXEMPLO } from "./cardapio-dados.js";
 const brl = v => (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
@@ -1186,7 +1186,7 @@ expor({ abrirComanda, verExtrato, abrirFid, criarFid, fidNaMesaAgora, trocarPrem
 desenharSacola();
 mostrarGate();
 // já tem comanda neste celular: marca presença nesta mesa (para o garçom ver e os pontos entrarem)
-{ const c = meuCartao(); if (c) marcarNaMesa(MESA, c).catch(() => {}); }
+{ const c = meuCartao(); if (c) { garantirCartao(c).catch(() => {}); marcarNaMesa(MESA, c).catch(() => {}); } }
 
 /* ===================== INÍCIO ===================== */
 hidratar();
