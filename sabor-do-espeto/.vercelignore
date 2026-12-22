@@ -1,0 +1,3 @@
+# não publica o que não é do site: SQL do banco, script de geração e anotações
+supabase/
+*.md

@@ -14,7 +14,6 @@ export const CONFIG = {
   videoFachada: "",               // sem vídeo: usa a foto da fachada
   canalWhatsApp: "",              // link do canal do WhatsApp (ainda não temos)
   instagram: "https://www.instagram.com/sabor.do.espeto/",
-  pins: { garcom: "1111", cozinha: "2222", dono: "1234" },
   // avaliação no Google: falta o link da ficha deles (fica desligado até preencher)
   googleAvaliar: "https://search.google.com/local/writereview?placeid=ChIJu_YfnbWxvJQRv43voJap0mk", // Sabor do Espeto, Av. Campos Sales, 484 (place_id conferido no Google Maps)
   // autoatendimento: o pedido do cliente vai direto para a cozinha, sem o garçom aprovar
@@ -110,6 +109,16 @@ function bancoLocal() {
   };
 }
 
+// ---------- sessão da equipe e segredo do cartão deste celular ----------
+// A equipe entra com o PIN e o servidor devolve uma sessão (token). Sem ela, o banco só deixa
+// o cliente criar pedido, chamado e solicitação novos. O token vai junto nas funções abaixo.
+let TOKEN = null;
+export const definirSessao = t => { TOKEN = t || null; };
+const COM_TOKEN = new Set(["se_gravar", "se_salvar_pessoa", "se_aviso_gravar", "se_fiscal_ler", "se_fiscal_gravar", "se_vitrine_chave",
+  "se_vitrine_gravar", "se_midia_gravar", "se_ler_cartao", "se_nomes", "se_resgatar"]);
+// cartão do clube guardado neste celular: { k, s, nome, final } (s = segredo que só este celular tem)
+export const cartaoLocal = () => { try { const c = JSON.parse(localStorage.getItem(`unlock-fid:${CONFIG.loja}`)); return c && c.k && c.s ? c : null; } catch { return null; } };
+
 // ---------- cliente leve do Supabase (no lugar da biblioteca de 220 KB) ----------
 // Só o que o sistema usa: ler a tabela, chamar as funções (RPC) e ouvir as mudanças em tempo real.
 export function clienteLeve(cfg) {
@@ -121,7 +130,8 @@ export function clienteLeve(cfg) {
   const falha = e => ({ data: null, error: { message: e?.message || "sem conexão" } });
   return {
     url: cfg.url, H,
-    rpc: (fn, args) => fetch(`${cfg.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...H, "Content-Type": "application/json" }, body: JSON.stringify(args || {}) }).then(resposta, falha),
+    rpc: (fn, args) => fetch(`${cfg.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...H, "Content-Type": "application/json" },
+      body: JSON.stringify({ ...(args || {}), ...(TOKEN && COM_TOKEN.has(fn) ? { p_token: TOKEN } : {}) }) }).then(resposta, falha),
     get: caminho => fetch(`${cfg.url}/rest/v1/${caminho}`, { headers: H }).then(resposta, falha),
     // tempo real (Phoenix/Supabase Realtime): reconecta sozinho e avisa a cada (re)conexão
     ouvir(topico, filtro, aoMudar, aoConectar) {
@@ -180,11 +190,41 @@ async function bancoSupabase(cfg) {
     for (const k of segs.slice(2)) v = v == null ? undefined : v[k];
     return v ?? null;
   };
-  const avisar = colecao => ouvintes.forEach(o => {
+  // O que todo mundo lê não tem o final do celular e leva só o primeiro nome.
+  // A equipe (com sessão) recebe o nome completo e o final pelo servidor; o cliente vê o próprio.
+  const COM_NOME = ["pedidos", "chamados", "solicitacoes", "fidmesa"];
+  const nomes = new Map(), pedidosNome = new Set();
+  let buscaNomes = null;
+  const poe = (o, k, campoNome) => { const n = nomes.get(k) || (cartaoLocal()?.k === k ? cartaoLocal() : null); if (n && o) { if (n.nome) o[campoNome] = n.nome; if (n.final) o.final = n.final; } };
+  const enriquecer = (col, segs, v) => {
+    if (!COM_NOME.includes(col) || v == null || typeof v !== "object") return v;
+    v = clone(v);
+    const linhaCom = r => { if (!r || typeof r !== "object") return; if (col === "fidmesa") Object.entries(r).forEach(([k, e]) => poe(e, k, "nome")); else if (r.comanda) poe(r, r.comanda, "cliente"); };
+    if (segs.length === 1) Object.values(v).forEach(linhaCom); else if (segs.length === 2) linhaCom(v);
+    else if (col === "fidmesa" && segs.length === 3) poe(v, segs[2], "nome");
+    return v;
+  };
+  function faltamNomes() {
+    if (!TOKEN || buscaNomes) return;
+    const ks = new Set();
+    for (const col of COM_NOME) for (const [k, x] of cache.get(col) || []) {
+      if (col === "fidmesa") Object.keys(x.v || {}).forEach(c => ks.add(c)); else if (x.v?.comanda) ks.add(x.v.comanda);
+    }
+    const novos = [...ks].filter(k => /^[0-9a-f]{32}$/.test(k) && !nomes.has(k) && !pedidosNome.has(k));
+    if (!novos.length) return;
+    novos.forEach(k => pedidosNome.add(k));
+    buscaNomes = setTimeout(async () => {
+      const { data } = await sb.rpc("se_nomes", { p_loja: L, p_ks: novos.slice(0, 300) });
+      Object.entries(data || {}).forEach(([k, n]) => nomes.set(k, n));
+      buscaNomes = null;
+      COM_NOME.forEach(avisar); faltamNomes();
+    }, 150);
+  }
+  const avisar = colecao => { faltamNomes(); ouvintes.forEach(o => {
     if (o.segs[0] !== colecao) return;
-    const v = valorDe(o.segs), j = JSON.stringify(v);
+    const v = enriquecer(colecao, o.segs, valorDe(o.segs)), j = JSON.stringify(v);
     if (j === o.ultimo) return; o.ultimo = j; o.cb(clone(v));
-  });
+  }); };
   const linha = (col, k, row) => { const c = cache.get(col); if (!c) return; if (row) c.set(k, { v: row.valor, t: row.atualizado }); else c.delete(k); };
   function aoMudar(ev) {
     const row = ev.eventType === "DELETE" ? null : ev.new;
@@ -231,7 +271,8 @@ async function bancoSupabase(cfg) {
   // cartão fidelidade: só se lê pela chave (ninguém lista todos); atualiza a cada 15 s e depois de gravar
   const cartoes = new Map(); // k -> Set(cb)
   async function lerCartao(k) {
-    const { data } = await sb.rpc("se_ler_cartao", { p_loja: L, p_k: k });
+    const meu = cartaoLocal();
+    const { data } = await sb.rpc("se_ler_cartao", { p_loja: L, p_k: k, ...(meu?.k === k ? { p_s: meu.s } : {}) });
     cartoes.get(k)?.forEach(cb => cb(clone(data ?? null)));
   }
 
@@ -249,8 +290,10 @@ async function bancoSupabase(cfg) {
     return mexeu;
   }
   async function gravar(ops) {
-    ops = ops.map(o => ({ c: o.c, v: o.v == null ? null : limpar(o.v) }));
-    const mexeu = local(ops);
+    // pedido/chamado do cliente na própria comanda: vai junto o segredo deste celular (o servidor confere e não guarda)
+    const meu = !TOKEN && cartaoLocal();
+    ops = ops.map(o => ({ c: o.c, v: o.v == null ? null : limpar(meu && o.v.comanda === meu.k ? { ...o.v, s: meu.s } : o.v) }));
+    const mexeu = local(ops.map(o => ({ c: o.c, v: o.v && o.v.s ? (({ s, ...r }) => r)(o.v) : o.v })));
     const { error } = await sb.rpc("se_gravar", { p_loja: L, p_ops: ops });
     if (error) { mexeu.forEach(recarregar); throw new Error(error.message); }
     ops.filter(o => o.c.startsWith("cartoes/")).forEach(o => lerCartao(o.c.split("/")[1]));
@@ -260,6 +303,13 @@ async function bancoSupabase(cfg) {
   return {
     modo: "online",
     sb, // cliente do Supabase (fotos e vídeos do cardápio)
+    // equipe: confere o PIN no servidor e recebe a sessão
+    async entrar(uid, tela, pin) {
+      const { data, error } = await sb.rpc("se_entrar", { p_loja: L, p_uid: uid, p_tela: tela, p_pin: String(pin) });
+      if (error) return { erro: "rede" };
+      return data || { erro: "pin" };
+    },
+    async sair(token) { if (token) await sb.rpc("se_sair", { p_loja: L, p_token: token }).catch(() => {}); },
     on(cam, cb) {
       const f = fora(cam);
       if (f?.tipo === "cartoes") {
@@ -271,7 +321,7 @@ async function bancoSupabase(cfg) {
       if (f) { cb(null); return () => {}; } // segredos/entradas/avisos: ninguém lê
       const o = { segs: rel(cam).split("/").filter(Boolean), cb, ultimo: undefined };
       ouvintes.add(o);
-      carregar(o.segs[0]).then(() => { if (!ouvintes.has(o)) return; const v = valorDe(o.segs); o.ultimo = JSON.stringify(v); cb(clone(v)); })
+      carregar(o.segs[0]).then(() => { if (!ouvintes.has(o)) return; faltamNomes(); const v = enriquecer(o.segs[0], o.segs, valorDe(o.segs)); o.ultimo = JSON.stringify(v); cb(clone(v)); })
         .catch(e => console.warn("Não deu para ler", cam, e));
       return () => ouvintes.delete(o);
     },
@@ -283,10 +333,6 @@ async function bancoSupabase(cfg) {
     },
     async set(cam, val) {
       const f = fora(cam);
-      if (f?.tipo === "entradas") { // conferir o PIN: o banco diz se bate
-        const { data, error } = await sb.rpc("se_conferir_pin", { p_loja: L, p_uid: val.uid, p_papel: val.papel, p_pin: String(val.pin) });
-        if (error || !data) throw new Error("PIN errado"); return;
-      }
       if (f?.tipo === "avisos") { const { error } = await sb.rpc("se_aviso_gravar", { p_loja: L, p_id: f.resto, p_valor: val ?? null }); if (error) throw new Error(error.message); return; }
       await gravar([{ c: rel(cam), v: val ?? null }]);
     },
@@ -313,7 +359,7 @@ async function bancoSupabase(cfg) {
 // chamado, pedido para aprovar, pedido para a cozinha e pedido pronto: avisa os celulares da equipe
 // que ligaram as notificações (o servidor confere no banco antes de mandar)
 const AVISA = ["chamados", "solicitacoes", "pedidos"];
-function avisarCelulares(tipo, id) {
+export function avisarCelulares(tipo, id) {
   fetch("api/avisar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ loja: CONFIG.loja, tipo, id }), keepalive: true }).catch(() => {});
 }
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));

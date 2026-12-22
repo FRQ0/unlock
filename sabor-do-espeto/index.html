@@ -456,6 +456,10 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .gate input{display:block;width:100%;height:56px;margin-bottom:10px;border-radius:16px;border:1px solid var(--line2);background:#120d0a;color:var(--ink);padding:0 16px;font:600 17px Figtree,sans-serif;outline:none}
   .gate input:focus{border-color:var(--lime)}
   .gate .fine{justify-content:center}
+  .gate .fine{align-items:flex-start;text-align:left;line-height:1.45;font-size:11.5px}
+  .fine a,.sub a{color:var(--ink);text-decoration:underline}
+  .promo{display:flex;gap:9px;align-items:flex-start;text-align:left;font-size:12.5px;color:var(--mute);margin:10px 2px 4px;line-height:1.4;cursor:pointer}
+  .promo input,.gate .promo input{display:inline-block;width:18px;height:18px;flex:none;margin:1px 0 0;padding:0;border-radius:4px;accent-color:var(--lime)}
   .quem{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:10px 14px;border-radius:14px;background:rgba(204,147,56,.08);border:1px solid rgba(204,147,56,.3);font-size:13.5px}
   .quem b{color:var(--lime)}
   .quem button{font-size:12.5px;color:var(--mute);text-decoration:underline}
@@ -676,8 +680,9 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
       <p id="gTexto">Diga seu nome e celular para abrir a <b>sua comanda</b>. Assim cada um da mesa pede pelo próprio celular e junta pontos no clube.</p>
       <input id="gNome" placeholder="Seu nome" maxlength="30" autocomplete="given-name">
       <input id="gTel" placeholder="Celular com DDD" inputmode="tel" maxlength="16" autocomplete="tel">
+      <label class="promo"><input type="checkbox" id="gPromo"> Quero receber promoções do Sabor do Espeto no WhatsApp (opcional)</label>
       <button class="big" id="gOk" onclick="abrirComanda()">Abrir minha comanda <span data-i="arrow"></span></button>
-      <div class="fine"><span data-i="shield"></span>Guardamos só o seu nome e os 4 últimos dígitos.</div>
+      <div class="fine"><span data-i="shield"></span><span>Usamos seu nome e celular só para a sua comanda e o clube de pontos. Guardamos o nome e os 4 últimos dígitos; o celular inteiro, só se marcar promoções. Você pode apagar tudo quando quiser. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></span></div>
     </div>
   </div>
 
@@ -687,7 +692,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <script type="module">
 import { sugerir } from "./sugestao.js";
 import { arrastarParaFechar } from "./gestos.js";
-import { FID, CATALOGO, MAIS_BARATO, premioPorId, pts, meuCartao, guardarCartao, criarCartao, garantirCartao, celularValido, caminhoCartao, caminhoMesa, marcarNaMesa, pedirPremio, resgatar, pontosValendo, vencido, regraTexto, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
+import { FID, CATALOGO, MAIS_BARATO, premioPorId, pts, meuCartao, guardarCartao, criarCartao, garantirCartao, celularValido, caminhoCartao, caminhoMesa, marcarNaMesa, pedirPremio, resgatar, apagarMeusDados, pontosValendo, vencido, regraTexto, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
 import { CONFIG, MENU, ITEM, db, mini, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, esc, ic, hidratar, porArea } from "./sistema.js";
 import { EXEMPLO } from "./cardapio-dados.js";
 import { ouvirMidia } from "./midia.js";
@@ -1182,6 +1187,8 @@ function desenharFid() {
   if (!c) {
     el.innerHTML = `<p class="sub">A cada <b>R$ 1</b> gasto você ganha <b>${pts(FID.pontosPorReal || 1)}</b> e troca por prêmios. O primeiro sai com ${pts(MAIS_BARATO?.pontos || 0)}. Leva 10 segundos, sem baixar nada.</p>
       <div class="fform"><input id="fNome" placeholder="Seu nome" maxlength="30" autocomplete="given-name"><input id="fTel" placeholder="Seu celular com DDD" inputmode="tel" maxlength="16" autocomplete="tel"></div>
+      <label class="promo"><input type="checkbox" id="fPromo"> Quero receber promoções no WhatsApp (opcional)</label>
+      <p class="sub" style="font-size:12px">Seu nome e celular servem só para o clube de pontos. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
       <button class="big" onclick="criarFid()">Entrar no clube ${ic("arrow")}</button>
       <div class="fine">${ic("shield")}Guardamos só o seu nome e os 4 últimos dígitos.</div>
       ${catalogo(null)}
@@ -1199,17 +1206,18 @@ function desenharFid() {
              : `<button class="big" onclick="fidNaMesaAgora()">Ganhar pontos nesta visita ${ic("arrow")}</button>`}
     ${catalogo(quer)}
     <p class="sub" style="margin-top:12px;font-size:12.5px">${esc(regraTexto())}</p>
-    <button class="flink" onclick="sairFid()">Não é você? Trocar de cartão</button>`;
+    <button class="flink" onclick="sairFid()">Não é você? Trocar de cartão</button>
+    <button class="flink" onclick="apagarDados()">Apagar meus dados</button>`;
 }
 async function criarFid() {
   const nome = $("fNome").value.trim(), tel = $("fTel").value;
   if (nome.length < 2) { toast("Digite o seu nome"); $("fNome").focus(); return; }
   if (!celularValido(tel)) { toast("Digite o celular com DDD"); $("fTel").focus(); return; }
   try {
-    const c = await criarCartao(nome, tel);
+    const c = await criarCartao(nome, tel, $("fPromo")?.checked);
     await marcarNaMesa(MESA, c);
     ouvirCartao(); navigator.vibrate?.([12, 40, 12]); toast("Pronto! Os pontos de hoje entram ao fechar a conta");
-  } catch (e) { console.warn(e); toast("Não deu para entrar agora. Tente de novo"); }
+  } catch (e) { console.warn(e); toast(e.message || "Não deu para entrar agora. Tente de novo"); }
 }
 async function fidNaMesaAgora() { const c = meuCartao(); if (!c) return; await marcarNaMesa(MESA, c); navigator.vibrate?.(10); toast("Pronto! Os pontos entram quando fechar a conta"); }
 let trocando = false;
@@ -1229,6 +1237,12 @@ async function trocarPremio(id) {
   } catch (e) { console.warn(e); toast("Não deu agora. Tente de novo"); }
   trocando = false;
 }
+// LGPD: apagar o cartão, os pontos e o nome nos pedidos (o que já foi pago continua nas contas do restaurante, sem nome)
+async function apagarDados() {
+  if (!confirm("Apagar seu cartão, seus pontos e seu nome dos pedidos? Isso não tem volta.")) return;
+  try { await apagarMeusDados(); ouvirCartao(); desenharComanda(); closeSheets(); toast("Pronto, seus dados foram apagados"); mostrarGate(true); }
+  catch (e) { console.warn(e); toast("Não deu para apagar agora. Tente de novo ou peça ao garçom"); }
+}
 function sairFid() { guardarCartao(null); ouvirCartao(); desenharComanda(); closeSheets(); mostrarGate(true); }
 // entrada: nome e celular abrem a comanda deste celular (e já entram no clube de pontos)
 function minhaCom() { const c = meuCartao(); return c ? comandaDaMesa(pedidos, MESA).filter(p => p.comanda === c.k) : []; }
@@ -1239,16 +1253,16 @@ async function abrirComanda() {
   if (!celularValido(tel)) { toast("Digite o celular com DDD"); $("gTel").focus(); return; }
   const b = $("gOk"); b.disabled = true;
   try {
-    const c = await criarCartao(nome, tel);
+    const c = await criarCartao(nome, tel, $("gPromo")?.checked);
     await marcarNaMesa(MESA, c);
     $("gate").hidden = true; ouvirCartao(); desenharComanda();
     navigator.vibrate?.([12, 40, 12]); toast(`Comanda aberta, ${c.nome.split(" ")[0]}!`);
-  } catch (e) { console.warn(e); toast("Não deu para abrir agora. Tente de novo"); }
+  } catch (e) { console.warn(e); toast(e.message || "Não deu para abrir agora. Tente de novo"); }
   b.disabled = false;
 }
 ouvirCartao();
 
-expor({ somVideo, somReel, abrirMenu, abrirComanda, verExtrato, abrirFid, criarFid, fidNaMesaAgora, trocarPremio, sairFid, go, open3d, abrirItem, like, setMode, openSheet, closeSheets, step, callWaiter, askBill, cancelStatus, toast, seguirCanal, verPar, pedirSugestao, addSacola, menosSacola, abrirSacola, enviarSacola, avaliarGoogle, pedirAvaliacao });
+expor({ somVideo, somReel, abrirMenu, abrirComanda, verExtrato, abrirFid, criarFid, apagarDados, fidNaMesaAgora, trocarPremio, sairFid, go, open3d, abrirItem, like, setMode, openSheet, closeSheets, step, callWaiter, askBill, cancelStatus, toast, seguirCanal, verPar, pedirSugestao, addSacola, menosSacola, abrirSacola, enviarSacola, avaliarGoogle, pedirAvaliacao });
 desenharSacola();
 mostrarGate();
 // já tem comanda neste celular: marca presença nesta mesa (para o garçom ver e os pontos entrarem)

@@ -1,5 +1,5 @@
 // Peças comuns dos painéis da equipe: entrada com PIN, som, avisos e folhas.
-import { CONFIG, db, ativarSom, apito, manterTelaLigada, hidratar, ic, esc } from "./sistema.js";
+import { CONFIG, db, definirSessao, ativarSom, apito, manterTelaLigada, hidratar, ic, esc } from "./sistema.js";
 import { arrastarParaFechar } from "./gestos.js";
 import { TEM_AVISO, ligado, jaDecidiu, ligar, desligar, renovar } from "./avisos.js";
 
@@ -53,10 +53,11 @@ async function semearLocal() {
     await db.set(`equipe/${uid}`, { nome, papel, t });
   }
 }
+// confere o PIN no servidor. Volta { token } ou { erro: "pin" | "travado" | "rede", ate }.
+// Depois de 5 erros a pessoa fica travada por 15 min (e o tempo dobra a cada nova rodada de erros).
 async function conferirPin(uid, papel, pin) {
-  if (db.modo === "local") { const s = await lerUma(SEG(uid)); return !!s && s.pin === pin && s.papel === papel; }
-  const k = `/entradas/${CONFIG.loja}/${novoUid()}`;
-  try { await db.set(k, { uid, papel, pin }); db.del(k).catch(() => {}); return true; } catch { return false; }
+  if (db.modo === "local") { const s = await lerUma(SEG(uid)); return !!s && s.pin === pin && s.papel === papel ? { token: "local" } : { erro: "pin" }; }
+  return db.entrar(uid, PAGINA, pin);
 }
 // grava o segredo e o nome juntos; "prova" é o PIN do dono (o banco recusa se estiver errado)
 async function gravar(uid, seg, pub) {
@@ -81,7 +82,7 @@ export const tirarPessoa = (uid, provaDono) => gravar(uid, { papel: "fora", t: D
 export const ouvirEquipe = cb => db.on("equipe", v => cb(v || {}));
 export const ordenarEquipe = eq => Object.entries(eq).filter(([, p]) => p && CARGOS[p.papel]).sort(([, a], [, b]) => ORDEM.indexOf(a.papel) - ORDEM.indexOf(b.papel) || a.nome.localeCompare(b.nome));
 
-export async function sair() { localStorage.removeItem(`unlock-sessao:${CONFIG.loja}:${PAGINA}`); if (PAGINA !== "dono") await desligar(PAGINA).catch(() => {}); location.reload(); }
+export async function sair() { const ch = `unlock-sessao:${CONFIG.loja}:${PAGINA}`; try { await db.sair?.(JSON.parse(localStorage.getItem(ch))?.tok); } catch {} localStorage.removeItem(ch); definirSessao(null); if (PAGINA !== "dono") await desligar(PAGINA).catch(() => {}); location.reload(); }
 
 /* ---------- notificações (só garçom e cozinha): toca e vibra mesmo no WhatsApp ---------- */
 function montarAvisos(s) {
@@ -121,7 +122,7 @@ export async function entrar(papel, titulo, aoEntrar) {
   await semearLocal();
 
   const liberar = (s, comToque) => {
-    SESSAO = s;
+    SESSAO = s; definirSessao(s.tok);
     // o toque que libera também ativa o som e mantém a tela ligada
     if (comToque && papel !== "dono") ativarSom();
     manterTelaLigada();
@@ -140,7 +141,8 @@ export async function entrar(papel, titulo, aoEntrar) {
 
   // já entrou neste aparelho: confere se a pessoa continua na equipe e com o mesmo PIN
   let s = null; try { s = JSON.parse(localStorage.getItem(chave)); } catch {}
-  if (s && Date.now() - s.em < VALIDADE[papel]) {
+  // sessão sem o token do servidor (versão antiga) não vale mais: entra de novo com o PIN
+  if (s && (s.tok || db.modo === "local") && Date.now() - s.em < VALIDADE[papel]) {
     const pub = await lerUma(`equipe/${s.uid}`);
     if (pub && pub.t === s.t && PODE[papel].includes(pub.papel)) {
       gate.innerHTML = cab + `<p>Olá, <b style="color:var(--ink)">${esc(pub.nome)}</b>! ${papel === "dono" ? "Toque para começar." : "Toque para começar. Assim os alertas tocam e a tela fica ligada."}</p>
@@ -188,15 +190,18 @@ export async function entrar(papel, titulo, aoEntrar) {
       v = k === "⌫" ? v.slice(0, -1) : (v + k).slice(0, 4); pintar();
       if (v.length < 4) return;
       ocupado = true;
-      const ok = await conferirPin(uid, pub.papel, v);
+      const r = await conferirPin(uid, pub.papel, v);
       ocupado = false;
-      if (ok) {
-        const ses = { uid, nome: pub.nome, papel: pub.papel, t: pub.t, em: Date.now() };
+      if (r?.token) {
+        const ses = { uid, nome: pub.nome, papel: pub.papel, t: pub.t, em: Date.now(), tok: r.token };
         localStorage.setItem(chave, JSON.stringify(ses));
-        setTimeout(() => liberar(ses, true), 150);
+        setTimeout(() => { liberar(ses, true); if (r.padrao) setTimeout(() => aviso("Este PIN ainda é o de fábrica. O dono troca em Ajustes → Equipe"), 800); }, 150);
       } else {
         pin.classList.remove("err"); void pin.offsetWidth; pin.classList.add("err");
-        gate.querySelector("#gMsg").textContent = "PIN errado. Tente de novo."; navigator.vibrate?.([30, 40, 30]);
+        const ate = r?.ate ? new Date(r.ate).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+        gate.querySelector("#gMsg").textContent = r?.erro === "travado" ? `Muitos PINs errados. Por segurança, tente de novo às ${ate}.`
+          : r?.erro === "rede" ? "Sem conexão. Tente de novo." : `PIN errado. Tente de novo${r?.restam ? ` (mais ${r.restam} tentativa${r.restam > 1 ? "s" : ""} antes de travar)` : ""}.`;
+        navigator.vibrate?.([30, 40, 30]);
         v = ""; setTimeout(pintar, 300);
       }
     });
