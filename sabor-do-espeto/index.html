@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+<script>/* ?debug=1 mostra os erros na tela (para testar no celular) */
+if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementById("dbg");if(!d){d=document.createElement("pre");d.id="dbg";d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#300;color:#fff;font:11px monospace;white-space:pre-wrap";(document.body||document.documentElement).appendChild(d)}d.textContent+=t+"\n"};addEventListener("error",e=>m("ERRO: "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno));addEventListener("unhandledrejection",e=>m("PROMESSA: "+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16110D">
@@ -675,6 +678,7 @@ const expor = o => Object.assign(window, o); // funções usadas pelos botões d
 /* ===================== MESA (link da plaquinha: ?mesa=5) ===================== */
 const params = new URLSearchParams(location.search);
 const MESA = (params.get("mesa") || "1").replace(/\D/g, "").slice(0, 3) || "1";
+let quemPaga = "minha"; // quem paga: só a comanda deste celular ou a mesa toda
 $("mesaN").textContent = MESA;
 document.querySelectorAll(".mN").forEach(e => e.textContent = MESA);
 
@@ -998,7 +1002,6 @@ async function pedirSugestao(id) {
   addSacola(id, null, true); abrirSacola();
 }
 // quem paga: só a comanda deste celular ou a mesa toda
-let quemPaga = "minha";
 const comConta = () => quemPaga === "mesa" ? comandaDaMesa(pedidos, MESA) : minhaCom();
 $("quemPaga").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
