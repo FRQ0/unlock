@@ -655,7 +655,9 @@ function desenharLinks() {
   // impressora térmica ligada num computador: um clique e a cozinha imprime sozinha
   const linkEquipe = new URL("equipe.html", location.href).href;
   document.getElementById("links").insertAdjacentHTML("afterbegin", `<button class="btn sm" data-copy="${linkEquipe}" style="margin-bottom:10px;width:100%;justify-content:center">${ic("copy")} Copiar o link da equipe</button>`);
-  document.getElementById("links").insertAdjacentHTML("beforeend", `<a href="cozinha-impressora.bat" download>${ic("print")}<span>Impressora da cozinha<small>No computador ligado à impressora: baixe, abra e pronto. Os pedidos saem sozinhos.</small></span>${ic("down")}</a>`);
+  // impressoras térmicas: um computador com as 3 (programa que separa por área) ou um computador por área
+  document.getElementById("links").insertAdjacentHTML("beforeend", `<a href="impressoras/sabor-impressoras.bat" download>${ic("print")}<span>Um computador com as 3 impressoras<small>Baixe e abra no computador das impressoras. Escolha a impressora de espetos, porções e bebidas e cada pedido sai dividido.</small></span>${ic("down")}</a>` +
+    [["espetos", "Espetos"], ["porcoes", "Porções"], ["bebidas", "Bebidas"]].map(([a, n]) => `<a href="cozinha-${a}.bat" download>${ic("print")}<span>Só ${n} (um computador por área)<small>Para o computador ligado só à impressora de ${n.toLowerCase()}, definida como padrão.</small></span>${ic("down")}</a>`).join(""));
 }
 
 // demonstração
