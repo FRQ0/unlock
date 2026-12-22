@@ -116,6 +116,13 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
     #qrGrid{position:absolute;left:0;top:0;width:100%;grid-template-columns:repeat(3,1fr)}
     .qr{background:#fff;color:#000;border:1px solid #ccc;break-inside:avoid} .qr span{color:#444}
   }
+  .mdGrade{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .mdBox{display:flex;flex-direction:column;gap:8px}
+  .mdL{font-size:12.5px;font-weight:700;color:var(--mute)}
+  .mdPrev{aspect-ratio:9/16;border-radius:14px;background:var(--bg3);border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12.5px;text-align:center;padding:0}
+  .mdPrev img,.mdPrev video{width:100%;height:100%;object-fit:cover}
+  .mdBts{display:flex;gap:6px}.mdBts .btn{flex:1;cursor:pointer}
+  .mdOff{opacity:.45;pointer-events:none}
 </style>
 </head>
 <body>
@@ -172,6 +179,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   <section class="view" id="vCardapio">
     <div class="sec"><h2>Cardápio</h2><span class="tag" id="cEsg"></span></div>
     <div class="note"><span data-i="zap"></span><span>Acabou algum item? Desligue aqui e ele aparece como <b>esgotado</b> na hora para os clientes e para o garçom.</span></div>
+    <div class="note"><span data-i="play"></span><span>Toque em <b>Foto e vídeo</b> para pôr a foto e um vídeo em pé (tipo Reels) de cada prato. O vídeo aparece no <b>Reels</b> do cardápio e quando o cliente abre o prato. Vídeo curto, até 50 MB.</span></div>
     <div class="panel" id="cLista" style="padding:4px 16px"></div>
   </section>
 
@@ -239,9 +247,26 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   </div>
 </div>
 
+<!-- foto e vídeo de um prato -->
+<div class="sheet" id="shMidia">
+  <div class="sh-top"><div class="grab"></div><div class="tag">// Foto e vídeo</div><h3 id="mdTit">Prato</h3></div>
+  <div class="sh-body">
+    <div class="field" id="mdPinF"><label>Seu PIN de dono, para liberar o envio</label>
+      <div style="display:flex;gap:8px"><input id="mdPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="flex:1"><button class="btn lime" id="mdLiberar">Liberar</button></div></div>
+    <div class="mdGrade">
+      <div class="mdBox"><div class="mdL">Foto</div><div class="mdPrev" id="mdFoto"></div>
+        <div class="mdBts"><label class="btn sm"><input type="file" accept="image/jpeg,image/png,image/webp" id="mdFotoIn" hidden>Trocar</label><button class="btn sm" id="mdFotoTira">Tirar</button></div></div>
+      <div class="mdBox"><div class="mdL">Vídeo em pé</div><div class="mdPrev" id="mdVideo"></div>
+        <div class="mdBts"><label class="btn sm"><input type="file" accept="video/mp4,video/webm,video/quicktime" id="mdVideoIn" hidden>Escolher</label><button class="btn sm" id="mdVideoTira">Tirar</button></div></div>
+    </div>
+    <p class="ps" id="mdMsg">Dica: grave o prato em pé, de 5 a 15 segundos, com boa luz. Vídeo do Reels do Instagram também serve.</p>
+  </div>
+</div>
+
 <script type="module">
 import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, inicioDoDia, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
 import { entrar, topo, aviso, abas, selo, hidratar, folhas, CARGOS, salvarPessoa, tirarPessoa, ouvirEquipe, ordenarEquipe } from "./equipe.js";
+import { ouvirMidia, MIDIA, temBancoOnline, liberar, liberado, subir, apagarArquivo, gravarPrato } from "./midia.js";
 
 hidratar();
 topo("Dono", CONFIG.nome);
@@ -256,6 +281,7 @@ entrar("dono", "Painel do dono", s => {
   db.on("chamados", v => { chamados = v || {}; desenhar(); });
   db.on("contas", v => { contas = v || {}; desenhar(); });
   db.on("esgotados", v => { esgotados = v || {}; desenharCardapio(); });
+  ouvirMidia(() => { desenharCardapio(); if (midiaAberta) desenharMidia(); });
   setInterval(desenhar, 20000);
   if (s.papel === "dono") { desenharLinks(); ouvirEquipe(v => { equipe = v; desenharEquipe(); }); }
 });
@@ -405,14 +431,63 @@ chart.addEventListener("pointerleave", () => { tip.classList.remove("on"); chart
 function desenharCardapio() {
   const n = Object.keys(esgotados).length;
   document.getElementById("cEsg").textContent = n ? `${n} esgotado${n > 1 ? "s" : ""}` : "tudo disponível";
-  document.getElementById("cLista").innerHTML = MENU.map(p => `<div class="mi"><span class="em">${mini(p)}</span><div class="nm"><b>${esc(p.nome)}</b><span>${p.cat} · ${brl(p.preco)}${esgotados[p.id] ? " · <b style='color:var(--red);display:inline'>Esgotado</b>" : ""}</span></div><button class="sw ${esgotados[p.id] ? "" : "on"}" data-sw="${p.id}" aria-label="Disponível"></button></div>`).join("");
+  document.getElementById("cLista").innerHTML = MENU.map(p => `<div class="mi"><span class="em">${mini(p)}</span><div class="nm"><b>${esc(p.nome)}</b><span>${p.cat} · ${brl(p.preco)}${esgotados[p.id] ? " · <b style='color:var(--red);display:inline'>Esgotado</b>" : ""}</span></div><button class="btn sm" data-mid="${p.id}" aria-label="Foto e vídeo de ${esc(p.nome)}">${ic(p.video ? "play" : "camera")}</button><button class="sw ${esgotados[p.id] ? "" : "on"}" data-sw="${p.id}" aria-label="Disponível"></button></div>`).join("");
 }
 document.getElementById("cLista").addEventListener("click", async e => {
+  const m = e.target.closest("[data-mid]"); if (m) { abrirMidia(m.dataset.mid); return; }
   const b = e.target.closest("[data-sw]"); if (!b) return;
   const id = b.dataset.sw, off = !esgotados[id];
   await db.set(`esgotados/${id}`, off ? true : null);
   aviso(off ? `${ITEM[id].nome} marcado como esgotado` : `${ITEM[id].nome} disponível de novo`);
 });
+
+// ---------- foto e vídeo de cada prato ----------
+let midiaAberta = null, enviando = false;
+const $m = id => document.getElementById(id);
+function abrirMidia(id) {
+  midiaAberta = id; $m("mdTit").textContent = ITEM[id].nome;
+  desenharMidia(); F.abrir("shMidia");
+}
+function desenharMidia() {
+  const p = ITEM[midiaAberta]; if (!p) return;
+  const ok = liberado();
+  $m("mdPinF").hidden = ok;
+  document.querySelector(".mdGrade").classList.toggle("mdOff", !ok || enviando);
+  $m("mdFoto").innerHTML = p.foto ? `<img src="${esc(p.foto)}" alt="">` : "Sem foto";
+  const v = MIDIA[p.id]?.video;
+  $m("mdVideo").innerHTML = v ? `<video src="${esc(v)}" controls muted playsinline preload="metadata"></video>` : "Sem vídeo";
+  $m("mdFotoTira").disabled = !MIDIA[p.id]?.foto; $m("mdVideoTira").disabled = !v;
+  if (!temBancoOnline()) $m("mdMsg").textContent = "Fotos e vídeos só funcionam com o banco online.";
+}
+$m("mdLiberar").onclick = async () => {
+  const pin = $m("mdPin").value.trim();
+  if (!/^\d{4}$/.test(pin)) { aviso("Digite o PIN de 4 números"); return; }
+  try { await liberar(pin); $m("mdPin").value = ""; aviso("Liberado"); desenharMidia(); }
+  catch (e) { aviso(e.message); }
+};
+async function enviarArquivo(input, campo) {
+  const f = input.files[0]; input.value = ""; if (!f || enviando) return;
+  const id = midiaAberta, antigo = MIDIA[id]?.[campo];
+  enviando = true; desenharMidia(); $m("mdMsg").textContent = `Enviando ${campo === "video" ? "o vídeo" : "a foto"}… não feche esta tela.`;
+  try {
+    const url = await subir(f);
+    await gravarPrato(id, { [campo]: url });
+    if (antigo) apagarArquivo(antigo);
+    $m("mdMsg").textContent = campo === "video" ? "Vídeo no ar. Já aparece no Reels e no prato." : "Foto no ar.";
+    aviso(campo === "video" ? "Vídeo salvo" : "Foto salva");
+  } catch (e) { $m("mdMsg").textContent = "Não deu certo: " + e.message; }
+  enviando = false; desenharMidia(); desenharCardapio();
+}
+$m("mdFotoIn").onchange = e => enviarArquivo(e.target, "foto");
+$m("mdVideoIn").onchange = e => enviarArquivo(e.target, "video");
+async function tirar(campo) {
+  const id = midiaAberta, antigo = MIDIA[id]?.[campo]; if (!antigo || !liberado()) return;
+  try { await gravarPrato(id, { [campo]: null }); apagarArquivo(antigo); aviso(campo === "video" ? "Vídeo tirado" : "Foto tirada"); }
+  catch (e) { aviso(e.message); }
+  desenharMidia(); desenharCardapio();
+}
+$m("mdFotoTira").onclick = () => tirar("foto");
+$m("mdVideoTira").onclick = () => tirar("video");
 
 // promoções
 const IDEIAS = {

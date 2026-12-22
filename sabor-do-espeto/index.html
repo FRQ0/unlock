@@ -111,7 +111,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .mhead.solid{background:rgba(22,17,13,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
   .round{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;background:rgba(22,17,13,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line2)}
   .seg{margin-left:auto;display:flex;padding:4px;border-radius:999px;background:rgba(22,17,13,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line2)}
-  .seg button{display:flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;color:var(--mute);transition:all .25s var(--ease)}
+  .seg button{display:flex;align-items:center;gap:6px;height:40px;padding:0 18px;font-size:14px!important;border-radius:999px;font-size:13px;font-weight:700;color:var(--mute);transition:all .25s var(--ease)}
   .seg button.on{background:var(--lime);color:#16110D}
 
   .reels{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
@@ -443,7 +443,6 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .brand h1{font-size:0;height:0;overflow:hidden}
   .welcome{font-family:var(--display);font-weight:800;letter-spacing:-.015em}
   .welcome em{color:var(--lime)}
-  #tReels{display:none}
   .exemplo{margin:6px 14px 0;padding:9px 12px;border-radius:12px;background:rgba(201,80,15,.12);border:1px solid rgba(201,80,15,.4);color:var(--palha);font-size:12.5px;line-height:1.35}
   /* entrada: nome e celular abrem a comanda deste celular */
   .gate{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(12,9,7,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -466,6 +465,18 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .quemPaga button small{display:block;font-weight:500;color:var(--mute);font-size:12px;margin-top:2px}
   .quemPaga button.on{border-color:var(--lime);background:rgba(204,147,56,.14)}
   :where(h1,h2,h3){letter-spacing:-.015em}
+  .item .th{position:relative}
+  .item .th .vbad{position:absolute;right:5px;bottom:5px;width:24px;height:24px;border-radius:50%;background:rgba(22,17,13,.78);color:#fff;display:flex;align-items:center;justify-content:center}
+  .item .th .vbad svg{width:12px;height:12px}
+  .palco3 .videoG{animation:none;object-fit:cover;background:#000}
+  .somG{position:absolute;right:14px;bottom:44px;z-index:4;height:36px;padding:0 14px;border-radius:999px;background:rgba(22,17,13,.72);color:var(--ink);font:700 13px var(--body);border:1px solid var(--line2)}
+  .ctas{display:flex;gap:10px}.ctas .cta{flex:1}
+  .cta2{flex:none;width:96px;height:64px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:var(--bg3);border:1px solid var(--lime);color:var(--ink);font-family:var(--display);font-weight:800;font-size:16px}
+  .cta2 svg{width:18px;height:18px;color:var(--lime)}
+  .cta2 small{font-family:var(--body);font-weight:600;font-size:11px;color:var(--mute)}
+  .reel .rvid{animation:none;background:#000}
+  .reel .somR{position:absolute;top:calc(70px + var(--safe-t));right:12px;z-index:3;height:34px;padding:0 12px;border-radius:999px;background:rgba(22,17,13,.72);color:var(--ink);font:700 12.5px var(--body);border:1px solid var(--line2)}
+  body.tablet .app{max-width:820px}
 </style>
 </head>
 <body>
@@ -494,7 +505,10 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
         <p class="lead rise" style="--d:5">Escolha no cardápio e o pedido vai direto pra cozinha. Cada celular tem a sua comanda e junta pontos no clube.</p>
       </div>
 
-      <button class="cta rise" style="--d:6" onclick="go('sMenu')"><span data-i="book"></span>Ver cardápio<span class="go"><span data-i="arrow"></span></span></button>
+      <div class="ctas rise" style="--d:6">
+        <button class="cta" onclick="abrirMenu('list')"><span data-i="book"></span>Ver cardápio<span class="go"><span data-i="arrow"></span></span></button>
+        <button class="cta2" onclick="abrirMenu('reels')"><span data-i="play"></span>Reels<small>em vídeo</small></button>
+      </div>
 
       <div class="grid2">
         <button class="tile c2 rise" style="--d:7" onclick="openSheet('sheetGarcom')">
@@ -541,6 +555,8 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
     <div class="palco3" id="palco3">
       <div class="floor"></div>
       <img class="fotoG" id="fotoG" alt="" hidden>
+      <video class="fotoG videoG" id="videoG" muted loop playsinline preload="none" hidden></video>
+      <button class="somG" id="somG" hidden onclick="somVideo()"></button>
       <div class="emojiG" id="emojiG" hidden></div>
       <model-viewer id="mv" camera-controls auto-rotate camera-orbit="0deg 75deg 160%" max-camera-orbit="auto auto 300%" ar ar-modes="webxr scene-viewer quick-look" shadow-intensity="1.2" exposure="1.1" touch-action="pan-y" interaction-prompt="none" alt="Prato em 3D" hidden>
         <button slot="ar-button" class="arbtn"><span data-i="cube"></span>Ver na minha mesa</button>
@@ -656,7 +672,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
     <div class="gbox">
       <img src="img/logo-escuro.svg" alt="Sabor do Espeto">
       <h2>Bem-vindo à <em>mesa <span class="mN">5</span></em></h2>
-      <p>Diga seu nome e celular para abrir a <b>sua comanda</b>. Assim cada um da mesa pede pelo próprio celular e junta pontos no clube.</p>
+      <p id="gTexto">Diga seu nome e celular para abrir a <b>sua comanda</b>. Assim cada um da mesa pede pelo próprio celular e junta pontos no clube.</p>
       <input id="gNome" placeholder="Seu nome" maxlength="30" autocomplete="given-name">
       <input id="gTel" placeholder="Celular com DDD" inputmode="tel" maxlength="16" autocomplete="tel">
       <button class="big" id="gOk" onclick="abrirComanda()">Abrir minha comanda <span data-i="arrow"></span></button>
@@ -673,6 +689,7 @@ import { arrastarParaFechar } from "./gestos.js";
 import { FID, CATALOGO, MAIS_BARATO, premioPorId, pts, meuCartao, guardarCartao, criarCartao, garantirCartao, celularValido, caminhoCartao, caminhoMesa, marcarNaMesa, pedirPremio, pontosValendo, vencido, regraTexto, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
 import { CONFIG, MENU, ITEM, db, mini, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, esc, ic, hidratar, porArea } from "./sistema.js";
 import { EXEMPLO } from "./cardapio-dados.js";
+import { ouvirMidia } from "./midia.js";
 const brl = v => (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
 const $ = id => document.getElementById(id);
 const expor = o => Object.assign(window, o); // funções usadas pelos botões do HTML
@@ -704,13 +721,14 @@ function verPar(id) {
   else pedirSugestao(id);
 }
 function desenharCardapio() {
-  const comFoto = MENU.map((p, i) => [p, i]).filter(([p]) => p.foto);
+  const comFoto = MENU.map((p, i) => [p, i]).filter(([p]) => p.foto || p.video);
   idxReel = Object.fromEntries(comFoto.map(([p], n) => [p.id, n]));
   reels.innerHTML = comFoto.map(([p, i], n) => {
     const off = esgotados[p.id];
     return `
   <article class="reel ${off ? "esg" : ""}">
-    <img class="rfoto" src="${p.foto}" alt="" loading="${n < 2 ? "eager" : "lazy"}" decoding="async">
+    ${p.video ? `<video class="rfoto rvid" data-src="${esc(p.video)}" ${p.foto ? `poster="${p.foto}"` : ""} muted loop playsinline preload="none"></video><button class="somR" onclick="somReel(this)">🔇 Ligar o som</button>`
+              : `<img class="rfoto" src="${p.foto}" alt="" loading="${n < 2 ? "eager" : "lazy"}" decoding="async">`}
     <div class="shade2"></div>
     <div class="info">
       <div class="tag">// ${esc(p.cat)}${p.cod ? ` · nº ${p.cod}` : ""}</div>
@@ -721,20 +739,21 @@ function desenharCardapio() {
     </div>
     <div class="side">
       ${p.modelo3d ? `<button onclick="abrirItem('${p.id}')"><span class="c">${ic("cube")}</span>Ver 3D</button>` : ""}
-      <button onclick="like(this)"><span class="c">${ic("heart")}</span><span>${48 + n * 13}</span></button>
+      <button onclick="like(this)"><span class="c">${ic("heart")}</span><span>Curti</span></button>
       ${off ? "" : `<button data-add="${p.id}" onclick="addSacola('${p.id}',this)"><span class="c lime">${ic("add")}<em class="q">${sacola[p.id] || ""}</em></span>Adicionar</button>`}
     </div>
     <div class="counter">${String(n + 1).padStart(2, "0")} / ${String(comFoto.length).padStart(2, "0")}</div>
     ${n === 0 ? `<div class="hint">${ic("swipe")} Arraste para ver o próximo</div>` : ""}
   </article>`;
   }).join("");
+  if (!reels.hidden) ligarVideosReels();
   const cats = [...new Set(MENU.map(p => p.cat))];
   const ativa = list.querySelector(".cats .on")?.dataset.c || cats[0];
   list.innerHTML = (EXEMPLO ? `<div class="exemplo">Cardápio de exemplo para teste: nomes e preços ilustrativos.</div>` : "") + `<div class="cats">${cats.map(c => `<button class="${c === ativa ? "on" : ""}" data-c="${c}">${c}</button>`).join("")}</div>` +
     cats.map(c => `<div class="sec" id="cat-${c}"><h3>${c}</h3><span class="tag">${MENU.filter(p => p.cat === c).length} itens</span></div>` +
       MENU.map((p, i) => p.cat !== c ? "" : `
     <div class="item ${esgotados[p.id] ? "esg" : ""} ${sacola[p.id] ? "nasac" : ""}" data-it="${p.id}">
-      <div class="th">${p.foto ? `<img src="${p.foto}" alt="" loading="lazy" decoding="async">` : p.emoji}</div>
+      <div class="th">${p.foto ? `<img src="${p.foto}" alt="" loading="lazy" decoding="async">` : p.emoji}${p.video ? `<span class="vbad">${ic("play")}</span>` : ""}</div>
       <div class="bd"><b>${p.cod ? `<small class="cod">${p.cod}</small>` : ""}${esc(p.nome)}</b><p>${esc(p.desc)}</p>
         <div class="ft"><span class="pr">${esgotados[p.id] ? "Esgotado" : `R$ ${brl(p.preco)}`}</span><span class="fr">${p.modelo3d ? `<button class="b3d" onclick="abrirItem('${p.id}')">${ic("cube")} 3D</button>` : ""}${esgotados[p.id] ? "" : `<span data-ctl="${p.id}">${controle(p.id)}</span>`}</span></div>
       </div>
@@ -747,8 +766,20 @@ list.addEventListener("click", e => {
   list.querySelectorAll(".cats button").forEach(x => x.classList.toggle("on", x === b));
   list.scrollTo({ top: $("cat-" + b.dataset.c).offsetTop - 130, behavior: "smooth" });
 });
+function abrirMenu(m) { go("sMenu"); setMode(m); }
+// Reels: o vídeo só baixa e toca quando o prato está na tela; os outros param e soltam o arquivo
+var obsReel; // criado na primeira vez que abre os Reels
+function criarObsReel() { return "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => {
+  const v = e.target;
+  if (e.isIntersecting && !reels.hidden && $("sMenu").classList.contains("on")) { if (!v.getAttribute("src")) v.src = v.dataset.src; v.play().catch(() => {}); }
+  else if (v.getAttribute("src")) { v.pause(); if (!e.isIntersecting) { v.removeAttribute("src"); v.load(); } }
+}), { root: reels, threshold: 0.6 }) : null; }
+function ligarVideosReels() { obsReel ??= criarObsReel(); if (!obsReel) return; obsReel.disconnect(); reels.querySelectorAll("video.rvid").forEach(v => obsReel.observe(v)); }
+function pararReels() { reels.querySelectorAll("video.rvid").forEach(v => { if (v.getAttribute("src")) { v.pause(); v.removeAttribute("src"); v.load(); } }); }
+function somReel(b) { const v = b.previousElementSibling; v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); b.textContent = v.muted ? "🔇 Ligar o som" : "🔊 Som ligado"; }
 function setMode(m) {
   const r = m === "reels";
+  if (r) ligarVideosReels(); else pararReels();
   reels.hidden = !r; list.hidden = r;
   $("tReels").classList.toggle("on", r); $("tList").classList.toggle("on", !r);
   $("mhead").classList.toggle("solid", !r);
@@ -836,10 +867,10 @@ async function enviarSacola() {
   }
 }
 
-function like(b) { b.classList.toggle("liked"); const n = b.lastElementChild; n.textContent = +n.textContent + (b.classList.contains("liked") ? 1 : -1); navigator.vibrate?.(10); }
+function like(b) { b.classList.toggle("liked"); navigator.vibrate?.(10); }
 
 /* ===================== NAVEGAÇÃO ===================== */
-function go(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); closeSheets(); }
+function go(id) { if (id !== "s3d") pararVideo(); if (id !== "sMenu") pararReels(); document.querySelectorAll(".screen").forEach(s => s.classList.toggle("on", s.id === id)); closeSheets(); }
 /* ===================== TELA DO PRATO ===================== */
 // foto (ou 3D na mesa) + acompanhamentos que fazem sentido com o prato
 let itemAberto = null;
@@ -851,6 +882,12 @@ function abrirItem(id) {
   if (tem3d) mv.src = p.modelo3d; else mv.removeAttribute("src");
   foto.hidden = tem3d || !p.foto; if (!foto.hidden) { foto.src = p.foto; foto.style.animation = "none"; void foto.offsetWidth; foto.style.animation = ""; }
   emo.hidden = tem3d || !!p.foto; emo.textContent = p.emoji || "🍽️";
+  pararVideo();
+  if (p.video) {
+    // o vídeo do prato só baixa e toca aqui, quando a pessoa abre o prato
+    const v = $("videoG"); v.poster = p.foto || ""; v.src = p.video; v.muted = true; v.hidden = false; foto.hidden = true;
+    v.play().catch(() => {}); $("somG").hidden = false; $("somG").textContent = "🔇 Ligar o som";
+  }
   $("itTag").textContent = `// ${p.cat}${p.cod ? ` · nº ${p.cod}` : ""}`;
   $("t3d").textContent = p.nome;
   $("itDesc").textContent = p.desc || "";
@@ -874,6 +911,12 @@ function desenharItem() {
         : `<button class="addG" onclick="addSacola('${p.id}',this)"><span>Adicionar ao pedido</span><span>R$ ${brl(p.preco)}</span></button>`;
 }
 function open3d(i) { abrirItem(MENU[i].id); }
+function pararVideo() {
+  const v = $("videoG"); if (!v) return;
+  if (!v.hidden || v.getAttribute("src")) { v.pause(); v.removeAttribute("src"); v.removeAttribute("poster"); v.load(); }
+  v.hidden = true; $("somG").hidden = true;
+}
+function somVideo() { const v = $("videoG"); v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); $("somG").textContent = v.muted ? "🔇 Ligar o som" : "🔊 Som ligado"; }
 
 /* ===================== FOLHAS ===================== */
 function openSheet(id) {
@@ -926,6 +969,8 @@ const CHAVE = `unlock-chamado:${CONFIG.loja}:${MESA}`;
 let meuChamado = sessionStorage.getItem(CHAVE), chamados = {}, pedidos = {}, ultimoStatus = null, stTimer;
 
 db.on("esgotados", v => { esgotados = v || {}; desenharCardapio(); desenharSugestoes(); desenharSacola(); });
+// fotos e vídeos que o dono subiu no painel
+ouvirMidia(() => { desenharCardapio(); desenharSugestoes(); desenharSacola(); });
 db.on("chamados", v => { chamados = v || {}; desenharStatus(); });
 let primeiraLeitura = true;
 db.on("pedidos", v => {
@@ -1183,7 +1228,7 @@ async function abrirComanda() {
 }
 ouvirCartao();
 
-expor({ abrirComanda, verExtrato, abrirFid, criarFid, fidNaMesaAgora, trocarPremio, sairFid, go, open3d, abrirItem, like, setMode, openSheet, closeSheets, step, callWaiter, askBill, cancelStatus, toast, seguirCanal, verPar, pedirSugestao, addSacola, menosSacola, abrirSacola, enviarSacola, avaliarGoogle, pedirAvaliacao });
+expor({ somVideo, somReel, abrirMenu, abrirComanda, verExtrato, abrirFid, criarFid, fidNaMesaAgora, trocarPremio, sairFid, go, open3d, abrirItem, like, setMode, openSheet, closeSheets, step, callWaiter, askBill, cancelStatus, toast, seguirCanal, verPar, pedirSugestao, addSacola, menosSacola, abrirSacola, enviarSacola, avaliarGoogle, pedirAvaliacao });
 desenharSacola();
 mostrarGate();
 // já tem comanda neste celular: marca presença nesta mesa (para o garçom ver e os pontos entrarem)
@@ -1191,6 +1236,28 @@ mostrarGate();
 
 /* ===================== INÍCIO ===================== */
 hidratar();
+
+/* ===================== MODO TABLET (adicional) ===================== */
+// tablet fixo na mesa: ?mesa=5&modo=tablet. A vitrine (fotos e vídeos em tela cheia) só carrega aqui.
+if (params.get("modo") === "tablet") {
+  document.body.classList.add("tablet");
+  $("gTexto").innerHTML = "Diga seu nome e celular para abrir a <b>comanda</b> e juntar pontos no clube.";
+  import("./vitrine.js").then(V => {
+    let ordem = null;
+    V.iniciar({
+      // voltou para a vitrine: se a comanda já foi paga (ou nem pediu nada), o tablet esquece a pessoa para o próximo cliente
+      aoMostrar: () => {
+        const c = meuCartao();
+        const aberta = c && lista(pedidos).some(p => p.comanda === c.k && !p.pago && String(p.mesa) === MESA);
+        if (!aberta) { if (c) guardarCartao(null); sacola = {}; sacSug = new Set(); guardarSacola(); desenharSacola(); desenharCardapio(); desenharComanda(); ouvirCartao(); }
+        go("sHome");
+      },
+      aoTocar: id => { abrirMenu("list"); if (id && ITEM[id]) abrirItem(id); }
+    });
+    db.on("vitrine/lista", v => { ordem = v?.itens || null; V.atualizar(ordem); });
+    ouvirMidia(() => V.atualizar(ordem));
+  }).catch(e => console.warn("Vitrine não carregou", e));
+}
 requestAnimationFrame(() => $("sHome").classList.add("ready"));
 
 /* Fundo: vídeo real da fachada em loop, com esmaecimento na emenda */
