@@ -16,8 +16,6 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <title>Garçom · Sabor do Espeto</title>
 <link rel="icon" href="img/icone-chama.png">
 <link rel="apple-touch-icon" href="img/icone-chama.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="painel.css">
 <style>
   .chamado{position:relative;display:grid;grid-template-columns:auto 1fr;gap:4px 16px;align-items:center;padding:16px;border-radius:22px;background:var(--bg2);border:1px solid var(--line);overflow:hidden}
@@ -114,13 +112,13 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   /* ===== uma aba só: prontos no topo, chamados e mesas ===== */
   .sec2{display:flex;align-items:baseline;justify-content:space-between;margin:22px 2px 10px}
   .sec2:first-child{margin-top:4px}
-  .sec2 h2{font-family:var(--display);font-weight:700;font-size:20px;text-transform:uppercase;letter-spacing:.02em}
-  .pronto .area{display:inline-flex;align-items:center;gap:5px;margin-bottom:3px;padding:2px 8px;border-radius:99px;background:rgba(204,147,56,.15);color:var(--lime);font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+  .sec2 h2{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:.02em}
+  .pronto .area{display:inline-flex;align-items:center;gap:5px;margin-bottom:3px;padding:2px 8px;border-radius:99px;background:rgba(204,147,56,.15);color:var(--lime);font-size:11.5px;font-weight:800;letter-spacing:.04em}
   .pronto .quem,.chamado .quem{color:var(--cyan);font-weight:700}
   .vazio2{padding:14px 16px;border-radius:16px;border:1px dashed var(--line2);color:var(--mute);font-size:13.5px}
   .cmd{margin:10px 0 14px;padding:12px 14px;border-radius:18px;background:var(--bg3);border:1px solid var(--line)}
   .cmd .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
-  .cmd .ch b{font-family:var(--display);font-weight:700;font-size:17px;text-transform:uppercase}
+  .cmd .ch b{font-family:var(--display);font-weight:700;font-size:17px}
   .cmd .ch small{display:block;font-size:12px;color:var(--mute);font-weight:500;text-transform:none;font-family:var(--body)}
   .cmd .ch .v{font-family:var(--display);font-weight:700;font-size:18px;color:var(--lime)}
   .cmd .btn{height:40px;font-size:13px;margin-top:8px;width:100%}
@@ -128,6 +126,15 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .pAlvo{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-4px 0 10px}
   .pAlvo button{flex:none;height:34px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--mute);background:var(--bg3);border:1px solid var(--line2)}
   .pAlvo button.on{background:var(--cyan);color:#16110D;border-color:var(--cyan)}
+  /* ===== modo leve: o garçom usa o próprio celular, muitas vezes simples ===== */
+  :root{--display:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  *,*::before,*::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important}
+  .top,.nav{background:#16110D!important}
+  .veil{background:rgba(12,9,7,.8)!important}
+  .chamado,.chamado.novo,.sheet,.toast,.convite,.top img,.gate img,.pin span.f,.conn i{box-shadow:none!important}
+  .chamado.novo{border-color:rgba(204,147,56,.8)}
+  .chamado.pedcli{background:var(--bg2)}
+  .chamado.pedcli::before{background:var(--lime)}
 </style>
 </head>
 <body>
@@ -212,7 +219,9 @@ entrar("garcom", "Garçom", () => {
     await Promise.all([...ks].filter(k => !(k in fidCartoes)).map(async k => { fidCartoes[k] = await lerUmaVez(caminhoCartao(k)); }));
     if (mesaAberta != null) desenharMesa();
   });
-  setInterval(desenhar, 15000);
+  // relógio dos "há X min": a cada 30 s e só com a tela ligada (poupa bateria)
+  setInterval(() => { if (!document.hidden) desenhar(); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) desenhar(); });
   // enquanto tiver cliente esperando ou prato pronto parado, o som volta a tocar
   setInterval(() => {
     const agora = Date.now();

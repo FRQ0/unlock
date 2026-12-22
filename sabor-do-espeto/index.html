@@ -16,14 +16,14 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <title>Sabor do Espeto · Cardápio da mesa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#16110D; --bg2:#201812; --bg3:#2A2018; --line:rgba(247,239,226,.09); --line2:rgba(247,239,226,.16);
     --lime:#CC9338; --lime-d:#A8752A; --cyan:#EBCD94; --ink:#F7EFE2; --mute:#B9A993; --red:#ff5470;
     --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
     --ease:cubic-bezier(.2,.9,.25,1); --spring:cubic-bezier(.34,1.56,.64,1);
-    --display:"Oswald","Arial Narrow",sans-serif; --body:"Figtree",system-ui,-apple-system,sans-serif; --mono:"Oswald",system-ui,sans-serif;
+    --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Figtree",system-ui,-apple-system,sans-serif; --mono:"Figtree",system-ui,sans-serif;
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{height:100%;background:#0C0907;color:var(--ink);font-family:var(--body);overscroll-behavior:none;-webkit-font-smoothing:antialiased}
@@ -32,7 +32,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .app{position:relative;max-width:480px;height:100dvh;margin:0 auto;overflow:hidden;background:var(--bg);box-shadow:0 0 80px rgba(0,0,0,.6)}
   .screen{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .35s var(--ease),visibility 0s .35s}
   .screen.on{visibility:visible;opacity:1;transition:opacity .35s var(--ease)}
-  .tag{font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.2em;color:var(--lime);text-transform:uppercase}
+  .tag{font-family:var(--mono);font-size:11.5px;font-weight:700;letter-spacing:.14em;color:var(--lime);text-transform:uppercase}
 
   /* ================= INÍCIO ================= */
   .bg-ph{position:absolute;inset:0;background:
@@ -174,10 +174,10 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .painelItem{position:absolute;left:0;right:0;bottom:0;top:calc(50% - 24px);z-index:3;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border-radius:26px 26px 0 0;border-top:1px solid var(--line2);padding:22px 18px calc(112px + var(--safe-b));animation:sobePainel .45s var(--ease) both}
   @keyframes sobePainel{from{transform:translateY(40px);opacity:0}}
   .painelItem::before{content:"";position:absolute;top:9px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--line2)}
-  .painelItem h2{font-family:var(--display);font-weight:900;font-size:26px;line-height:1.05;margin:6px 0 8px;text-transform:uppercase}
+  .painelItem h2{font-family:var(--display);font-weight:900;font-size:26px;line-height:1.05;margin:6px 0 8px}
   .painelItem .desc{font-size:14px;line-height:1.5;color:var(--mute)}
   .acomp{margin-top:22px}
-  .acomp .sh2{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:900;font-size:17px;text-transform:uppercase;margin-bottom:4px}
+  .acomp .sh2{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:900;font-size:17px;margin-bottom:4px}
   .acomp .sh2 svg{width:18px;height:18px;color:var(--lime)}
   .acomp .sub2{font-size:12.5px;color:var(--mute);margin-bottom:12px}
   .ac{display:flex;align-items:center;gap:12px;padding:10px;border-radius:18px;background:var(--bg2);border:1px solid var(--line);margin-bottom:10px;transition:border-color .25s,background .25s}
@@ -185,7 +185,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .ac .th{flex:none;width:64px;height:64px;border-radius:14px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:32px;background:var(--bg3)}
   .ac .th img{width:100%;height:100%;object-fit:cover}
   .ac .bd{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-  .ac .bd b{font-family:var(--display);font-weight:800;font-size:14px;line-height:1.15;text-transform:uppercase}
+  .ac .bd b{font-family:var(--display);font-weight:800;font-size:14px;line-height:1.15}
   .ac .bd span{font-size:12px;color:var(--mute)}
   .ac .bd em{font-style:normal;font-weight:800;font-size:13px;color:var(--lime)}
   .ac .tg{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg3);border:1px solid var(--line2);transition:transform .2s var(--spring),background .2s}
@@ -193,7 +193,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .ac.ok .tg{background:var(--lime);color:#0E1116;border-color:var(--lime)}
   .ac .tg:active{transform:scale(.86)}
   .barraItem{position:absolute;left:0;right:0;bottom:0;z-index:4;display:flex;align-items:center;gap:10px;padding:12px 16px calc(14px + var(--safe-b));background:linear-gradient(transparent,var(--bg) 30%)}
-  .barraItem .addG{flex:1;display:flex;align-items:center;justify-content:space-between;gap:10px;height:56px;padding:0 20px;border-radius:18px;background:var(--lime);color:#0E1116;font-family:var(--display);font-weight:900;font-size:15px;text-transform:uppercase;box-shadow:0 12px 30px color-mix(in srgb,var(--lime) 35%,transparent)}
+  .barraItem .addG{flex:1;display:flex;align-items:center;justify-content:space-between;gap:10px;height:56px;padding:0 20px;border-radius:18px;background:var(--lime);color:#0E1116;font-family:var(--display);font-weight:900;font-size:15px;box-shadow:0 12px 30px color-mix(in srgb,var(--lime) 35%,transparent)}
   .barraItem .addG:disabled{opacity:.45;box-shadow:none}
   .barraItem .qs{height:56px}
   .barraItem .verP{flex:1;height:56px;border-radius:18px;background:var(--bg2);border:1px solid var(--line2);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
@@ -441,7 +441,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .brand{flex-direction:column;align-items:flex-start;gap:6px}
   .brand img.logo{width:230px;height:auto;border-radius:0;box-shadow:none;filter:drop-shadow(0 4px 22px rgba(0,0,0,.6))}
   .brand h1{font-size:0;height:0;overflow:hidden}
-  .welcome{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.01em}
+  .welcome{font-family:var(--display);font-weight:800;letter-spacing:-.015em}
   .welcome em{color:var(--lime)}
   #tReels{display:none}
   .exemplo{margin:6px 14px 0;padding:9px 12px;border-radius:12px;background:rgba(201,80,15,.12);border:1px solid rgba(201,80,15,.4);color:var(--palha);font-size:12.5px;line-height:1.35}
@@ -450,7 +450,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .gate[hidden]{display:none}
   .gate .gbox{width:100%;max-width:480px;padding:26px 20px calc(22px + var(--safe-b));border-radius:28px 28px 0 0;background:linear-gradient(180deg,#2a2018,#16110D);border-top:1px solid var(--line2);animation:pop .4s var(--ease)}
   .gate img{width:170px;display:block;margin:0 auto 10px}
-  .gate h2{font-family:var(--display);font-weight:700;font-size:24px;text-transform:uppercase;text-align:center;line-height:1.1}
+  .gate h2{font-family:var(--display);font-weight:700;font-size:24px;text-align:center;line-height:1.1}
   .gate h2 em{font-style:normal;color:var(--lime)}
   .gate p{text-align:center;color:var(--mute);font-size:14px;line-height:1.45;margin:8px 6px 16px}
   .gate input{display:block;width:100%;height:56px;margin-bottom:10px;border-radius:16px;border:1px solid var(--line2);background:#120d0a;color:var(--ink);padding:0 16px;font:600 17px Figtree,sans-serif;outline:none}
@@ -465,6 +465,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .quemPaga button{padding:12px 10px;border-radius:14px;border:1px solid var(--line2);background:var(--bg3);text-align:left;font-size:13.5px;font-weight:700;line-height:1.25}
   .quemPaga button small{display:block;font-weight:500;color:var(--mute);font-size:12px;margin-top:2px}
   .quemPaga button.on{border-color:var(--lime);background:rgba(204,147,56,.14)}
+  :where(h1,h2,h3){letter-spacing:-.015em}
 </style>
 </head>
 <body>
