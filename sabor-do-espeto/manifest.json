@@ -1,0 +1,17 @@
+{
+  "name": "Sabor do Espeto · Cardápio da mesa",
+  "short_name": "Sabor do Espeto",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#16110D",
+  "theme_color": "#16110D",
+  "icons": [
+    {
+      "src": "icone.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "id": "./index.html"
+}

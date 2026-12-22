@@ -1,0 +1,25 @@
+{
+  "id": "./equipe.html",
+  "name": "Equipe · Sabor do Espeto",
+  "short_name": "Equipe Espeto",
+  "start_url": "./equipe.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#16110D",
+  "theme_color": "#16110D",
+  "icons": [
+    {
+      "src": "icone.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
