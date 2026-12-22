@@ -16,7 +16,7 @@ export const CONFIG = {
   instagram: "https://www.instagram.com/sabor.do.espeto/",
   pins: { garcom: "1111", cozinha: "2222", dono: "1234" },
   // avaliação no Google: falta o link da ficha deles (fica desligado até preencher)
-  googleAvaliar: "",
+  googleAvaliar: "https://search.google.com/local/writereview?placeid=ChIJu_YfnbWxvJQRv43voJap0mk", // Sabor do Espeto, Av. Campos Sales, 484 (place_id conferido no Google Maps)
   // autoatendimento: o pedido do cliente vai direto para a cozinha, sem o garçom aprovar
   autoatendimento: true,
   // as três áreas de preparo. Cada área tem a sua impressora térmica.
