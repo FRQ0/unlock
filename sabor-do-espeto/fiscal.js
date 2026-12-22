@@ -36,3 +36,37 @@ export async function emitirNota(conta) {
     return { aviso: "A nota fiscal não saiu. Ela fica pendente para emitir de novo" };
   }
 }
+
+// ---------- painel do dono: aba "Notas fiscais" ----------
+// Os dados fiscais (CNPJ, IE, CSC...) ficam numa tabela fechada (se_fiscal), só com o PIN do dono.
+// O certificado A1 (arquivo e senha) NÃO passa por aqui: vai direto para a emissora.
+export const PASSOS_FISCAIS = [
+  ["ie", "Inscrição estadual ativa em MG"],
+  ["certificado", "Certificado digital A1 do CNPJ cadastrado na emissora"],
+  ["siare", "Credenciamento para NFC-e no SIARE (Fazenda de MG)"],
+  ["produtos", "Dados fiscais dos produtos vindos do contador (NCM, CFOP, CSOSN ou CST)"],
+  ["emissora", "Conta na emissora (Focus NFe) ligada ao sistema"],
+];
+let pinFiscal = null;
+export async function lerFiscal(pin) {
+  if (!db.sb) throw new Error("A configuração da nota só funciona com o banco online");
+  const { data, error } = await db.sb.rpc("se_fiscal_ler", { p_loja: CONFIG.loja, p_pin: String(pin) });
+  if (error) throw new Error(/PIN/.test(error.message) ? "PIN do dono errado" : error.message);
+  pinFiscal = String(pin);
+  return data || {};
+}
+export async function gravarFiscal(dados) {
+  if (!pinFiscal) throw new Error("Confirme o PIN primeiro");
+  const { error } = await db.sb.rpc("se_fiscal_gravar", { p_loja: CONFIG.loja, p_pin: pinFiscal, p_dados: dados });
+  if (error) throw new Error(error.message);
+}
+// o que ainda falta para emitir (os campos e os passos marcados pelo dono)
+export function faltando(d = {}) {
+  const f = [];
+  if (!/^\d{14}$/.test(String(d.cnpj || "").replace(/\D/g, ""))) f.push("CNPJ");
+  if (!d.inscricao) f.push("inscrição estadual");
+  if (!d.regime) f.push("regime tributário");
+  if (!d.cscId || !d.csc) f.push("CSC e ID do CSC");
+  PASSOS_FISCAIS.forEach(([k, t]) => { if (!d.passos?.[k]) f.push(t.toLowerCase()); });
+  return f;
+}

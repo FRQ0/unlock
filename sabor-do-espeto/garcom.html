@@ -570,7 +570,7 @@ document.getElementById("fOk").onclick = async () => {
   await db.patch("pedidos", patch);
   // registro da conta, com quanto foi pago em cada forma (é daqui que saem as porcentagens do dono)
   const cmd = fAlvo && com.find(p => p.comanda === fAlvo);
-  const conta = { mesa: String(mesaAberta), total: fTot, pagoEm: agora, partes: fForm.map((f, i) => ({ forma: f, valor: vals[i] })), ...(cmd ? { comanda: fAlvo, cliente: cmd.cliente || "" } : {}) };
+  const conta = { mesa: String(mesaAberta), total: fTot, pagoEm: agora, partes: fForm.map((f, i) => ({ forma: f, valor: vals[i] })), itens: com.flatMap(p => p.itens || []).map(i => ({ id: i.id, nome: i.nome, qtd: i.qtd, preco: i.preco })), ...(cmd ? { comanda: fAlvo, cliente: cmd.cliente || "" } : {}) };
   let idConta = null;
   try { idConta = await db.add("contas", conta); }
   catch (e) { console.warn("Não gravou o registro da conta", e); }

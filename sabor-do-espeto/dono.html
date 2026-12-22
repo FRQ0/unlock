@@ -123,6 +123,24 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .mdPrev img,.mdPrev video{width:100%;height:100%;object-fit:cover}
   .mdBts{display:flex;gap:6px}.mdBts .btn{flex:1;cursor:pointer}
   .mdOff{opacity:.45;pointer-events:none}
+  .nfStatus{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:18px;margin-bottom:14px;background:rgba(255,181,71,.1);border:1px solid rgba(255,181,71,.45)}
+  .nfStatus.ok{background:rgba(204,147,56,.12);border-color:rgba(204,147,56,.5)}
+  .nfStatus b{display:block;font-size:15.5px;margin-bottom:4px}
+  .nfStatus p{font-size:13px;line-height:1.45;color:var(--mute);margin:0}
+  .nfStatus ul{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:var(--ink)}
+  .nfFiltro{display:flex;gap:6px;margin:10px 0 6px}
+  .nfFiltro button{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);font-size:13px;font-weight:700;color:var(--mute)}
+  .nfFiltro button.on{background:var(--lime);border-color:var(--lime);color:#16110D}
+  .nfC{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .nfC .d{flex:1;min-width:0}
+  .nfC .d b{display:block;font-size:14.5px}
+  .nfC .d span{font-size:12.5px;color:var(--mute)}
+  .nfB{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:800}
+  .nfB.pend{background:rgba(255,181,71,.15);color:#ffb547}.nfB.ok{background:rgba(204,147,56,.18);color:var(--lime)}.nfB.err{background:rgba(255,84,112,.15);color:var(--red)}
+  .nfDuo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .nfPassos label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13.5px;line-height:1.35}
+  .nfPassos input{width:20px;height:20px;flex:none;accent-color:var(--lime);margin-top:1px}
+  #nfForm select{width:100%;height:48px;border-radius:14px;border:1px solid var(--line2);background:var(--bg3);color:var(--ink);padding:0 12px;font:600 15px var(--body)}
 </style>
 </head>
 <body>
@@ -200,6 +218,43 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
     </div>
   </section>
 
+  <!-- NOTAS FISCAIS -->
+  <section class="view" id="vNotas">
+    <div class="sec"><h2>Notas fiscais</h2><span class="tag" id="nfResumo"></span></div>
+    <div class="nfStatus" id="nfStatus"></div>
+    <div class="panel">
+      <h3>Contas fechadas</h3><div class="ps">Cada conta que o garçom fecha entra aqui. Toque em Emitir nota para tirar a NFC-e.</div>
+      <div class="nfFiltro" id="nfFiltro"><button data-f="hoje" class="on">Hoje</button><button data-f="7">7 dias</button><button data-f="pend">Sem nota</button></div>
+      <div id="nfLista"></div>
+    </div>
+    <div class="sec" style="margin-top:24px"><h2>Configuração da nota</h2></div>
+    <div class="note"><span data-i="shield"></span><span>O <b>certificado digital A1</b> (arquivo e senha) não fica neste painel: a Queiroz Gestão cadastra direto na emissora, que guarda com segurança. Não mande o arquivo nem a senha por WhatsApp.</span></div>
+    <div class="panel" id="nfCfg">
+      <div class="field" id="nfPinF"><label>Seu PIN de dono, para ver e mudar os dados da nota</label>
+        <div style="display:flex;gap:8px"><input id="nfPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="flex:1"><button class="btn lime" id="nfAbrir">Abrir</button></div></div>
+      <div id="nfForm" hidden>
+        <div class="field"><label>CNPJ</label><input id="nfCnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" autocomplete="off"></div>
+        <div class="field"><label>Razão social</label><input id="nfRazao" maxlength="80" autocomplete="off"></div>
+        <div class="field"><label>Inscrição estadual (MG)</label><input id="nfIe" maxlength="20" autocomplete="off"></div>
+        <div class="field"><label>Regime tributário (o contador informa)</label>
+          <select id="nfRegime"><option value="">Escolha</option><option value="simples">Simples Nacional</option><option value="simples_excesso">Simples Nacional, excesso de sublimite</option><option value="normal">Regime normal (Lucro Presumido ou Real)</option></select></div>
+        <div class="nfDuo">
+          <div class="field"><label>Série da NFC-e</label><input id="nfSerie" inputmode="numeric" maxlength="3" placeholder="1"></div>
+          <div class="field"><label>Próximo número</label><input id="nfNumero" inputmode="numeric" maxlength="9" placeholder="1"></div>
+        </div>
+        <div class="ps" style="margin:-4px 0 12px">Se já emitiam nota no Sápios, o contador passa a série e o último número usado, para continuar a sequência.</div>
+        <div class="nfDuo">
+          <div class="field"><label>ID do CSC</label><input id="nfCscId" inputmode="numeric" maxlength="6" placeholder="000001" autocomplete="off"></div>
+          <div class="field"><label>Código CSC</label><input id="nfCsc" type="password" maxlength="40" autocomplete="off"></div>
+        </div>
+        <div class="field"><label>Ambiente</label>
+          <select id="nfAmb"><option value="teste">Teste (homologação, nota sem valor)</option><option value="producao">Produção (nota de verdade)</option></select></div>
+        <div class="field"><label>O que já está pronto</label><div id="nfPassos" class="nfPassos"></div></div>
+        <button class="btn lime" style="width:100%" id="nfSalvar">Salvar dados da nota</button>
+      </div>
+    </div>
+  </section>
+
   <!-- AJUSTES -->
   <section class="view" id="vAjustes">
     <div class="sec"><h2>Equipe</h2><button class="btn sm lime" id="eqAdd"><span data-i="add"></span>Adicionar</button></div>
@@ -228,6 +283,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   <button data-v="vVivo"><span data-i="wifi"></span>Ao vivo<span class="bdg" id="bVivo"></span></button>
   <button data-v="vCardapio"><span data-i="book"></span>Cardápio</button>
   <button data-v="vDivulgar"><span data-i="mega"></span>Promoções</button>
+  <button data-v="vNotas"><span data-i="receipt"></span>Notas<span class="bdg" id="bNotas"></span></button>
   <button data-v="vAjustes" id="navAjustes"><span data-i="gear"></span>Ajustes</button>
 </nav>
 
@@ -266,6 +322,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <script type="module">
 import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, inicioDoDia, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
 import { entrar, topo, aviso, abas, selo, hidratar, folhas, CARGOS, salvarPessoa, tirarPessoa, ouvirEquipe, ordenarEquipe } from "./equipe.js";
+import { emitirNota, PASSOS_FISCAIS, lerFiscal, gravarFiscal, faltando } from "./fiscal.js";
 import { ouvirMidia, MIDIA, temBancoOnline, liberar, liberado, subir, apagarArquivo, gravarPrato } from "./midia.js";
 
 hidratar();
@@ -279,7 +336,7 @@ entrar("dono", "Painel do dono", s => {
   if (s.papel !== "dono") { document.getElementById("navAjustes").remove(); document.getElementById("vAjustes").remove(); }
   db.on("pedidos", v => { pedidos = v || {}; desenhar(); });
   db.on("chamados", v => { chamados = v || {}; desenhar(); });
-  db.on("contas", v => { contas = v || {}; desenhar(); });
+  db.on("contas", v => { contas = v || {}; desenhar(); desenharNotas(); });
   db.on("esgotados", v => { esgotados = v || {}; desenharCardapio(); });
   ouvirMidia(() => { desenharCardapio(); if (midiaAberta) desenharMidia(); });
   setInterval(desenhar, 20000);
@@ -488,6 +545,73 @@ async function tirar(campo) {
 }
 $m("mdFotoTira").onclick = () => tirar("foto");
 $m("mdVideoTira").onclick = () => tirar("video");
+
+// ---------- notas fiscais ----------
+let nfFiltro = "hoje", fiscal = null;
+const $n = id => document.getElementById(id);
+const statusNota = c => c.nfce === "autorizada" ? ["ok", "Nota emitida"] : c.nfce === "erro" ? ["err", "Nota recusada"] : c.nfce === "cancelada" ? ["err", "Nota cancelada"] : ["pend", "Sem nota"];
+function desenharStatusFiscal() {
+  const falta = fiscal ? faltando(fiscal) : null;
+  const pronto = falta && !falta.length;
+  $n("nfStatus").className = "nfStatus" + (pronto ? " ok" : "");
+  $n("nfStatus").innerHTML = `${ic(pronto ? "check" : "clock")}<div>${CONFIG.fiscal?.ativo
+    ? `<b>Emissão ligada</b><p>As contas fechadas saem com nota automaticamente.</p>`
+    : pronto ? `<b>Dados completos</b><p>A Queiroz Gestão liga a emissão e faz o teste na Fazenda. Até lá, nenhuma nota sai de verdade e as contas ficam guardadas aqui.</p>`
+    : `<b>Aguardando dados do contador</b><p>Enquanto isso, nenhuma nota sai de verdade. As contas ficam guardadas aqui e podem ter a nota emitida depois.</p>${falta ? `<ul>${falta.map(f => `<li>Falta: ${esc(f)}</li>`).join("")}</ul>` : `<p style="margin-top:6px">Abra a configuração abaixo com o seu PIN para ver o que falta.</p>`}`}</div>`;
+}
+function desenharNotas() {
+  if (!$n("nfLista")) return;
+  const corte = nfFiltro === "hoje" ? inicioDoDia() : Date.now() - 7 * 864e5;
+  const todas = lista(contas).filter(c => (c.pagoEm || 0) >= Date.now() - 7 * 864e5).sort((a, b) => (b.pagoEm || 0) - (a.pagoEm || 0));
+  const semNota = todas.filter(c => c.nfce !== "autorizada");
+  const ver = nfFiltro === "pend" ? semNota : todas.filter(c => (c.pagoEm || 0) >= corte);
+  $n("nfResumo").textContent = semNota.length ? `${semNota.length} sem nota` : "tudo em dia";
+  selo("bNotas", 0);
+  $n("nfLista").innerHTML = ver.map(c => {
+    const [cls, txt] = statusNota(c);
+    return `<div class="nfC"><div class="d"><b>Mesa ${esc(c.mesa)}${c.cliente ? ` · ${esc(c.cliente)}` : ""} · ${brl(c.total)}</b><span>${new Date(c.pagoEm).toLocaleDateString("pt-BR")} às ${hora(c.pagoEm)} · ${esc(resumoFormas((c.partes || []).map(p => p.forma)) || "")}</span><br><span class="nfB ${cls}">${txt}</span></div>
+      ${c.nfce === "autorizada" ? "" : `<button class="btn sm lime" data-nf="${c.id}">${ic("receipt")}Emitir nota</button>`}</div>`;
+  }).join("") || `<div class="ps" style="padding:14px 0">Nenhuma conta ${nfFiltro === "pend" ? "sem nota" : nfFiltro === "hoje" ? "fechada hoje" : "nos últimos 7 dias"}.</div>`;
+  desenharStatusFiscal();
+}
+$n("nfFiltro").addEventListener("click", e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  nfFiltro = b.dataset.f; $n("nfFiltro").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); desenharNotas();
+});
+$n("nfLista").addEventListener("click", async e => {
+  const b = e.target.closest("[data-nf]"); if (!b) return;
+  const c = contas[b.dataset.nf]; if (!c) return;
+  if (!CONFIG.fiscal?.ativo) { aviso("Aguardando dados do contador. Esta conta fica guardada e a nota pode ser emitida quando a emissão for ligada."); return; }
+  b.disabled = true;
+  const r = await emitirNota({ ...c, id: b.dataset.nf });
+  aviso(r?.aviso || "Pedido de nota enviado"); b.disabled = false;
+});
+$n("nfAbrir").onclick = async () => {
+  const pin = $n("nfPin").value.trim();
+  if (!/^\d{4}$/.test(pin)) { aviso("Digite o PIN de 4 números"); return; }
+  try {
+    fiscal = await lerFiscal(pin); $n("nfPin").value = "";
+    $n("nfPinF").hidden = true; $n("nfForm").hidden = false;
+    $n("nfCnpj").value = fiscal.cnpj || ""; $n("nfRazao").value = fiscal.razao || ""; $n("nfIe").value = fiscal.inscricao || "";
+    $n("nfRegime").value = fiscal.regime || ""; $n("nfSerie").value = fiscal.serie || ""; $n("nfNumero").value = fiscal.numero || "";
+    $n("nfCscId").value = fiscal.cscId || ""; $n("nfCsc").value = fiscal.csc || ""; $n("nfAmb").value = fiscal.ambiente || "teste";
+    $n("nfPassos").innerHTML = PASSOS_FISCAIS.map(([k, t]) => `<label><input type="checkbox" data-passo="${k}" ${fiscal.passos?.[k] ? "checked" : ""}>${esc(t)}</label>`).join("");
+    desenharStatusFiscal();
+  } catch (e) { aviso(e.message); }
+};
+$n("nfSalvar").onclick = async () => {
+  const d = {
+    cnpj: $n("nfCnpj").value.replace(/\D/g, ""), razao: $n("nfRazao").value.trim(), inscricao: $n("nfIe").value.trim(),
+    regime: $n("nfRegime").value, serie: $n("nfSerie").value.replace(/\D/g, ""), numero: $n("nfNumero").value.replace(/\D/g, ""),
+    cscId: $n("nfCscId").value.replace(/\D/g, ""), csc: $n("nfCsc").value.trim(), ambiente: $n("nfAmb").value,
+    passos: Object.fromEntries([...$n("nfPassos").querySelectorAll("[data-passo]")].map(i => [i.dataset.passo, i.checked])),
+  };
+  if (d.cnpj && d.cnpj.length !== 14) { aviso("O CNPJ precisa ter 14 números"); return; }
+  const b = $n("nfSalvar"); b.disabled = true;
+  try { await gravarFiscal(d); fiscal = d; aviso("Dados da nota salvos"); desenharStatusFiscal(); }
+  catch (e) { aviso(e.message); }
+  b.disabled = false;
+};
 
 // promoções
 const IDEIAS = {
