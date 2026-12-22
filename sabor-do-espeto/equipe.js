@@ -212,9 +212,18 @@ export function topo(titulo, sub) {
 let tt;
 export function aviso(msg) {
   let t = document.querySelector(".toast");
-  if (!t) { t = document.createElement("div"); t.className = "toast"; t.innerHTML = `<span class="tk">${ic("check")}</span><span></span>`; document.body.appendChild(t); }
-  t.lastElementChild.textContent = msg; t.classList.add("on");
-  clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2400);
+  if (!t) {
+    t = document.createElement("div"); t.className = "toast"; t.innerHTML = `<span class="tk">${ic("check")}</span><span></span>`; document.body.appendChild(t);
+    // sai sozinho, com um toque ou arrastando para cima (como notificação do celular)
+    let y0 = null;
+    const fechar = () => { clearTimeout(tt); t.style.transform = ""; t.classList.remove("on"); };
+    t.addEventListener("pointerdown", e => { y0 = e.clientY; });
+    t.addEventListener("pointermove", e => { if (y0 == null) return; t.style.transform = `translate(-50%,${Math.min(0, e.clientY - y0)}px)`; });
+    t.addEventListener("pointerup", e => { if (y0 == null) return; const dy = e.clientY - y0; y0 = null; if (dy < -20 || Math.abs(dy) < 8) fechar(); else t.style.transform = ""; });
+    t.addEventListener("pointercancel", () => { y0 = null; t.style.transform = ""; });
+  }
+  t.lastElementChild.textContent = msg; t.style.transform = ""; t.classList.add("on");
+  clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), Math.min(6000, 2400 + String(msg).length * 35));
 }
 
 export function folhas() {
