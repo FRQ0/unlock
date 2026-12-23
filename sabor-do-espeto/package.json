@@ -3,5 +3,10 @@
   "private": true,
   "type": "module",
   "description": "Sabor do Espeto: cardápio da mesa (autoatendimento), garçom, cozinha com 3 áreas e painel do dono",
-  "dependencies": { "web-push": "^3.6.7" }
+  "dependencies": {
+    "web-push": "^3.6.7"
+  },
+  "scripts": {
+    "build": "node versao.mjs"
+  }
 }

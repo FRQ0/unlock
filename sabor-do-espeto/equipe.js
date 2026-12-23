@@ -111,6 +111,16 @@ function montarAvisos(s) {
 }
 let PAGINA = "";
 
+// A página acabou de se recarregar por causa de uma versão nova do sistema (atualizar.js)?
+// Então entra direto, sem a tela de "Começar", para ninguém ficar sem ver os pedidos.
+function veioDeAtualizacao() {
+  try {
+    if (sessionStorage.getItem("atualizou-com-toque") === "1") { sessionStorage.removeItem("atualizou-com-toque"); return true; }
+    const r = JSON.parse(sessionStorage.getItem("recarregou-para") || "null");
+    return !!(r && Date.now() - r.t < 30e3);
+  } catch { return false; }
+}
+
 export async function entrar(papel, titulo, aoEntrar) {
   PAGINA = papel;
   const chave = `unlock-sessao:${CONFIG.loja}:${papel}`;
@@ -136,6 +146,8 @@ export async function entrar(papel, titulo, aoEntrar) {
     // se o dono tirar a pessoa ou trocar o PIN dela, o aparelho sai na hora
     db.on(`equipe/${s.uid}`, async v => { if (!v || v.t > SESSAO.t || !PODE[papel].includes(v.papel)) { localStorage.removeItem(chave); if (papel !== "dono") await desligar(papel).catch(() => {}); location.reload(); } });
     if (papel !== "dono") montarAvisos(s);  // t menor = a própria troca ainda chegando
+    // com o som ligado, versão nova do sistema pede um toque em vez de recarregar sozinha (atualizar.js)
+    if (papel !== "dono") document.body.setAttribute("data-atualizar-com-toque", "");
     aoEntrar(s);
   };
 
@@ -145,6 +157,12 @@ export async function entrar(papel, titulo, aoEntrar) {
   if (s && (s.tok || db.modo === "local") && Date.now() - s.em < VALIDADE[papel]) {
     const pub = await lerUma(`equipe/${s.uid}`);
     if (pub && pub.t === s.t && PODE[papel].includes(pub.papel)) {
+      if (veioDeAtualizacao()) {
+        liberar({ ...s, nome: pub.nome, papel: pub.papel }, true);
+        // se o navegador não deixou o som voltar sozinho, o primeiro toque na tela religa
+        if (papel !== "dono") addEventListener("pointerdown", () => ativarSom(), { once: true, capture: true });
+        return;
+      }
       gate.innerHTML = cab + `<p>Olá, <b style="color:var(--ink)">${esc(pub.nome)}</b>! ${papel === "dono" ? "Toque para começar." : "Toque para começar. Assim os alertas tocam e a tela fica ligada."}</p>
         <button class="btn lime" id="gGo">${ic(papel === "dono" ? "arrow" : "volume")} Começar</button>
         ${papel === "dono" ? "" : `<button class="btn sm" id="gTeste">${ic("volume")} Testar o som</button>`}
