@@ -1,7 +1,14 @@
-regras-firebase.json
+.vercel
+.env*
+.gitignore
+*.md
 *.pdf
+regras-firebase.json
+proposta
+proposta.html
+unlock.png
+queiroz.png
 LEIA-ME.txt
-LEIA-ME.md
 testes
 supabase
 node_modules
