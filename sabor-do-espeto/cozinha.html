@@ -88,6 +88,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <script type="module">
 import { CONFIG, AREAS, db, lista as listaTudo, relogio, esc, apito, ic } from "./sistema.js";
 import { entrar, topo, aviso, hidratar } from "./equipe.js";
+import { avisoEstoque } from "./estoque-aviso.js";
 let pedidos = {}, vistos = null, conhecidos = null;
 
 hidratar();
@@ -112,6 +113,7 @@ document.getElementById("areas").addEventListener("click", e => {
 barraAreas();
 
 entrar("cozinha", "Cozinha", () => {
+  avisoEstoque("#seg", aviso);
   db.on("pedidos", v => {
     pedidos = v || {};
     const novos = lista(pedidos).filter(p => p.status === "novo").map(p => p.id);

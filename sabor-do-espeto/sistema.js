@@ -115,7 +115,8 @@ function bancoLocal() {
 let TOKEN = null;
 export const definirSessao = t => { TOKEN = t || null; };
 const COM_TOKEN = new Set(["se_gravar", "se_salvar_pessoa", "se_aviso_gravar", "se_fiscal_ler", "se_fiscal_gravar", "se_vitrine_chave",
-  "se_vitrine_gravar", "se_midia_gravar", "se_ler_cartao", "se_nomes", "se_resgatar"]);
+  "se_vitrine_gravar", "se_midia_gravar", "se_ler_cartao", "se_nomes", "se_resgatar",
+  "se_estoque_baixo", "se_estoque_ler", "se_estoque_salvar", "se_estoque_mexer", "se_estoque_apagar"]);
 // cartão do clube guardado neste celular: { k, s, nome, final } (s = segredo que só este celular tem)
 export const cartaoLocal = () => { try { const c = JSON.parse(localStorage.getItem(`unlock-fid:${CONFIG.loja}`)); return c && c.k && c.s ? c : null; } catch { return null; } };
 

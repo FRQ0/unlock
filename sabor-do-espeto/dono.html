@@ -141,6 +141,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .nfDuo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .nfPassos label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13.5px;line-height:1.35}
   .nfPassos input{width:20px;height:20px;flex:none;accent-color:var(--lime);margin-top:1px}
+  .nav button{min-width:0;font-size:10.5px;white-space:nowrap}
   #nfForm select{width:100%;height:48px;border-radius:14px;border:1px solid var(--line2);background:var(--bg3);color:var(--ink);padding:0 12px;font:600 15px var(--body)}
 </style>
 </head>
@@ -256,6 +257,12 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
     </div>
   </section>
 
+  <!-- ESTOQUE (o código só carrega quando abre a aba) -->
+  <section class="view" id="vEstoque">
+    <div class="sec"><h2>Estoque</h2><span class="tag" id="esResumo"></span></div>
+    <div id="esRaiz"></div>
+  </section>
+
   <!-- AJUSTES -->
   <section class="view" id="vAjustes">
     <div class="sec"><h2>Equipe</h2><button class="btn sm lime" id="eqAdd"><span data-i="add"></span>Adicionar</button></div>
@@ -284,6 +291,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   <button data-v="vVivo"><span data-i="wifi"></span>Ao vivo<span class="bdg" id="bVivo"></span></button>
   <button data-v="vCardapio"><span data-i="book"></span>Cardápio</button>
   <button data-v="vDivulgar"><span data-i="mega"></span>Promoções</button>
+  <button data-v="vEstoque"><span data-i="cube"></span>Estoque<span class="bdg" id="bEstoque"></span></button>
   <button data-v="vNotas"><span data-i="receipt"></span>Notas<span class="bdg" id="bNotas"></span></button>
   <button data-v="vAjustes" id="navAjustes"><span data-i="gear"></span>Ajustes</button>
 </nav>
@@ -325,17 +333,26 @@ import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, inicioDoDia,
 import { entrar, topo, aviso, abas, selo, hidratar, folhas, CARGOS, salvarPessoa, tirarPessoa, ouvirEquipe, ordenarEquipe } from "./equipe.js";
 import { emitirNota, PASSOS_FISCAIS, lerFiscal, gravarFiscal, faltando } from "./fiscal.js";
 import { ouvirMidia, MIDIA, temBancoOnline, liberar, liberado, subir, apagarArquivo, gravarPrato } from "./midia.js";
+import { avisoEstoque } from "./estoque-aviso.js";
 
 hidratar();
 topo("Dono", CONFIG.nome);
 const F = folhas();
 let pedidos = {}, chamados = {}, esgotados = {}, contas = {}, qrFeito = false;
-abas(v => { if (v === "vAjustes") desenharQR(); });
+let modEstoque = null, tEstoque = 0;
+abas(v => {
+  if (v === "vAjustes") desenharQR();
+  if (v === "vEstoque") import("./estoque.js").then(m => { modEstoque = m; m.montarEstoque(document.getElementById("esRaiz"), F, aviso); });
+});
+// estoque aberto na tela: atualiza sozinho quando entra pedido (no máximo a cada 4 s)
+const estoqueAberto = () => modEstoque && document.getElementById("vEstoque")?.classList.contains("on");
+function puxarEstoque() { if (!estoqueAberto()) return; clearTimeout(tEstoque); tEstoque = setTimeout(() => modEstoque.recarregar(), 4000); }
 
 entrar("dono", "Painel do dono", s => {
   // gerente: o mesmo painel, sem os Ajustes
   if (s.papel !== "dono") { document.getElementById("navAjustes").remove(); document.getElementById("vAjustes").remove(); }
-  db.on("pedidos", v => { pedidos = v || {}; desenhar(); });
+  db.on("pedidos", v => { pedidos = v || {}; desenhar(); puxarEstoque(); });
+  avisoEstoque(document.getElementById("vHoje").firstElementChild, aviso, n => selo("bEstoque", n));
   db.on("chamados", v => { chamados = v || {}; desenhar(); });
   db.on("contas", v => { contas = v || {}; desenhar(); desenharNotas(); });
   db.on("esgotados", v => { esgotados = v || {}; desenharCardapio(); });

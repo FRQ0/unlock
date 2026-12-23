@@ -190,6 +190,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 </div>
 
 <script type="module">
+import { avisoEstoque } from "./estoque-aviso.js";
 import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, comandasDaMesa, porArea, areaDe, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
 import { sugerir } from "./sugestao.js";
 import { FID, CATALOGO, premioPorId, pts, caminhoMesa, caminhoCartao, lerUmaVez, pontosValendo, pontosDaVisita, darPontosComandas, resgatar, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
@@ -205,6 +206,7 @@ let solic = {}, solVistas = null, solEditando = null;
 let mesaAberta = null;
 
 entrar("garcom", "Garçom", () => {
+  avisoEstoque("#vTudo .sec2", aviso);
   db.on("chamados", v => { chamados = v || {}; alertaChamados(); desenhar(); });
   db.on("pedidos", v => { pedidos = v || {}; alertaProntos(); desenhar(); });
   db.on("esgotados", v => { esgotados = v || {}; });
