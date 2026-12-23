@@ -33,9 +33,9 @@ ver `supabase/sushi.sql`). Nada da padaria nem do Sabor do Espeto é lido ou mex
 - `VAPID_PRIVATE`: já existe.
 
 ## Ordem para colocar no ar
-1. Criar a chave de produção no banco e pôr `SH_CHAVE` e `SEGREDO_SALAO` em Production.
-2. Publicar estes arquivos.
-3. Chamar uma vez `migrar` (copia equipe, esgotados, pedidos e contas do Firebase; só roda uma vez).
+1. Criar a chave de produção no banco e pôr `SH_CHAVE` e `SEGREDO_SALAO` em Production. (Feito em 23/12.)
+2. Publicar estes arquivos (do computador do Flávio, como sempre).
+3. A primeira pessoa da equipe que entrar já traz do Firebase a equipe, os esgotados, os pedidos e as contas (só uma vez).
 4. Cada pessoa da equipe entra com o PIN de sempre: no primeiro acerto o PIN vem do Firebase e fica embaralhado aqui.
    Os cartões do clube vêm na primeira vez que o cliente entra de novo (e saem do Firebase).
    As notificações do celular têm que ser ligadas de novo.

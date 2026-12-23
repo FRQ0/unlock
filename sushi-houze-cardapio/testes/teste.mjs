@@ -122,8 +122,10 @@ r = await chamar({ f: "entrar", uid: "g7", tela: "garcom", pin: "3917" }); asser
 assert.ok(arvore.segredos[L].g7.pinHash && !arvore.segredos[L].g7.pin);
 // migrar do Firebase: copia uma vez só
 estado.antigo.lojas = { [L]: { pedidos: { velho1: { mesa: "1", itens: [], pago: true } }, esgotados: { c09: true } } };
-r = await chamar({ f: "migrar", token: D2 }); assert.equal(r.ok, true, JSON.stringify(r));
-assert.equal(arvore.lojas[L].pedidos.velho1.mesa, "1");
+// (a 1ª entrada da equipe já marcou a loja como trazida; aqui simulo uma loja que ainda não veio)
+delete arvore.privado[L].sistema;
+r = await chamar({ f: "entrar", uid: "g7", tela: "garcom", pin: "3917" }); assert.ok(r.token);
+assert.equal(arvore.lojas[L].pedidos.velho1.mesa, "1", "a entrada traz o Firebase uma vez");
 estado.antigo.lojas[L].pedidos.velho2 = { mesa: "2", itens: [] };
 r = await chamar({ f: "migrar" }); assert.equal(r.ja, true, "segunda vez não copia de novo");
 assert.equal(arvore.lojas[L].pedidos.velho2, undefined);

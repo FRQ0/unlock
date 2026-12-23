@@ -199,6 +199,8 @@ async function entrar(loja, b) {
   const ate = await travado(loja, uid);
   if (ate) throw new Erro(`Muitas tentativas erradas. Tente de novo às ${new Date(ate).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}`, 429);
   if (!(await dentroDoLimite(loja, "entrar", 120, 10 * 60e3))) throw new Erro("muitas tentativas, espere uns minutos", 429);
+  // primeira entrada depois da mudança: traz do Firebase a equipe, os esgotados, os pedidos e as contas (uma vez só)
+  if (!(await ler(`privado/${loja}/sistema/migrado`))) await migrar(loja);
   let [seg, pub] = await Promise.all([ler(`segredos/${loja}/${uid}`), ler(`lojas/${loja}/equipe/${uid}`)]);
   // primeira entrada depois da mudança do Firebase: confere o PIN no banco antigo e já guarda embaralhado aqui
   if (!seg && pub && PODE[tela].includes(pub.papel) && /^\d{4}$/.test(String(b.pin || "")) && await pinDoFirebase(loja, uid, pub.papel, String(b.pin))) {
