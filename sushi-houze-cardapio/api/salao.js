@@ -9,7 +9,7 @@
 //  - Clube de pontos: o cartão é achado por um código feito com um segredo do servidor (HMAC), então não dá
 //    para descobrir o celular pelo código. Ninguém de fora lê os cartões. Pontos só mudam aqui, pelas regras.
 import crypto from "node:crypto";
-import { ler, gravarVarios, novoId, temCredencial } from "./_firebase.js";
+import { ler, gravarVarios, novoId, temCredencial, lerAntigo, pinAntigoConfere, apagarAntigo } from "./_banco.js";
 import MENU from "../cardapio-dados.js";
 import { FID } from "../clube-regras.js";
 
@@ -28,7 +28,7 @@ class Erro extends Error { constructor(msg, status = 400) { super(msg); this.sta
 // ---------- segredo do servidor ----------
 // SEGREDO_SALAO precisa ficar sempre o mesmo: é dele que saem os códigos dos cartões do clube.
 function segredo() {
-  const s = process.env.SEGREDO_SALAO || (PREVIA ? process.env.FIREBASE_CONTA || process.env.FIREBASE_SEGREDO : "");
+  const s = process.env.SEGREDO_SALAO || (PREVIA ? process.env.SH_CHAVE : "");
   if (!s || s.length < 32) throw new Error("sem SEGREDO_SALAO");
   return crypto.createHash("sha256").update("salao:" + s).digest();
 }
@@ -157,16 +157,16 @@ async function gravar(loja, b) {
       if (op.novo && seg.length === 1 && (col === "chamados" || col === "solicitacoes")) {
         const id = novoId(), dono = aleatorio(16);
         mapa[`lojas/${loja}/${col}/${id}`] = await novoDoCliente(loja, col, v);
-        mapa[`privado/${loja}/donos/${col}/${id}`] = sha(dono);
+        mapa[`privado/${loja}/dono-${col}/${id}`] = sha(dono);
         criados.push({ id, dono });
         continue;
       }
       if (col === "chamados" && seg.length === 2 && v === null) {
         idOk(seg[1]);
-        const h = await ler(`privado/${loja}/donos/chamados/${seg[1]}`);
+        const h = await ler(`privado/${loja}/dono-chamados/${seg[1]}`);
         if (!h || !igual(h, sha(op.dono || ""))) throw new Erro("sem permissão", 403);
         mapa[`lojas/${loja}/${c}`] = null;
-        mapa[`privado/${loja}/donos/chamados/${seg[1]}`] = null;
+        mapa[`privado/${loja}/dono-chamados/${seg[1]}`] = null;
         continue;
       }
       throw new Erro("sem permissão", 403);
@@ -199,7 +199,13 @@ async function entrar(loja, b) {
   const ate = await travado(loja, uid);
   if (ate) throw new Erro(`Muitas tentativas erradas. Tente de novo às ${new Date(ate).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}`, 429);
   if (!(await dentroDoLimite(loja, "entrar", 120, 10 * 60e3))) throw new Erro("muitas tentativas, espere uns minutos", 429);
-  const [seg, pub] = await Promise.all([ler(`segredos/${loja}/${uid}`), ler(`lojas/${loja}/equipe/${uid}`)]);
+  let [seg, pub] = await Promise.all([ler(`segredos/${loja}/${uid}`), ler(`lojas/${loja}/equipe/${uid}`)]);
+  // primeira entrada depois da mudança do Firebase: confere o PIN no banco antigo e já guarda embaralhado aqui
+  if (!seg && pub && PODE[tela].includes(pub.papel) && /^\d{4}$/.test(String(b.pin || "")) && await pinDoFirebase(loja, uid, pub.papel, String(b.pin))) {
+    seg = { papel: pub.papel, t: pub.t, pinHash: embaralhar(String(b.pin)) };
+    await gravarVarios({ [`segredos/${loja}/${uid}`]: seg });
+    await registro(loja, uid, "PIN trazido do Firebase");
+  }
   if (!pub || !PODE[tela].includes(pub.papel) || !seg || seg.papel !== pub.papel || !pinConfere(seg, b.pin)) {
     await errou(loja, uid); await registro(loja, uid, "pin errado", tela);
     throw new Erro("PIN errado", 403);
@@ -209,16 +215,27 @@ async function entrar(loja, b) {
   await registro(loja, uid, "entrou", tela);
   return { ok: true, token: criarSessao(loja, uid, pub.papel, tela, pub.t), uid, nome: pub.nome, papel: pub.papel, t: pub.t };
 }
+// o Firebase antigo só aceitava gravar em /entradas com o PIN certo. Para confiar nisso, primeiro confere
+// que ele RECUSA um PIN errado; se aceitar qualquer coisa, não vale como conferência.
+async function pinDoFirebase(loja, uid, papel, pin) {
+  const errado = String((+pin + 5000) % 10000).padStart(4, "0");
+  if (await pinAntigoConfere(loja, uid, papel, errado)) return false;
+  return pinAntigoConfere(loja, uid, papel, pin);
+}
+
 // salvar ou tirar pessoa: confirma com o PIN do dono (com a mesma trava)
 async function pessoa(loja, b) {
   const ate = await travado(loja, "dono");
   if (ate) throw new Erro("Muitas tentativas erradas com o PIN do dono. Espere um pouco", 429);
-  const segDono = await ler(`segredos/${loja}/dono`);
+  let segDono = await ler(`segredos/${loja}/dono`);
+  let donoDoFirebase = false;
+  if (!segDono && await pinDoFirebase(loja, "dono", "dono", String(b.prova || ""))) { segDono = { papel: "dono", t: Date.now(), pinHash: embaralhar(String(b.prova)) }; donoDoFirebase = true; }
   if (!pinConfere(segDono, b.prova)) { await errou(loja, "dono"); throw new Erro("PIN do dono errado", 403); }
   await acertou(loja, "dono");
   const uid = b.uid ? uidOk(String(b.uid)) : `p${aleatorio(5)}`, t = Date.now();
   const mapa = {};
   if (typeof segDono.pin === "string") { mapa[`segredos/${loja}/dono/pinHash`] = embaralhar(segDono.pin); mapa[`segredos/${loja}/dono/pin`] = null; }
+  else if (donoDoFirebase && uid !== "dono") mapa[`segredos/${loja}/dono`] = segDono;
   if (b.tirar) {
     if (uid === "dono") throw new Erro("o dono não sai da equipe");
     mapa[`segredos/${loja}/${uid}`] = { papel: "fora", t };
@@ -271,11 +288,15 @@ async function cartao(loja, b) {
     if (nome.length < 2) throw new Erro("nome inválido");
     if (!(await dentroDoLimite(loja, `cel:${dig}`, 8, 3600e3)) || !(await dentroDoLimite(loja, "abrir", 300, 3600e3))) throw new Erro("muitas tentativas, tente mais tarde", 429);
     const k = chaveCartao(loja, dig), cam = `cartoes/${loja}/${k}`;
+    let apagarDoFirebase = null;
     let c = await ler(cam);
     const mapa = {};
     if (!c) {
-      const ka = await chaveAntiga(loja, dig), antigo = await ler(`cartoes/${loja}/${ka}`);
-      if (antigo) { c = { ...antigo }; mapa[`cartoes/${loja}/${ka}`] = null; }
+      const ka = await chaveAntiga(loja, dig);
+      let antigo = await ler(`cartoes/${loja}/${ka}`);
+      if (antigo) mapa[`cartoes/${loja}/${ka}`] = null;
+      else { antigo = await lerAntigo(`cartoes/${loja}/${ka}`); if (antigo) apagarDoFirebase = `cartoes/${loja}/${ka}`; }   // ainda no Firebase
+      if (antigo) c = { ...antigo };
     }
     if (c && comparavel(c.nome) !== comparavel(nome)) throw new Erro("Esse celular já está no clube com outro nome. Fale com o garçom", 409);
     const s = aleatorio(24), seg = { ...(c?.seg || {}) };
@@ -286,6 +307,7 @@ async function cartao(loja, b) {
     delete c.selos;
     mapa[cam] = c;
     await gravarVarios(mapa);
+    if (apagarDoFirebase) await apagarAntigo(apagarDoFirebase);   // o cartão sai do banco antigo (que qualquer um lia)
     return { ok: true, k, s, cartao: publicoCartao(k, c, false) };
   }
   if (acao === "ler") { const c = await cartaoDoCliente(loja, b.k, b.s); return { ok: true, cartao: publicoCartao(b.k, c, false) }; }
@@ -387,6 +409,28 @@ async function arrumar(loja, s) {
   await gravarVarios(mapa); await registro(loja, s.uid, "arrumou o banco");
   return { ok: true, pins: Object.keys(mapa).filter(k => k.endsWith("/pinHash")).length };
 }
+// uma vez, na troca do Firebase pelo Supabase: traz a equipe (nomes e cargos), os esgotados, os pedidos e as contas.
+// Os PINs vêm na primeira entrada de cada pessoa (conferidos no Firebase) e os cartões quando o cliente digita o celular.
+// As presenças do clube não vêm (tinham o final do celular). Só roda se a loja ainda não tiver sido trazida.
+async function migrar(loja) {
+  if (await ler(`privado/${loja}/sistema/migrado`)) return { ok: true, ja: true };
+  const r = {}, mapa = {};
+  for (const col of ["equipe", "esgotados", "pedidos", "contas"]) {
+    const v = await lerAntigo(`lojas/${loja}/${col}`);
+    const itens = v && typeof v === "object" ? Object.entries(v).filter(([id]) => /^[A-Za-z0-9_-]{1,60}$/.test(id)) : [];
+    for (const [id, x] of itens) {
+      if (col === "equipe") { if (!x || !PODE.garcom.concat("cozinha").includes(x.papel)) continue; mapa[`lojas/${loja}/equipe/${id}`] = { nome: limpo(x.nome, 24), papel: x.papel, t: x.t || Date.now() }; }
+      else if (JSON.stringify(x).length <= 20000) mapa[`lojas/${loja}/${col}/${id}`] = x;
+    }
+    r[col] = Object.keys(mapa).filter(k => k.startsWith(`lojas/${loja}/${col}/`)).length;
+  }
+  mapa[`privado/${loja}/sistema/migrado`] = { t: Date.now(), ...r };
+  const ks = Object.keys(mapa);
+  for (let i = 0; i < ks.length; i += 300) await gravarVarios(Object.fromEntries(ks.slice(i, i + 300).map(k => [k, mapa[k]])));
+  await registro(loja, "sistema", "trouxe do Firebase", JSON.stringify(r));
+  return { ok: true, ...r };
+}
+
 // loja de teste: cria a equipe de exemplo (só na versão de teste)
 async function semearTeste(loja) {
   if (!PREVIA || loja !== "sushihouse-teste") throw new Erro("sem permissão", 403);
@@ -422,6 +466,7 @@ export default async function handler(req, res) {
       case "aviso": r = await aviso(loja, b.acao === "desligar" ? null : await sessao(loja, b.token), b); break;
       case "arrumar": r = await arrumar(loja, await sessao(loja, b.token)); break;
       case "semear": r = await semearTeste(loja); break;
+      case "migrar": r = await migrar(loja); break;
       default: throw new Erro("pedido inválido");
     }
     res.status(200).json(r);

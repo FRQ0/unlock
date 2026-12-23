@@ -1,29 +1,10 @@
 // Testa o servidor do salão com um banco falso (nada sai daqui).
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
-process.env.VERCEL_ENV = "preview"; process.env.SEGREDO_SALAO = "s".repeat(48);
-process.env.FIREBASE_SEGREDO = "segredo-falso-de-teste";
-const BANCO = "https://unlock-cardapio-default-rtdb.firebaseio.com";
-let arvore = {};
-const pegar = (cam) => cam.split("/").filter(Boolean).reduce((o, k) => (o == null ? undefined : o[k]), arvore);
-function pôr(cam, v) {
-  const ks = cam.split("/").filter(Boolean); const ult = ks.pop(); let o = arvore;
-  for (const k of ks) { if (typeof o[k] !== "object" || o[k] === null) o[k] = {}; o = o[k]; }
-  if (v === null) delete o[ult]; else o[ult] = JSON.parse(JSON.stringify(v));
-}
-globalThis.fetch = async (url, op = {}) => {
-  const u = new URL(url);
-  assert.equal(u.origin, BANCO);
-  assert.equal(u.searchParams.get("auth"), "segredo-falso-de-teste");
-  const cam = decodeURIComponent(u.pathname.replace(/\.json$/, ""));
-  if ((op.method || "GET") === "GET") {
-    let v = pegar(cam) ?? null;
-    if (u.searchParams.get("shallow") && v && typeof v === "object") v = Object.fromEntries(Object.keys(v).map(k => [k, true]));
-    return new Response(JSON.stringify(v));
-  }
-  if (op.method === "PATCH") { const m = JSON.parse(op.body); for (const [k, v] of Object.entries(m)) pôr(`${cam}/${k}`, v); return new Response("{}"); }
-  throw new Error("método");
-};
+import { estado, ligar, CHAVE } from "./banco-falso.mjs";
+process.env.VERCEL_ENV = "preview"; process.env.SEGREDO_SALAO = "s".repeat(48); process.env.SH_CHAVE = CHAVE;
+ligar();
+const arvore = estado.arvore;
 const { default: handler } = await import(process.argv[2] || new URL("../api/salao.js", import.meta.url));
 const L = "sushihouse-teste";
 async function chamar(corpo) {
@@ -101,9 +82,10 @@ assert.ok(premio && premio.itens[0].obs.includes("Ana") && !premio.itens[0].obs.
 r = await chamar({ f: "resgatar", token: G, mesa: "5", k: A.k, id: "c09" }); assert.equal(r.ok, false);
 // cartão antigo (código = SHA do celular, com selos) vem junto ao entrar de novo
 const velha = crypto.createHash("sha256").update(`${L}:34991112222`).digest().subarray(0, 16).toString("hex");
-arvore.cartoes[L][velha] = { nome: "Carlos Lima", final: "2222", selos: 3, tSelo: Date.now() - 864e5, visitas: 3 };
+estado.antigo.cartoes = { [L]: { [velha]: { nome: "Carlos Lima", final: "2222", selos: 3, tSelo: Date.now() - 864e5, visitas: 3 } } };
 r = await chamar({ f: "cartao", acao: "abrir", nome: "carlos", tel: "34991112222" }); assert.equal(r.cartao.pontos, 180);
-assert.equal(arvore.cartoes[L][velha], undefined, "cartão antigo some do código antigo");
+assert.equal(estado.antigo.cartoes[L][velha], undefined, "cartão antigo some do Firebase");
+assert.equal(arvore.cartoes[L][velha], undefined, "e não fica com o código antigo no banco novo");
 // apagar meus dados
 const B = { k: r.k, s: r.s };
 await chamar({ f: "cartao", acao: "mesa", ...B, mesa: "7" });
@@ -130,4 +112,19 @@ r = await chamar({ f: "entrar", uid: "g9", tela: "garcom", pin: "4826" }); asser
 // aviso: só equipe inscreve
 r = await chamar({ f: "aviso", acao: "ligar", id: "abcdefghijklmnopqrstuv-garcom", sub: { endpoint: "https://x.y/z", keys: { p256dh: "a", auth: "b" } } }); assert.equal(r.st, 401);
 r = await chamar({ f: "aviso", acao: "ligar", token: r.token ?? D2, id: "abcdefghijklmnopqrstuv-garcom", sub: { endpoint: "https://x.y/z", keys: { p256dh: "a", auth: "b" } } }); assert.equal(r.ok, true, JSON.stringify(r));
+// PIN que só existe no Firebase antigo: vem para o banco novo no primeiro acerto (e o errado não entra)
+estado.antigo.segredos = { [L]: { g7: { papel: "garcom", pin: "3917" } } };
+arvore.lojas[L].equipe.g7 = { nome: "Novo", papel: "garcom", t: 9 };   // veio pelo migrar
+r = await chamar({ f: "gravar", token: D2, ops: [{ c: "equipe/g7", v: { nome: "x", papel: "dono", t: 1 } }] }); assert.equal(r.st, 403, "equipe só pelo PIN do dono");
+r = await chamar({ f: "entrar", uid: "g7", tela: "garcom", pin: "8917" }); assert.equal(r.st, 403);
+assert.equal(arvore.segredos[L].g7, undefined);
+r = await chamar({ f: "entrar", uid: "g7", tela: "garcom", pin: "3917" }); assert.ok(r.token, "PIN do Firebase vale " + JSON.stringify(r));
+assert.ok(arvore.segredos[L].g7.pinHash && !arvore.segredos[L].g7.pin);
+// migrar do Firebase: copia uma vez só
+estado.antigo.lojas = { [L]: { pedidos: { velho1: { mesa: "1", itens: [], pago: true } }, esgotados: { c09: true } } };
+r = await chamar({ f: "migrar", token: D2 }); assert.equal(r.ok, true, JSON.stringify(r));
+assert.equal(arvore.lojas[L].pedidos.velho1.mesa, "1");
+estado.antigo.lojas[L].pedidos.velho2 = { mesa: "2", itens: [] };
+r = await chamar({ f: "migrar" }); assert.equal(r.ja, true, "segunda vez não copia de novo");
+assert.equal(arvore.lojas[L].pedidos.velho2, undefined);
 console.log("todos os testes passaram");

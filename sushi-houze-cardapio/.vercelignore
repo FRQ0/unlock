@@ -1,5 +1,7 @@
 regras-firebase.json
 *.pdf
 LEIA-ME.txt
+LEIA-ME.md
 testes
+supabase
 node_modules

@@ -1,29 +1,19 @@
 import assert from "node:assert/strict";
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
-// roda com: node testes/cli-teste.mjs  (monta uma cópia das telas com o Firebase falso)
+import { estado, ligar, CHAVE } from "./banco-falso.mjs";
+// roda com: node testes/cli-teste.mjs  (monta uma cópia das telas com o banco falso)
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), CLI = path.join(RAIZ, "testes", ".cli");
 fs.mkdirSync(CLI, { recursive: true });
-for (const f of ["cardapio-dados.js", "clube-regras.js", "fidelidade.js"]) if (fs.existsSync(path.join(RAIZ, f))) fs.copyFileSync(path.join(RAIZ, f), path.join(CLI, f));
-fs.writeFileSync(path.join(CLI, "sistema.js"), fs.readFileSync(path.join(RAIZ, "sistema.js"), "utf8")
-  .replace(/const \{ initializeApp \} = await import\([^;]+;/, "const { initializeApp } = globalThis.__FB_APP;")
-  .replace(/const D = await import\([^;]+;/, "const D = globalThis.__FB_DB;"));
-process.env.VERCEL_ENV = "preview"; process.env.FIREBASE_SEGREDO = "f"; process.env.SEGREDO_SALAO = "t".repeat(48);
-const BANCO = "https://unlock-cardapio-default-rtdb.firebaseio.com";
-let arvore = {};
-const pegar = cam => cam.split("/").filter(Boolean).reduce((o, k) => (o == null ? undefined : o[k]), arvore);
-function pôr(cam, v) { const ks = cam.split("/").filter(Boolean); const u = ks.pop(); let o = arvore; for (const k of ks) { if (typeof o[k] !== "object" || !o[k]) o[k] = {}; o = o[k]; } if (v === null) delete o[u]; else o[u] = JSON.parse(JSON.stringify(v)); }
-const ouvintes = new Set();
+for (const f of ["cardapio-dados.js", "clube-regras.js", "fidelidade.js", "sistema.js"]) fs.copyFileSync(path.join(RAIZ, f), path.join(CLI, f));
+process.env.VERCEL_ENV = "preview"; process.env.SH_CHAVE = CHAVE; process.env.SEGREDO_SALAO = "t".repeat(48);
+const arvore = estado.arvore;
 const { default: handler } = await import(path.join(RAIZ, "api", "salao.js"));
-globalThis.fetch = async (url, op = {}) => {
-  if (String(url).startsWith(BANCO)) {
-    const u = new URL(url), cam = decodeURIComponent(u.pathname.replace(/\.json$/, ""));
-    if ((op.method || "GET") === "GET") { let v = pegar(cam) ?? null; if (u.searchParams.get("shallow") && v && typeof v === "object") v = Object.fromEntries(Object.keys(v).map(k => [k, true])); return new Response(JSON.stringify(v)); }
-    const m = JSON.parse(op.body); for (const [k, v] of Object.entries(m)) pôr(`${cam}/${k}`, v); ouvintes.forEach(f => f()); return new Response("{}");
-  }
+ligar(async (url, op) => {
   if (url === "api/salao") { let st = 200, out; const res = { setHeader() {}, status(s) { st = s; return this; }, json(j) { out = j; return this; } }; await handler({ method: "POST", body: JSON.parse(op.body) }, res); return new Response(JSON.stringify(out), { status: st }); }
   if (url === "api/avisar") return new Response("{}");
-  throw new Error("fetch inesperado " + url);
-};
+});
+// tempo real falso: aceita a entrada no canal e não manda mais nada
+globalThis.WebSocket = class { constructor() { this.readyState = 1; setTimeout(() => this.onopen?.()); } send(t) { const d = JSON.parse(t); if (d.event === "phx_join") setTimeout(() => this.onmessage?.({ data: JSON.stringify({ event: "phx_reply", ref: d.ref, payload: { status: "ok" } }) })); } close() {} };
 // navegador falso
 const mem = () => { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
 globalThis.localStorage = mem(); globalThis.sessionStorage = mem();
@@ -31,8 +21,6 @@ globalThis.location = { hostname: "sushi-houze-cardapio-abc123def-ft-6b8f.vercel
 const ev = new EventTarget(); globalThis.addEventListener = ev.addEventListener.bind(ev); globalThis.removeEventListener = ev.removeEventListener.bind(ev); globalThis.dispatchEvent = ev.dispatchEvent.bind(ev);
 globalThis.document = { addEventListener() {}, querySelectorAll: () => [] };
 globalThis.window = globalThis;
-globalThis.__FB_APP = { initializeApp: () => ({}) };
-globalThis.__FB_DB = { getDatabase: () => ({}), ref: (_, cam) => cam, onValue: (cam, cb) => { const f = () => cb({ val: () => pegar(cam) ?? null }); ouvintes.add(f); f(); return () => ouvintes.delete(f); } };
 const S = await import(path.join(CLI, "sistema.js"));
 const F = await import(path.join(CLI, "fidelidade.js"));
 assert.equal(S.CONFIG.loja, "sushihouse-teste"); assert.equal(S.db.modo, "online");
@@ -66,4 +54,8 @@ await F.apagarCartao(); assert.equal(arvore.cartoes[L][c.k], undefined); assert.
 S.usarSessao(r.token);
 const lote = Object.fromEntries(Array.from({ length: 320 }, (_, i) => [`x${i}abcd`, { mesa: "1", itens: [], criado: 1, status: "entregue", pago: true }]));
 await S.db.patch("pedidos", lote); assert.ok(Object.keys(arvore.lojas[L].pedidos).length > 320);
+// as telas leem do banco (tabela pública) e mostram o que o servidor gravou
+const visto = await new Promise(res => { const off = S.db.on("pedidos", v => { if (v?.[pid]) { res(v[pid]); setTimeout(() => off()); } }); });
+assert.equal(visto.pago, true);
 console.log("teste das telas passou");
+process.exit(0); // o tempo real e o cartão ficam rodando em segundo plano

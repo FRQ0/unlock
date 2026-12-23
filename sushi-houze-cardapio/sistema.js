@@ -27,24 +27,13 @@ export const CONFIG = {
 };
 
 // ---------- BANCO EM TEMPO REAL ----------
-// Cole aqui a configuração do Firebase (Realtime Database) para os aparelhos
-// conversarem entre si pela internet. Enquanto estiver null, roda em "modo local":
-// as abas abertas no MESMO aparelho conversam entre si (bom para testar e demonstrar).
-export const FIREBASE = {
-  apiKey: "AIzaSyD83HpTmqH47pYfrZCvbwEF2oT5sWs_cww",
-  authDomain: "unlock-cardapio.firebaseapp.com",
-  databaseURL: "https://unlock-cardapio-default-rtdb.firebaseio.com",
-  projectId: "unlock-cardapio",
-  storageBucket: "unlock-cardapio.firebasestorage.app",
-  messagingSenderId: "435883386465",
-  appId: "1:435883386465:web:1c4338db44337937be2c20",
+// Banco do Sushi Höuze no Supabase (projeto da padaria, mas em tabelas só do Sushi Höuze, com prefixo sh_;
+// ver supabase/sushi.sql). Antes era o Firebase. O navegador só LÊ (chave pública); quem grava é o servidor.
+// Enquanto SUPABASE for null, roda em "modo local": as abas do MESMO aparelho conversam entre si.
+export const SUPABASE = {
+  url: "https://qpeczcshneodlxqfqtso.supabase.co",
+  chave: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZWN6Y3NobmVvZGx4cWZxdHNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjIzNDEsImV4cCI6MjEwOTgzODM0MX0.XTJJy9sS2KBs4CNblW6PT4OD5r0Jx30OTSUzmadDEFY",
 };
-/* Exemplo:
-export const FIREBASE = {
-  apiKey: "...", authDomain: "....firebaseapp.com",
-  databaseURL: "https://....firebasedatabase.app", projectId: "...", appId: "...",
-};
-*/
 
 // ---------- CARDÁPIO ----------
 import DADOS from "./cardapio-dados.js";
@@ -122,20 +111,137 @@ function ouvirCartaoRemoto(cam, cb) {
   return () => { vivo = false; clearTimeout(timer); removeEventListener("cartao-mudou", agora); };
 }
 
-async function bancoFirebase(cfg) {
-  const V = "10.12.2";
-  const { initializeApp } = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
-  const D = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-database.js`);
-  const fdb = D.getDatabase(initializeApp(cfg));
-  const r = cam => D.ref(fdb, cam ? `${RAIZ}/${cam}` : RAIZ);
+// cliente leve do Supabase (no lugar da biblioteca de 220 KB): ler a tabela e ouvir as mudanças em tempo real
+function clienteLeve(cfg) {
+  const H = { apikey: cfg.chave, Authorization: `Bearer ${cfg.chave}` };
+  return {
+    async get(caminho) { const r = await fetch(`${cfg.url}/rest/v1/${caminho}`, { headers: H }); if (!r.ok) throw new Error(`leitura ${r.status}`); return r.json(); },
+    // tempo real (Supabase Realtime): reconecta sozinho e avisa a cada (re)conexão
+    ouvir(topico, filtro, aoMudar, aoConectar) {
+      const url = cfg.url.replace(/^http/, "ws") + `/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.chave)}&vsn=1.0.0`;
+      let ws = null, ref = 0, hb = null, espera = 1000, joinRef = null;
+      const abrir = () => {
+        try { ws = new WebSocket(url); } catch { setTimeout(abrir, espera); return; }
+        ws.onopen = () => {
+          joinRef = String(++ref);
+          ws.send(JSON.stringify({ topic: `realtime:${topico}`, event: "phx_join", ref: joinRef, join_ref: joinRef,
+            payload: { config: { broadcast: { ack: false, self: false }, presence: { key: "" }, postgres_changes: [{ event: "*", schema: "public", table: "sh_no", filter: filtro }], private: false }, access_token: cfg.chave } }));
+          clearInterval(hb);
+          hb = setInterval(() => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++ref) })); }, 25e3);
+        };
+        ws.onmessage = m => {
+          let d; try { d = JSON.parse(m.data); } catch { return; }
+          if (d.event === "phx_reply" && d.ref === joinRef) { if (d.payload?.status === "ok") { espera = 1000; aoConectar?.(); } else console.warn("Tempo real recusou", d.payload); }
+          else if (d.event === "postgres_changes" && d.payload?.data) { const x = d.payload.data; aoMudar({ tipo: x.type, novo: x.record, velho: x.old_record }); }
+        };
+        ws.onclose = () => { clearInterval(hb); setTimeout(abrir, espera); espera = Math.min(espera * 2, 15e3); };
+        ws.onerror = () => { try { ws.close(); } catch {} };
+      };
+      abrir();
+      // celular voltou da tela apagada: se a conexão caiu, tenta de novo logo
+      document.addEventListener("visibilitychange", () => { if (!document.hidden && ws && ws.readyState > 1) espera = 1000; });
+    },
+  };
+}
+// grava val no caminho dentro de obj (cria os níveis que faltam; null apaga)
+const jset = (obj, path, val) => {
+  const o = obj && typeof obj === "object" && !Array.isArray(obj) ? { ...obj } : {};
+  const [k, ...resto] = path;
+  if (!resto.length) { if (val == null) delete o[k]; else o[k] = val; return o; }
+  const f = jset(o[k], resto, val);
+  if (Object.keys(f).length) o[k] = f; else delete o[k];
+  return o;
+};
+
+async function bancoSupabase(cfg) {
+  const sb = clienteLeve(cfg);
+  const L = CONFIG.loja;
+  const cache = new Map();      // coleção -> Map(chave -> { v, t })
+  const carregando = new Map(); // coleção -> { p, fila } (eventos que chegaram durante a carga)
+  const ouvintes = new Set();   // { segs, cb, ultimo }
+
+  const valorDe = segs => {
+    const col = cache.get(segs[0]); if (!col) return null;
+    if (segs.length === 1) { if (!col.size) return null; const o = {}; for (const [k, x] of col) o[k] = x.v; return o; }
+    let v = col.get(segs[1])?.v;
+    for (const k of segs.slice(2)) v = v == null ? undefined : v[k];
+    return v ?? null;
+  };
+  const avisar = col => ouvintes.forEach(o => {
+    if (o.segs[0] !== col) return;
+    const v = valorDe(o.segs), j = JSON.stringify(v);
+    if (j === o.ultimo) return; o.ultimo = j; o.cb(clone(v));
+  });
+  const linha = (col, k, row) => { const c = cache.get(col); if (!c) return; if (row) c.set(k, { v: row.valor, t: row.atualizado }); else c.delete(k); };
+  function aoMudar(ev) {
+    const row = ev.tipo === "DELETE" ? null : ev.novo;
+    const caminho = (row || ev.velho || {}).caminho; if (!caminho) return;
+    const i = caminho.indexOf("/"), col = caminho.slice(0, i), k = caminho.slice(i + 1);
+    if (carregando.has(col)) { carregando.get(col).fila.push(ev); return; }
+    if (!cache.has(col)) return;
+    if (row && (cache.get(col).get(k)?.t || 0) > row.atualizado) return;
+    linha(col, k, row); avisar(col);
+  }
+  async function carregar(col) {
+    if (cache.has(col)) return;
+    if (carregando.has(col)) return carregando.get(col).p;
+    const fila = [];
+    const p = (async () => {
+      const mapa = new Map();
+      for (let de = 0; ; de += 1000) {
+        const data = await sb.get(`sh_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}&order=caminho&offset=${de}&limit=1000`);
+        data.forEach(r => mapa.set(r.caminho.slice(col.length + 1), { v: r.valor, t: r.atualizado }));
+        if (data.length < 1000) break;
+      }
+      cache.set(col, mapa); carregando.delete(col);
+      for (const ev of fila) {
+        const row = ev.tipo === "DELETE" ? null : ev.novo, k = (row || ev.velho).caminho.slice(col.length + 1);
+        if (row && (mapa.get(k)?.t || 0) > row.atualizado) continue;
+        linha(col, k, row);
+      }
+    })();
+    carregando.set(col, { p, fila });
+    try { await p; } catch (e) { carregando.delete(col); throw e; }
+  }
+  const recarregar = async col => { cache.delete(col); await carregar(col).catch(() => {}); avisar(col); };
+  // tempo real em segundo plano: a tela abre na hora. A cada (re)conexão relê o que estava aberto.
+  sb.ouvir(`sh:${L}`, `loja=eq.${L}`, aoMudar, () => [...cache.keys()].forEach(recarregar));
+
+  // depois que o servidor confirma, já mostra na tela (sem esperar o aviso do tempo real)
+  function local(lista) {
+    const mexeu = new Set(), agora = 0; // 0: o que vier do banco depois sempre vale mais
+    for (const { c, v } of lista) {
+      const segs = c.split("/").filter(Boolean), col = cache.get(segs[0]); if (!col) continue;
+      mexeu.add(segs[0]);
+      if (segs.length === 1) { col.clear(); if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) col.set(k, { v: x, t: agora }); }
+      else if (segs.length === 2) { if (v == null) col.delete(segs[1]); else col.set(segs[1], { v, t: agora }); }
+      else { const n = jset(col.get(segs[1])?.v, segs.slice(2), v); if (Object.keys(n).length) col.set(segs[1], { v: n, t: agora }); else col.delete(segs[1]); }
+    }
+    mexeu.forEach(avisar);
+  }
   // manda em lotes (o servidor aceita até 200 mudanças por vez)
-  const ops = async lista => { let criados = []; for (let i = 0; i < lista.length; i += 150) criados = criados.concat((await servidor("gravar", { ops: lista.slice(i, i + 150) })).criados || []); return criados; };
+  const ops = async lista => {
+    let criados = [];
+    for (let i = 0; i < lista.length; i += 150) {
+      const parte = lista.slice(i, i + 150);
+      const r = (await servidor("gravar", { ops: parte })).criados || [];
+      criados = criados.concat(r);
+      let n = 0; // os criados vêm na mesma ordem dos "novo"
+      local(parte.map(o => o.novo ? (r[n] ? { c: juntar(o.c, r[n++].id), v: o.v } : null) : o).filter(Boolean));
+    }
+    return criados;
+  };
   return {
     modo: "online",
     on(cam, cb) {
       if (cam?.startsWith(`/cartoes/`)) return ouvirCartaoRemoto(cam, cb);
       fora(cam);
-      return D.onValue(r(cam), s => cb(s.val()), () => cb(null));
+      const o = { segs: String(cam || "").split("/").filter(Boolean), cb, ultimo: undefined };
+      if (!o.segs.length) { cb(null); return () => {}; }
+      ouvintes.add(o);
+      carregar(o.segs[0]).then(() => { if (!ouvintes.has(o)) return; const v = valorDe(o.segs); o.ultimo = JSON.stringify(v); cb(clone(v)); })
+        .catch(e => { console.warn("Não deu para ler", cam, e); if (ouvintes.has(o)) cb(null); });
+      return () => ouvintes.delete(o);
     },
     async add(cam, obj) {
       fora(cam);
@@ -167,7 +273,7 @@ if (pLocal === "1") localStorage.setItem("unlock-modo-local", "1");
 if (pLocal === "0") localStorage.removeItem("unlock-modo-local");
 const forcarLocal = localStorage.getItem("unlock-modo-local") === "1";
 
-export const db = FIREBASE && !forcarLocal ?await bancoFirebase(FIREBASE).catch(e => { console.warn("Firebase falhou, usando modo local", e); return bancoLocal(); }) : bancoLocal();
+export const db = SUPABASE && !forcarLocal ? await bancoSupabase(SUPABASE).catch(e => { console.warn("Banco online falhou, usando modo local", e); return bancoLocal(); }) : bancoLocal();
 
 // ---------- REGRAS DO NEGÓCIO ----------
 export const lista = obj => Object.entries(obj || {}).map(([id, v]) => ({ id, ...v }));

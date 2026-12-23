@@ -3,7 +3,7 @@
 // ou pedido existe e é de agora, monta a mensagem e manda para os aparelhos que ligaram as notificações.
 // (as inscrições dos aparelhos ficam num lugar do banco que só o servidor lê)
 import webpush from "web-push";
-import { ler, gravarVarios, temCredencial } from "./_firebase.js";
+import { ler, gravarVarios, temCredencial } from "./_banco.js";
 
 const PREVIA = process.env.VERCEL_ENV === "preview" || process.env.VERCEL_ENV === "development";
 const LOJAS = PREVIA ? ["sushihouse-teste"] : ["sushihouse"];
