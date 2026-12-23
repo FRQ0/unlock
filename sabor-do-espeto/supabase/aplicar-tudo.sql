@@ -460,34 +460,34 @@ end $$;
 create or replace function public.se_cartao_abrir(p_loja text, p_nome text, p_tel text, p_promo boolean default false) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare dig text := regexp_replace(coalesce(p_tel, ''), '\D', '', 'g'); nm text := se_priv.nome_limpo(p_nome);
-  k text; c jsonb; s text; agora bigint := se_priv.agora();
+  v_k text; c jsonb; s text; agora bigint := se_priv.agora();
 begin
   if not exists (select 1 from se_loja where loja = p_loja) then return jsonb_build_object('erro', 'loja'); end if;
   dig := regexp_replace(dig, '^55(?=\d{10,11}$)', '');
   if dig !~ '^\d{10,11}$' then return jsonb_build_object('erro', 'Digite o celular com DDD'); end if;
   if nm is null or length(nm) < 2 then return jsonb_build_object('erro', 'Digite o seu nome'); end if;
   if not se_priv.limite(p_loja, 'abrir', 60, 60000) then return jsonb_build_object('erro', 'Muita gente entrando agora. Tente de novo em 1 minuto'); end if;
-  k := se_priv.chave_cel(p_loja, dig);
-  if not se_priv.limite(p_loja, 'abrir:' || k, 8, 3600000) then return jsonb_build_object('erro', 'Muitas tentativas com este celular. Chame o garçom'); end if;
-  select valor into c from se_no where loja = p_loja and caminho = 'cartoes/' || k;
+  v_k := se_priv.chave_cel(p_loja, dig);
+  if not se_priv.limite(p_loja, 'abrir:' || v_k, 8, 3600000) then return jsonb_build_object('erro', 'Muitas tentativas com este celular. Chame o garçom'); end if;
+  select valor into c from se_no where loja = p_loja and caminho = 'cartoes/' || v_k;
   if c is not null and se_priv.comparavel(c ->> 'nome') <> se_priv.comparavel(nm) then
     -- não mostra o nome de quem já tem cartão neste celular
     return jsonb_build_object('erro', 'Este celular já tem cartão com outro nome. Use o mesmo primeiro nome ou chame o garçom');
   end if;
   if c is null then
     c := jsonb_build_object('nome', nm, 'final', right(dig, 4), 'pontos', 0, 'visitas', 0, 'tSelo', 0, 'criado', agora, 'avisoEm', agora);
-    insert into se_no (loja, caminho, valor) values (p_loja, 'cartoes/' || k, c);
+    insert into se_no (loja, caminho, valor) values (p_loja, 'cartoes/' || v_k, c);
   end if;
   -- promoções: só com o aceite (caixa desmarcada por padrão). Sem aceite, o celular não fica guardado.
   if p_promo then c := c || jsonb_build_object('promo', true, 'promoEm', agora);
   elsif (c ->> 'promo') = 'true' then c := c || jsonb_build_object('promo', false, 'promoEm', agora);
   end if;
-  update se_no set valor = c, atualizado = agora where loja = p_loja and caminho = 'cartoes/' || k;
+  update se_no set valor = c, atualizado = agora where loja = p_loja and caminho = 'cartoes/' || v_k;
   s := encode(extensions.gen_random_bytes(24), 'hex');
-  insert into se_cartao_seg (loja, k, segredos, tel) values (p_loja, k, array[se_priv.sha(s)], case when p_promo then dig end)
-  on conflict (loja, k) do update set segredos = (array[se_priv.sha(s)] || se_cartao_seg.segredos)[1:5],
+  insert into se_cartao_seg as cs (loja, k, segredos, tel) values (p_loja, v_k, array[se_priv.sha(s)], case when p_promo then dig end)
+  on conflict (loja, k) do update set segredos = (array[se_priv.sha(s)] || cs.segredos)[1:5],
     tel = case when p_promo then dig else null end;
-  return jsonb_build_object('k', k, 's', s, 'nome', c ->> 'nome', 'final', c ->> 'final', 'promo', coalesce((c ->> 'promo')::boolean, false));
+  return jsonb_build_object('k', v_k, 's', s, 'nome', c ->> 'nome', 'final', c ->> 'final', 'promo', coalesce((c ->> 'promo')::boolean, false));
 end $$;
 
 -- ler um cartão: só o próprio celular (segredo) ou a equipe (sessão)
@@ -535,11 +535,11 @@ revoke all on function public.se_gravar_interno(text, text, jsonb) from public, 
 -- trocar pontos por prêmio: tudo no servidor (confere saldo, desconta e manda pra cozinha)
 create or replace function public.se_resgatar(p_loja text, p_mesa text, p_k text, p_premio text, p_s text default null, p_token text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare m text := se_priv.mesa_ok(p_loja, to_jsonb(p_mesa)); c jsonb; pr record; custo int; base int; venc boolean; id text; agora bigint := se_priv.agora(); val int;
+declare m text := se_priv.mesa_ok(p_loja, to_jsonb(p_mesa)); c jsonb; pr record; custo int; base int; venc boolean; v_id text; agora bigint := se_priv.agora(); val int;
 begin
   if not se_priv.dono_cartao(p_loja, p_k, p_s) and not exists (select 1 from se_priv.sessao(p_loja, p_token)) then raise exception 'abra a comanda de novo'; end if;
-  select pontos into custo from se_premio where loja = p_loja and id = p_premio;
-  select * into pr from se_preco where loja = p_loja and id = p_premio;
+  select x.pontos into custo from se_premio x where x.loja = p_loja and x.id = p_premio;
+  select * into pr from se_preco x where x.loja = p_loja and x.id = p_premio;
   if custo is null or pr.id is null then raise exception 'prêmio inválido'; end if;
   select valor into c from se_no where loja = p_loja and caminho = 'cartoes/' || p_k for update;
   if c is null then raise exception 'cartão não encontrado'; end if;
@@ -549,13 +549,13 @@ begin
   if base < custo then return jsonb_build_object('ok', false); end if;
   update se_no set valor = c || jsonb_build_object('pontos', base - custo, 'resgates', coalesce((c ->> 'resgates')::int, 0) + 1), atualizado = agora
     where loja = p_loja and caminho = 'cartoes/' || p_k;
-  id := to_hex(agora) || substr(md5(random()::text), 1, 5);
-  insert into se_no (loja, caminho, valor) values (p_loja, 'pedidos/' || id, jsonb_build_object(
+  v_id := to_hex(agora) || substr(md5(random()::text), 1, 5);
+  insert into se_no (loja, caminho, valor) values (p_loja, 'pedidos/' || v_id, jsonb_build_object(
     'mesa', m, 'area', pr.area, 'comanda', p_k, 'cliente', se_priv.primeiro(c ->> 'nome'), 'origem', 'premio', 'premio', true,
     'itens', jsonb_build_array(jsonb_build_object('id', pr.id, 'nome', 'Prêmio: ' || pr.nome, 'preco', 0, 'qtd', 1, 'premio', true, 'obs', 'Clube de pontos · ' || custo || ' pontos')),
     'status', 'novo', 'criado', agora, 'pago', false));
   perform se_gravar_interno(p_loja, 'fidmesa/' || m || '/' || p_k || '/quer', null);
-  return jsonb_build_object('ok', true, 'id', id);
+  return jsonb_build_object('ok', true, 'id', v_id);
 end $$;
 
 -- LGPD: o cliente apaga os próprios dados (cartão, pontos e o nome nos pedidos)
