@@ -13,11 +13,11 @@ const q = s => `'${String(s).replace(/'/g, "''")}'`;
 const linhas = MENU.map(p => `(${q(loja)}, ${q(p.id)}, ${q(p.nome)}, ${Number(p.preco).toFixed(2)}, ${q(p.area || "porcoes")})`);
 const sql = `-- GERADO por gerar-cardapio-sql.mjs (${new Date().toISOString().slice(0, 10)}). Não editar à mão.
 begin;
-delete from se_preco where loja = ${q(loja)};
-insert into se_preco (loja, id, nome, preco, area) values
+delete from bg_preco where loja = ${q(loja)};
+insert into bg_preco (loja, id, nome, preco, area) values
 ${linhas.join(",\n")};
-delete from se_premio where loja = ${q(loja)};
-insert into se_premio (loja, id, pontos) values
+delete from bg_premio where loja = ${q(loja)};
+insert into bg_premio (loja, id, pontos) values
 ${premios.map(([id, p]) => `(${q(loja)}, ${q(id)}, ${p})`).join(",\n")};
 commit;
 `;

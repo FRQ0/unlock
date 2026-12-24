@@ -57,7 +57,7 @@ export const regraTexto = () => `Cada R$ 1 da conta vale ${pts(FID.pontosPorReal
 
 export async function criarCartao(nome, tel, promo = false) {
   if (online()) {
-    const r = await rpc("se_cartao_abrir", { p_nome: nome, p_tel: tel, p_promo: !!promo });
+    const r = await rpc("bg_cartao_abrir", { p_nome: nome, p_tel: tel, p_promo: !!promo });
     if (!r || r.erro) throw new Error(r?.erro || "Não deu para abrir agora. Tente de novo");
     const c = { k: r.k, s: r.s, nome: r.nome, final: r.final, promo: r.promo };
     guardarCartao(c);
@@ -81,16 +81,16 @@ export async function garantirCartao(c) {
 
 // presença na mesa: o garçom vê quem está com cartão e os pontos entram ao fechar a conta
 export const caminhoMesa = mesa => `fidmesa/${mesa}`;
-export const marcarNaMesa = (mesa, c) => online() ? rpc("se_mesa_marcar", { p_mesa: String(mesa), p_k: c.k, p_s: c.s })
+export const marcarNaMesa = (mesa, c) => online() ? rpc("bg_mesa_marcar", { p_mesa: String(mesa), p_k: c.k, p_s: c.s })
   : db.patch(`${caminhoMesa(mesa)}/${c.k}`, { nome: c.nome, final: c.final, t: Date.now() });
 // o cliente escolhe um prêmio no celular: fica como pedido para o garçom confirmar (id vazio = desistiu)
-export const pedirPremio = (mesa, c, id) => online() ? rpc("se_mesa_marcar", { p_mesa: String(mesa), p_k: c.k, p_s: c.s, p_quer: id || null })
+export const pedirPremio = (mesa, c, id) => online() ? rpc("bg_mesa_marcar", { p_mesa: String(mesa), p_k: c.k, p_s: c.s, p_quer: id || null })
   : db.patch(`${caminhoMesa(mesa)}/${c.k}`, { nome: c.nome, final: c.final, t: Date.now(), quer: id || null });
 
 // LGPD: o cliente apaga os próprios dados (cartão, pontos e o nome nos pedidos)
 export async function apagarMeusDados() {
   const c = meuCartao(); if (!c) return true;
-  if (online()) { const ok = await rpc("se_cartao_apagar", { p_k: c.k, p_s: c.s }); if (!ok) throw new Error("Não deu para apagar agora"); }
+  if (online()) { const ok = await rpc("bg_cartao_apagar", { p_k: c.k, p_s: c.s }); if (!ok) throw new Error("Não deu para apagar agora"); }
   else await db.del(caminhoCartao(c.k));
   guardarCartao(null);
   return true;
@@ -125,7 +125,7 @@ export async function resgatar(mesa, k, id) {
   if (online()) {
     // o servidor confere o saldo, desconta e manda o prêmio para a cozinha (celular do cliente: com o segredo; equipe: com a sessão)
     const meu = cartaoLocal();
-    const r = await rpc("se_resgatar", { p_mesa: String(mesa), p_k: k, p_premio: id, ...(meu?.k === k ? { p_s: meu.s } : {}) });
+    const r = await rpc("bg_resgatar", { p_mesa: String(mesa), p_k: k, p_premio: id, ...(meu?.k === k ? { p_s: meu.s } : {}) });
     if (r?.ok && r.id) avisarCelulares("pedidos", r.id);
     return !!r?.ok;
   }

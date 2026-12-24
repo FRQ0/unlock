@@ -30,7 +30,7 @@ export function avisoEstoque(antesDe, aviso, aoMudar) {
   };
   // o estoque não fica na leitura pública: só a equipe (com sessão) pega pelo banco
   if (!db.sb) { db.on("estoque", v => mostrar(v && v.baixo)); return el; }
-  const puxar = async () => { const { data, error } = await db.sb.rpc("se_estoque_baixo", { p_loja: CONFIG.loja }); if (!error) mostrar(data); };
+  const puxar = async () => { const { data, error } = await db.sb.rpc("bg_estoque_baixo", { p_loja: CONFIG.loja }); if (!error) mostrar(data); };
   // muda quando entra pedido ou alguém mexe no estoque: confere logo depois de cada pedido e a cada 2 minutos
   db.on("pedidos", () => { clearTimeout(t); t = setTimeout(puxar, 2500); });
   setInterval(() => { if (!document.hidden) puxar(); }, 120000);

@@ -38,7 +38,7 @@ export async function emitirNota(conta) {
 }
 
 // ---------- painel do dono: aba "Notas fiscais" ----------
-// Os dados fiscais (CNPJ, IE, CSC...) ficam numa tabela fechada (se_fiscal), só com o PIN do dono.
+// Os dados fiscais (CNPJ, IE, CSC...) ficam numa tabela fechada (bg_fiscal), só com o PIN do dono.
 // O certificado A1 (arquivo e senha) NÃO passa por aqui: vai direto para a emissora.
 export const PASSOS_FISCAIS = [
   ["ie", "Inscrição estadual ativa em MG"],
@@ -50,14 +50,14 @@ export const PASSOS_FISCAIS = [
 let pinFiscal = null;
 export async function lerFiscal(pin) {
   if (!db.sb) throw new Error("A configuração da nota só funciona com o banco online");
-  const { data, error } = await db.sb.rpc("se_fiscal_ler", { p_loja: CONFIG.loja, p_pin: String(pin) });
+  const { data, error } = await db.sb.rpc("bg_fiscal_ler", { p_loja: CONFIG.loja, p_pin: String(pin) });
   if (error) throw new Error(/PIN/.test(error.message) ? "PIN do dono errado" : error.message);
   pinFiscal = String(pin);
   return data || {};
 }
 export async function gravarFiscal(dados) {
   if (!pinFiscal) throw new Error("Confirme o PIN primeiro");
-  const { error } = await db.sb.rpc("se_fiscal_gravar", { p_loja: CONFIG.loja, p_pin: pinFiscal, p_dados: dados });
+  const { error } = await db.sb.rpc("bg_fiscal_gravar", { p_loja: CONFIG.loja, p_pin: pinFiscal, p_dados: dados });
   if (error) throw new Error(error.message);
 }
 // o que ainda falta para emitir (os campos e os passos marcados pelo dono)

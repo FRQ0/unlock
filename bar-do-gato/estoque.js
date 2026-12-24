@@ -1,5 +1,5 @@
 // Estoque no painel do dono (só carrega quando abre a aba Estoque).
-// Cada pedido desconta sozinho no banco (gatilho em se_no). Aqui o dono ou gerente:
+// Cada pedido desconta sozinho no banco (gatilho em bg_no). Aqui o dono ou gerente:
 //  * cadastra o item, diz quais pratos gastam ele e a partir de quanto avisa que está acabando;
 //  * lança o que chegou, a contagem (quanto tem de verdade) e perdas;
 //  * vê desde a última contagem quanto entrou, quanto saiu e quanto sobra.
@@ -25,7 +25,7 @@ async function rpc(fn, args) {
 export async function recarregar() {
   if (carregando) return;
   carregando = true;
-  try { dados = await rpc("se_estoque_ler", {}); liberado = true; desenhar(); }
+  try { dados = await rpc("bg_estoque_ler", {}); liberado = true; desenhar(); }
   catch (e) { if (liberado || pin) aviso(e.message); liberado = false; pin = null; desenhar(); }
   carregando = false; tentou = true;
 }
@@ -116,7 +116,7 @@ async function salvarItem() {
   const item = { id: editando, nome, unidade, minimo, itens, esgotar: document.getElementById("eiEsg").classList.contains("on") };
   if (!editando) { const s = num(document.getElementById("eiSaldo").value || "0"); if (!(s >= 0)) return aviso("Quantidade inválida"); item.saldo = s; }
   const b = document.getElementById("eiSalvar"); b.disabled = true;
-  try { await rpc("se_estoque_salvar", { p_item: item }); F.fechar(); aviso(editando ? "Item atualizado" : `${nome} entrou no estoque`); await recarregar(); window.dispatchEvent(new Event("estoque-mudou")); }
+  try { await rpc("bg_estoque_salvar", { p_item: item }); F.fechar(); aviso(editando ? "Item atualizado" : `${nome} entrou no estoque`); await recarregar(); window.dispatchEvent(new Event("estoque-mudou")); }
   catch (e) { aviso(e.message); }
   b.disabled = false;
 }
@@ -143,7 +143,7 @@ async function salvarMov() {
   const obs = document.getElementById("emObs").value.trim() || null;
   const b = document.getElementById("emSalvar"); b.disabled = true;
   try {
-    const r = await rpc("se_estoque_mexer", { p_item: mexendo.id, p_tipo: tipoMov, p_qtd: q, p_obs: obs });
+    const r = await rpc("bg_estoque_mexer", { p_item: mexendo.id, p_tipo: tipoMov, p_qtd: q, p_obs: obs });
     F.fechar(); document.getElementById("emObs").value = "";
     const u = mexendo.unidade, d = Number(r.diferenca);
     aviso(tipoMov === "entrada" ? `Somado: agora tem ${fmt(r.depois)} ${u}`
@@ -222,7 +222,7 @@ export function montarEstoque(el, folhasObj, avisoFn) {
   document.getElementById("eiApagar").onclick = async () => {
     const it = dados.itens.find(i => i.id === editando); if (!it) return;
     if (!confirm(`Apagar ${it.nome} do estoque? O histórico dele também sai.`)) return;
-    try { await rpc("se_estoque_apagar", { p_item: it.id }); F.fechar(); aviso("Item apagado"); await recarregar(); window.dispatchEvent(new Event("estoque-mudou")); } catch (er) { aviso(er.message); }
+    try { await rpc("bg_estoque_apagar", { p_item: it.id }); F.fechar(); aviso("Item apagado"); await recarregar(); window.dispatchEvent(new Event("estoque-mudou")); } catch (er) { aviso(er.message); }
   };
   document.getElementById("emTipo").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (!b) return; tipoMov = b.dataset.t; desenharMov(); });
   document.getElementById("emSalvar").onclick = salvarMov;

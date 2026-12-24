@@ -251,6 +251,6 @@ export async function gravarPromos(lista, pin) {
   const valor = { lista: lista.map(({ id, titulo, chamada, texto, arte, foto }) => ({ id, titulo, chamada: chamada || "", texto, arte: arte || "brasa", ...(foto ? { foto } : {}) })) };
   if (!db.sb) { localStorage.setItem(CHAVE_LOCAL, JSON.stringify(valor)); return; }
   if (!pin) throw new Error("Confirme o PIN primeiro");
-  const { error } = await db.sb.rpc("se_midia_gravar", { p_loja: CONFIG.loja, p_pin: pin, p_chave: "promos", p_valor: valor });
+  const { error } = await db.sb.rpc("bg_midia_gravar", { p_loja: CONFIG.loja, p_pin: pin, p_chave: "promos", p_valor: valor });
   if (error) throw new Error(/PIN/.test(error.message) ? "PIN do dono errado" : error.message);
 }

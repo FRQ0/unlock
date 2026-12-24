@@ -1,9 +1,9 @@
 // Fotos e vídeos dos pratos que o dono sobe pelo painel (Cardápio → Foto e vídeo).
-// Ficam no Supabase Storage (balde "se-vitrine") e a lista em vitrine/pratos: { idDoPrato: { foto, video } }.
+// Ficam no Supabase Storage (balde "bg-vitrine") e a lista em vitrine/pratos: { idDoPrato: { foto, video } }.
 // O vídeo só é baixado quando a pessoa abre o prato (nada toca na lista).
 import { CONFIG, MENU, db } from "./sistema.js";
 
-export const BALDE = "se-vitrine";
+export const BALDE = "bg-vitrine";
 const fotoOriginal = Object.fromEntries(MENU.map(p => [p.id, p.foto || null]));
 export let MIDIA = {};
 
@@ -27,7 +27,7 @@ export const temBancoOnline = () => !!db.sb;
 // confere o PIN do dono e pega a chave da pasta de envio (o PIN fica só na memória desta aba)
 export async function liberar(pin) {
   if (!db.sb) throw new Error("Sem banco online");
-  const { data, error } = await db.sb.rpc("se_vitrine_chave", { p_loja: CONFIG.loja, p_pin: String(pin) });
+  const { data, error } = await db.sb.rpc("bg_vitrine_chave", { p_loja: CONFIG.loja, p_pin: String(pin) });
   if (error) throw new Error(/PIN/.test(error.message) ? "PIN do dono errado" : error.message);
   pinGuardado = String(pin); chave = data;
   return true;
@@ -69,7 +69,7 @@ export async function gravarPrato(id, campos) {
   const x = { ...(novo[id] || {}), ...campos };
   Object.keys(x).forEach(k => x[k] == null && delete x[k]);
   if (Object.keys(x).length) novo[id] = x; else delete novo[id];
-  const { error } = await db.sb.rpc("se_midia_gravar", { p_loja: CONFIG.loja, p_pin: pinGuardado, p_chave: "pratos", p_valor: novo });
+  const { error } = await db.sb.rpc("bg_midia_gravar", { p_loja: CONFIG.loja, p_pin: pinGuardado, p_chave: "pratos", p_valor: novo });
   if (error) throw new Error(error.message);
   aplicar(novo);
 }
