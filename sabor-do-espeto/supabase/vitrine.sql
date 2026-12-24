@@ -68,7 +68,7 @@ begin
   if not exists (select 1 from se_segredo where loja = p_loja and uid = 'dono' and pin is not null and pin = p_pin) then
     raise exception 'PIN do dono errado';
   end if;
-  if p_chave not in ('pratos', 'lista') then raise exception 'chave inválida'; end if;
+  if p_chave not in ('pratos', 'lista', 'promos') then raise exception 'chave inválida'; end if;
   if p_valor is null or jsonb_typeof(p_valor) <> 'object' or length(p_valor::text) > 30000 then raise exception 'valor inválido'; end if;
   insert into se_no (loja, caminho, valor) values (p_loja, 'vitrine/' || p_chave, p_valor)
   on conflict (loja, caminho) do update set valor = excluded.valor,

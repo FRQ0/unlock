@@ -1,6 +1,5 @@
 // =====================================================================
 //  SABOR DO ESPETO · SISTEMA DO SALÃO (feito pela Queiroz Gestão)
-//  Base: o mesmo sistema do Sushi Höuze, numa cópia separada.
 //  Tudo que é compartilhado entre cliente, garçom, cozinha e dono:
 //  configuração, cardápio, banco de dados em tempo real e utilidades.
 // =====================================================================
@@ -47,7 +46,7 @@ export const CONFIG = {
 };
 
 // ---------- BANCO EM TEMPO REAL ----------
-// Banco próprio do Sabor do Espeto (separado do Sushi Höuze e da padaria).
+// Banco próprio do Sabor do Espeto (separado da padaria).
 // ?local=1 no endereço roda sem banco (modo local, só no aparelho).
 // Ligado em 22/12/2026 no projeto Supabase da padaria, em tabelas e funções só do Sabor do Espeto (prefixo se_,
 // ver supabase/sabor.sql). Não usa nem mexe em nada da padaria. A chave é a pública (anon).
@@ -466,6 +465,9 @@ export const ICONS = {
   more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   plus:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8M8 12h8"/>',
   add:'<path d="M12 5v14M5 12h14"/>',
+  pencil:'<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
   minus:'<path d="M5 12h14"/>',
   check:'<path d="M20 6 9 17l-5-5"/>',
   swipe:'<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',

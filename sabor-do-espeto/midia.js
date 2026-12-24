@@ -33,6 +33,7 @@ export async function liberar(pin) {
   return true;
 }
 export const liberado = () => !!chave;
+export const pinDono = () => pinGuardado; // as promoções gravam com o mesmo PIN já confirmado
 
 const ext = f => (f.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "") || (f.type.startsWith("video") ? "mp4" : "jpg");
 

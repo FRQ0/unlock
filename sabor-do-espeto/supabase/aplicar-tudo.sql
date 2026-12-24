@@ -449,7 +449,7 @@ create or replace function public.se_midia_gravar(p_loja text, p_pin text, p_cha
 language plpgsql security definer set search_path = public as $$
 begin
   if not se_priv.dono_ok(p_loja, p_token, p_pin) then raise exception 'PIN do dono errado'; end if;
-  if p_chave not in ('pratos', 'lista') then raise exception 'chave inválida'; end if;
+  if p_chave not in ('pratos', 'lista', 'promos') then raise exception 'chave inválida'; end if;
   if p_valor is null or jsonb_typeof(p_valor) <> 'object' or length(p_valor::text) > 30000 then raise exception 'valor inválido'; end if;
   insert into se_no (loja, caminho, valor) values (p_loja, 'vitrine/' || p_chave, p_valor)
   on conflict (loja, caminho) do update set valor = excluded.valor, atualizado = se_priv.agora();

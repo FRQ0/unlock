@@ -14,7 +14,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Equipe Espeto">
 <title>Dono · Sabor do Espeto</title>
-<link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="cardapio-dados.js"><link rel="modulepreload" href="equipe.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="avisos.js"><link rel="modulepreload" href="fiscal.js"><link rel="modulepreload" href="midia.js">
+<link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="cardapio-dados.js"><link rel="modulepreload" href="equipe.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="avisos.js"><link rel="modulepreload" href="fiscal.js"><link rel="modulepreload" href="midia.js"><link rel="modulepreload" href="promos.js">
 <link rel="icon" href="img/chama-96.png">
 <link rel="apple-touch-icon" href="icone.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -80,9 +80,36 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .sw.on{background:var(--lime);border-color:var(--lime)}
   .sw.on::after{left:25px;background:#16110D}
   /* divulgar */
-  .ideas{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
-  .ideas::-webkit-scrollbar{display:none}
-  .ideas button{flex:none;padding:9px 13px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--bg3);border:1px solid var(--line)}
+  #vDivulgar .sec{align-items:center}
+  .pmSel[hidden],#peFotoF[hidden],#pePinF[hidden],#peApagar[hidden]{display:none!important}
+  .pmMais{width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--lime);color:#16110D;font-size:20px;border:0;box-shadow:0 6px 18px rgba(204,147,56,.35);transition:transform .15s}
+  .pmMais:active{transform:scale(.92)}
+  .pmGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .pmCard{position:relative;border-radius:20px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);text-align:left;padding:0;cursor:pointer;transition:transform .15s,border-color .2s}
+  .pmCard:active{transform:scale(.97)}
+  .pmCard.on{border-color:var(--lime);box-shadow:0 0 0 2px var(--lime)}
+  .pmCard .pmTh{aspect-ratio:1;background:var(--bg3) center/cover no-repeat;display:block}
+  .pmCard b{display:block;padding:9px 11px 2px;font-family:var(--display);font-weight:800;font-size:13.5px;line-height:1.2}
+  .pmCard small{display:block;padding:0 11px 11px;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pmCard .pmFoto{position:absolute;top:8px;right:8px;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(22,17,13,.75);color:var(--cyan)}
+  .pmNova{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:190px;border:1.5px dashed var(--line2);background:transparent;color:var(--mute);font-weight:700;font-size:13px}
+  .pmNova span.i{width:46px;height:46px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:var(--bg3);color:var(--lime);font-size:22px}
+  .pmSelTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+  .pmPost{display:grid;gap:12px}
+  @media (min-width:700px){ .pmPost{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start} }
+  .pmImg{aspect-ratio:1;border-radius:18px;overflow:hidden;background:var(--bg3);border:1px solid var(--line)}
+  .pmImg img{width:100%;height:100%;display:block;object-fit:cover}
+  .pmAcoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .pmAcoes .btn{height:44px;font-size:13.5px}
+  .pmArtes{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .pmArtes::-webkit-scrollbar{display:none}
+  .pmArtes button{flex:none;width:74px;border-radius:14px;overflow:hidden;border:2px solid transparent;background:var(--bg3);padding:0;font-size:10.5px;font-weight:700;color:var(--mute)}
+  .pmArtes button img{width:100%;aspect-ratio:1;display:block}
+  .pmArtes button span{display:block;padding:4px 2px 5px;text-align:center;line-height:1.15}
+  .pmArtes button.on{border-color:var(--lime);color:var(--ink)}
+  .pmEdPrev{aspect-ratio:1;max-width:320px;margin:0 auto 14px;border-radius:18px;overflow:hidden;background:var(--bg3);border:1px solid var(--line)}
+  .pmEdPrev img{width:100%;height:100%;display:block}
+  .pmFotoBts{display:flex;gap:8px}.pmFotoBts .btn{flex:1;cursor:pointer}
   .preview{padding:14px;border-radius:18px 18px 18px 4px;background:#1f2c22;border:1px solid rgba(37,211,102,.25);font-size:14px;line-height:1.5;white-space:pre-wrap;min-height:60px}
   /* plaquinhas */
   .qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -205,18 +232,22 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 
   <!-- DIVULGAR -->
   <section class="view" id="vDivulgar">
-    <div class="sec"><h2>Promoções</h2></div>
-    <div class="note"><span data-i="mega"></span><span>Escreva a promoção, copie e poste no <b>canal do WhatsApp</b> do restaurante. Quem segue recebe na hora, de graça. Dica: poste nos horários mais vazios para encher a casa.</span></div>
-    <div class="panel">
-      <h3>Ideias prontas</h3><div class="ps">Toque para usar como base</div>
-      <div class="ideas" id="ideas"></div>
-      <div class="field"><label>Texto da promoção</label><textarea id="promo" maxlength="600" placeholder="Escreva aqui…"></textarea></div>
-      <div class="ps" style="margin:-4px 0 8px">Prévia</div>
-      <div class="preview" id="prev"></div>
-      <div style="display:flex;gap:10px;margin-top:14px">
-        <button class="btn" style="flex:1" id="copiar"><span data-i="copy"></span>Copiar</button>
-        <button class="btn lime" style="flex:1" id="postar"><span data-i="mega"></span>Abrir canal</button>
+    <div class="sec"><h2>Promoções</h2><button class="pmMais" id="pmMais" aria-label="Nova promoção"><span data-i="add"></span></button></div>
+    <div class="note"><span data-i="mega"></span><span>Cada promoção já vem com a <b>imagem pronta</b> para postar no canal do WhatsApp e no Instagram. Toque numa para ver, editar ou trocar a imagem por uma foto de vocês. O <b>+</b> cria uma nova sem apagar as outras.</span></div>
+    <div class="pmGrade" id="pmGrade"></div>
+    <div class="panel pmSel" id="pmSel">
+      <div class="pmSelTop"><div><h3 id="pmSelTit"></h3><div class="ps" id="pmSelSub"></div></div><button class="btn sm" id="pmEditar"><span data-i="pencil"></span>Editar</button></div>
+      <div class="pmPost">
+        <div class="pmImg" id="pmImg"></div>
+        <div class="preview" id="prev"></div>
       </div>
+      <div class="pmAcoes">
+        <button class="btn lime" id="pmCompartilhar"><span data-i="share"></span>Compartilhar</button>
+        <button class="btn" id="pmBaixar"><span data-i="download"></span>Baixar imagem</button>
+        <button class="btn" id="copiar"><span data-i="copy"></span>Copiar texto</button>
+        <button class="btn" id="postar"><span data-i="mega"></span>Abrir canal</button>
+      </div>
+      <p class="ps" style="margin-top:10px">Dica: poste nos horários mais vazios para encher a casa. Em <b>Compartilhar</b>, escolha o WhatsApp: a imagem e o texto vão juntos.</p>
     </div>
   </section>
 
@@ -312,6 +343,27 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   </div>
 </div>
 
+<!-- editar promoção -->
+<div class="sheet" id="shPromo">
+  <div class="sh-top"><div class="grab"></div><div class="tag">// Promoção</div><h3 id="peTit">Nova promoção</h3></div>
+  <div class="sh-body">
+    <div class="pmEdPrev" id="peImg"></div>
+    <div class="field"><label>Título (vai grande na imagem)</label><input id="peTitulo" maxlength="40" placeholder="Ex.: Terça do pão de alho"></div>
+    <div class="field"><label>Frase curta da imagem</label><input id="peChamada" maxlength="48" placeholder="Ex.: 3 espetinhos = pão de alho grátis"></div>
+    <div class="field"><label>Texto da mensagem do WhatsApp</label><textarea id="peTexto" maxlength="600" placeholder="Escreva aqui…"></textarea></div>
+    <div class="field"><label>Imagem</label><div class="pmArtes" id="peArtes"></div></div>
+    <div class="field" id="peFotoF"><label>Ou uma foto de vocês (fica melhor ainda)</label>
+      <div class="field" id="pePinF" style="margin-bottom:8px"><div style="display:flex;gap:8px"><input id="pePin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="Seu PIN de dono" style="flex:1"><button class="btn lime" id="peLiberar">Liberar</button></div></div>
+      <div class="pmFotoBts"><label class="btn sm" id="peFotoBt"><input type="file" accept="image/jpeg,image/png,image/webp" id="peFotoIn" hidden><span data-i="image"></span>Usar foto</label><button class="btn sm" id="peFotoTira">Voltar à ilustração</button></div>
+    </div>
+    <p class="ps" id="peMsg"></p>
+  </div>
+  <div class="sh-foot" style="display:flex;gap:10px">
+    <button class="btn danger" id="peApagar"><span data-i="trash"></span>Apagar</button>
+    <button class="btn lime" style="flex:1" id="peSalvar">Salvar promoção</button>
+  </div>
+</div>
+
 <!-- foto e vídeo de um prato -->
 <div class="sheet" id="shMidia">
   <div class="sh-top"><div class="grab"></div><div class="tag">// Foto e vídeo</div><h3 id="mdTit">Prato</h3></div>
@@ -332,7 +384,8 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, inicioDoDia, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
 import { entrar, topo, aviso, abas, selo, hidratar, folhas, CARGOS, salvarPessoa, tirarPessoa, ouvirEquipe, ordenarEquipe } from "./equipe.js";
 import { emitirNota, PASSOS_FISCAIS, lerFiscal, gravarFiscal, faltando } from "./fiscal.js";
-import { ouvirMidia, MIDIA, temBancoOnline, liberar, liberado, subir, apagarArquivo, gravarPrato } from "./midia.js";
+import { ouvirMidia, MIDIA, temBancoOnline, liberar, liberado, subir, apagarArquivo, gravarPrato, pinDono } from "./midia.js";
+import { ARTES, arteURL, desenharPromo, paraBlob, encolherFoto, ouvirPromos, gravarPromos } from "./promos.js";
 import { avisoEstoque } from "./estoque-aviso.js";
 
 hidratar();
@@ -631,24 +684,131 @@ $n("nfSalvar").onclick = async () => {
   b.disabled = false;
 };
 
-// promoções
-const IDEIAS = {
-  "Dia mais fraco": "🔥 SÓ HOJE, NA TERÇA!\n\nNa compra de 3 espetinhos, o pão de alho sai de graça. 🍢\n\nMostre esta mensagem ao garçom. Corre que é só hoje! ⏰",
-  "Temaki em dobro": "🍙 TEMAKI EM DOBRO!\n\nNesta quarta, pediu um temaki, o segundo sai pela metade.\n\nVálido para consumo no salão. Te esperamos! 😉",
-  "Novidade": "✨ CHEGOU NOVIDADE NO CARDÁPIO!\n\nO novo espeto acabou de entrar e já virou o queridinho da casa. 🍢\n\nVem provar antes de todo mundo!",
-  "Aniversário": "🎂 FAZ ANIVERSÁRIO ESTE MÊS?\n\nVenha comemorar com a gente e ganhe uma sobremesa de presente. 🎁\n\nÉ só mostrar um documento ao garçom.",
-  "Fim de semana": "🎶 SEXTOU NO SABOR DO ESPETO!\n\nEspetinho na brasa e cerveja trincando até as 23h. 🍻\n\nReserve sua mesa pelo WhatsApp!",
+// ---------- promoções (com imagem) ----------
+let PROMOS = [], promoSel = null, promoEd = null, salvandoPromo = false;
+const $p = id => document.getElementById(id);
+const thumbs = new Map(); // id+conteúdo → endereço da miniatura
+const assinatura = p => JSON.stringify([p.titulo, p.chamada, p.arte, p.foto || ""]);
+async function miniatura(p, tam = 540) {
+  const k = assinatura(p) + tam;
+  if (!thumbs.has(k)) thumbs.set(k, desenharPromo(p, tam).then(c => c.toDataURL("image/jpeg", .88)).catch(() => arteURL(p.arte)));
+  return thumbs.get(k);
+}
+function desenharPromos() {
+  const g = $p("pmGrade");
+  g.innerHTML = PROMOS.map(p => `<button class="pmCard${p.id === promoSel ? " on" : ""}" data-pm="${esc(p.id)}"><span class="pmTh" data-th="${esc(p.id)}"></span>${p.foto ? '<span class="pmFoto">FOTO</span>' : ""}<b>${esc(p.titulo || "Sem título")}</b><small>${esc(p.chamada || "")}</small></button>`).join("")
+    + `<button class="pmCard pmNova" data-pm-nova><span class="i">${ic("add")}</span>Nova promoção</button>`;
+  PROMOS.forEach(p => miniatura(p, 360).then(u => { const e = g.querySelector(`[data-th="${CSS.escape(p.id)}"]`); if (e) e.style.backgroundImage = `url("${u}")`; }));
+  desenharSelecionada();
+}
+function desenharSelecionada() {
+  const p = PROMOS.find(x => x.id === promoSel) || PROMOS[0];
+  $p("pmSel").hidden = !p; if (!p) return;
+  promoSel = p.id;
+  $p("pmSelTit").textContent = p.titulo || "Sem título";
+  $p("pmSelSub").textContent = p.chamada || "";
+  $p("prev").textContent = p.texto || "";
+  $p("pmImg").innerHTML = "";
+  miniatura(p, 1080).then(u => { if (promoSel === p.id) $p("pmImg").innerHTML = `<img src="${u}" alt="Imagem da promoção">`; });
+}
+ouvirPromos(lista => { PROMOS = lista; if (!PROMOS.some(p => p.id === promoSel)) promoSel = PROMOS[0]?.id || null; desenharPromos(); });
+$p("pmGrade").addEventListener("click", e => {
+  if (e.target.closest("[data-pm-nova]")) return abrirPromo(null);
+  const id = e.target.closest("[data-pm]")?.dataset.pm; if (!id) return;
+  if (id === promoSel) return abrirPromo(id);
+  promoSel = id; $p("pmGrade").querySelectorAll(".pmCard").forEach(b => b.classList.toggle("on", b.dataset.pm === id)); desenharSelecionada();
+  $p("pmSel").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+$p("pmMais").onclick = () => abrirPromo(null);
+$p("pmEditar").onclick = () => abrirPromo(promoSel);
+
+const promoAtual = () => PROMOS.find(x => x.id === promoSel);
+async function imagemArquivo(p) {
+  const b = await paraBlob(await desenharPromo(p), "image/png");
+  const nome = (p.titulo || "promocao").normalize("NFD").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "promocao";
+  return new File([b], `${nome}.png`, { type: "image/png" });
+}
+function baixar(arq) { const u = URL.createObjectURL(arq), a = document.createElement("a"); a.href = u; a.download = arq.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+$p("pmCompartilhar").onclick = async () => {
+  const p = promoAtual(); if (!p) return;
+  try {
+    const arq = await imagemArquivo(p);
+    if (navigator.canShare?.({ files: [arq] })) {
+      try { await navigator.clipboard.writeText(p.texto || ""); } catch {}
+      await navigator.share({ files: [arq], text: p.texto || "" });
+    } else { baixar(arq); try { await navigator.clipboard.writeText(p.texto || ""); } catch {} aviso("Imagem baixada e texto copiado"); }
+  } catch (e) { if (e?.name !== "AbortError") aviso("Não deu para compartilhar. Use Baixar imagem"); }
 };
-const promo = document.getElementById("promo"), prev = document.getElementById("prev");
-document.getElementById("ideas").innerHTML = Object.keys(IDEIAS).map(k => `<button data-ideia="${k}">${k}</button>`).join("");
-document.getElementById("ideas").addEventListener("click", e => { const k = e.target.closest("[data-ideia]")?.dataset.ideia; if (k) { promo.value = IDEIAS[k]; prev.textContent = promo.value; } });
-promo.addEventListener("input", () => prev.textContent = promo.value);
-promo.value = IDEIAS["Dia mais fraco"]; prev.textContent = promo.value;
-document.getElementById("copiar").onclick = async () => { try { await navigator.clipboard.writeText(promo.value); aviso("Texto copiado! Agora é só colar no canal"); } catch { promo.select(); aviso("Selecione e copie o texto"); } };
-document.getElementById("postar").onclick = async () => {
-  try { await navigator.clipboard.writeText(promo.value); } catch {}
+$p("pmBaixar").onclick = async () => { const p = promoAtual(); if (!p) return; try { baixar(await imagemArquivo(p)); aviso("Imagem baixada"); } catch { aviso("Não deu para gerar a imagem"); } };
+$p("copiar").onclick = async () => { const t = promoAtual()?.texto || ""; try { await navigator.clipboard.writeText(t); aviso("Texto copiado! Agora é só colar no canal"); } catch { aviso("Não deu para copiar. Segure o texto e copie"); } };
+$p("postar").onclick = async () => {
+  try { await navigator.clipboard.writeText(promoAtual()?.texto || ""); } catch {}
   if (CONFIG.canalWhatsApp) { open(CONFIG.canalWhatsApp, "_blank"); aviso("Texto copiado. Cole no canal e envie"); }
-  else aviso("Texto copiado. Configure o link do canal em sistema.js");
+  else aviso("Texto copiado. O link do canal ainda vai ser configurado");
+};
+
+// editor
+$p("peArtes").innerHTML = Object.entries(ARTES).map(([k, nome]) => `<button type="button" data-arte="${k}"><img src="${arteURL(k)}" alt=""><span>${nome}</span></button>`).join("");
+function abrirPromo(id) {
+  const p = id ? PROMOS.find(x => x.id === id) : null;
+  promoEd = p ? { ...p } : { id: "p" + Date.now().toString(36), titulo: "", chamada: "", texto: "", arte: "brasa", nova: true };
+  $p("peTit").textContent = p ? "Editar promoção" : "Nova promoção";
+  $p("peTitulo").value = promoEd.titulo; $p("peChamada").value = promoEd.chamada || ""; $p("peTexto").value = promoEd.texto;
+  $p("peApagar").hidden = !p; $p("peMsg").textContent = "";
+  desenharEditor(); F.abrir("shPromo");
+}
+let tEd;
+function desenharEditor() {
+  if (!promoEd) return;
+  $p("peArtes").querySelectorAll("[data-arte]").forEach(b => b.classList.toggle("on", !promoEd.foto && b.dataset.arte === promoEd.arte));
+  const online = temBancoOnline(), ok = liberado();
+  $p("peFotoF").hidden = !online;
+  $p("pePinF").hidden = ok;
+  $p("peFotoBt").classList.toggle("mdOff", !ok || salvandoPromo);
+  $p("peFotoTira").disabled = !promoEd.foto;
+  clearTimeout(tEd);
+  tEd = setTimeout(() => { const e = { ...promoEd, titulo: promoEd.titulo || "Sua promoção" }; miniatura(e, 640).then(u => { $p("peImg").innerHTML = `<img src="${u}" alt="">`; }); }, 180);
+}
+["peTitulo", "peChamada", "peTexto"].forEach(i => $p(i).addEventListener("input", () => {
+  promoEd.titulo = $p("peTitulo").value; promoEd.chamada = $p("peChamada").value; promoEd.texto = $p("peTexto").value;
+  if (i !== "peTexto") desenharEditor();
+}));
+$p("peArtes").addEventListener("click", e => { const k = e.target.closest("[data-arte]")?.dataset.arte; if (!k || !promoEd) return; promoEd.arte = k; delete promoEd.foto; desenharEditor(); });
+$p("peLiberar").onclick = async () => {
+  const pin = $p("pePin").value.trim();
+  if (!/^\d{4}$/.test(pin)) { aviso("Digite o PIN de 4 números"); return; }
+  try { await liberar(pin); $p("pePin").value = ""; aviso("Liberado"); desenharEditor(); } catch (e) { aviso(e.message); }
+};
+$p("peFotoIn").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f || salvandoPromo) return;
+  salvandoPromo = true; desenharEditor(); $p("peMsg").textContent = "Enviando a foto… não feche esta tela.";
+  try { promoEd.foto = await subir(await encolherFoto(f)); $p("peMsg").textContent = "Foto pronta. Toque em Salvar promoção."; }
+  catch (er) { $p("peMsg").textContent = er.message; }
+  salvandoPromo = false; desenharEditor();
+};
+$p("peFotoTira").onclick = () => { if (!promoEd) return; delete promoEd.foto; desenharEditor(); };
+async function gravarLista(nova) {
+  if (temBancoOnline() && !liberado()) { $p("pePinF").hidden = false; $p("pePin").focus(); throw new Error("Digite seu PIN de dono e toque em Liberar"); }
+  await gravarPromos(nova, pinDono());
+  PROMOS = nova; desenharPromos();
+}
+$p("peSalvar").onclick = async () => {
+  if (!promoEd || salvandoPromo) return;
+  const d = { ...promoEd, titulo: $p("peTitulo").value.trim(), chamada: $p("peChamada").value.trim(), texto: $p("peTexto").value.trim() };
+  if (!d.titulo) { aviso("Dê um título para a promoção"); return; }
+  if (!d.texto) d.texto = d.titulo + (d.chamada ? "\n\n" + d.chamada : "");
+  delete d.nova;
+  const nova = promoEd.nova ? [d, ...PROMOS] : PROMOS.map(x => x.id === d.id ? d : x);
+  salvandoPromo = true; $p("peSalvar").disabled = true;
+  try { await gravarLista(nova); promoSel = d.id; desenharPromos(); F.fechar?.("shPromo"); aviso("Promoção salva"); }
+  catch (e) { aviso(e.message); }
+  salvandoPromo = false; $p("peSalvar").disabled = false;
+};
+$p("peApagar").onclick = async () => {
+  if (!promoEd || promoEd.nova) return;
+  if (!confirm(`Apagar a promoção "${promoEd.titulo}"?`)) return;
+  try { await gravarLista(PROMOS.filter(x => x.id !== promoEd.id)); promoSel = PROMOS[0]?.id || null; desenharPromos(); F.fechar?.("shPromo"); aviso("Promoção apagada"); }
+  catch (e) { aviso(e.message); }
 };
 
 // plaquinhas
