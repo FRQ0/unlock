@@ -15,7 +15,7 @@ const css = `
 .vit .mid img,.vit .mid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vit .mid img{animation:vitZoom 8s ease-out both}
 @keyframes vitZoom{from{transform:scale(1.08)}to{transform:scale(1)}}
-.vit .sombra{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,9,7,.55),transparent 22%,transparent 50%,rgba(12,9,7,.92))}
+.vit .sombra{position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,17,17,.55),transparent 22%,transparent 50%,rgba(17,17,17,.92))}
 .vit .txt{position:absolute;left:28px;right:28px;bottom:34px}
 .vit .cat{font:700 13px Figtree,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#E8D81A}
 .vit h2{font:800 clamp(30px,5vw,54px)/1.02 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em;margin:8px 0 10px}

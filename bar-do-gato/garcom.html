@@ -51,10 +51,10 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .mesa .v{font-family:var(--display);font-weight:800;font-size:14px}
   .mesa.ocupada{border-color:rgba(232,216,26,.45);background:linear-gradient(160deg,rgba(232,216,26,.1),var(--bg2))}
   .mesa.ocupada .v{color:var(--lime)}
-  .mesa.conta{border-color:rgba(235,205,148,.6);background:linear-gradient(160deg,rgba(235,205,148,.14),var(--bg2))}
+  .mesa.conta{border-color:rgba(201,207,205,.6);background:linear-gradient(160deg,rgba(201,207,205,.14),var(--bg2))}
   .mesa.conta .v{color:var(--cyan)}
-  .mesa.chamando::after{content:"";position:absolute;top:10px;right:10px;width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(255,84,112,.7);animation:ping 1.4s infinite}
-  @keyframes ping{70%{box-shadow:0 0 0 10px rgba(255,84,112,0)}100%{box-shadow:0 0 0 0 rgba(255,84,112,0)}}
+  .mesa.chamando::after{content:"";position:absolute;top:10px;right:10px;width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(242,61,58,.7);animation:ping 1.4s infinite}
+  @keyframes ping{70%{box-shadow:0 0 0 10px rgba(242,61,58,0)}100%{box-shadow:0 0 0 0 rgba(242,61,58,0)}}
   .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:-4px 2px 14px}
   .legend span{display:flex;align-items:center;gap:6px}
 
@@ -82,10 +82,10 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .sugbox .pick{border-bottom-color:rgba(232,216,26,.15)}
   .sugbox .pick:last-child{border-bottom:0;padding-bottom:2px}
   .sugbox .pick .nm span em{font-style:normal;color:var(--lime)}
-  .fid{margin:14px 0 4px;padding:12px;border-radius:18px;background:rgba(235,205,148,.08);border:1px solid rgba(235,205,148,.3)}
+  .fid{margin:14px 0 4px;padding:12px;border-radius:18px;background:rgba(201,207,205,.08);border:1px solid rgba(201,207,205,.3)}
   .fid .tt{display:flex;align-items:center;gap:7px;font-family:var(--display);font-weight:900;font-size:15px;color:var(--cyan);margin-bottom:6px}
   .fid .tt .i{width:17px;height:17px}
-  .fid .pc{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(235,205,148,.15)}
+  .fid .pc{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(201,207,205,.15)}
   .fid .pc:first-of-type{border-top:0}
   .fid .pc .nm{flex:1;min-width:0;font-size:14px}
   .fid .pc{flex-wrap:wrap}
@@ -123,7 +123,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .cmd .ch small{display:block;font-size:12px;color:var(--mute);font-weight:500;text-transform:none;font-family:var(--body)}
   .cmd .ch .v{font-family:var(--display);font-weight:700;font-size:18px;color:var(--lime)}
   .cmd .btn{height:40px;font-size:13px;margin-top:8px;width:100%}
-  .cmd.pediu{border-color:rgba(235,205,148,.6)}
+  .cmd.pediu{border-color:rgba(201,207,205,.6)}
   .pAlvo{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:-4px 0 10px}
   .pAlvo button{flex:none;height:34px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:700;color:var(--mute);background:var(--bg3);border:1px solid var(--line2)}
   .pAlvo button.on{background:var(--cyan);color:#262626;border-color:var(--cyan)}
@@ -131,7 +131,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   :root{--display:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   *,*::before,*::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:none!important}
   .top,.nav{background:#262626!important}
-  .veil{background:rgba(12,9,7,.8)!important}
+  .veil{background:rgba(17,17,17,.8)!important}
   .chamado,.chamado.novo,.sheet,.toast,.convite,.top img,.gate img,.pin span.f,.conn i{box-shadow:none!important}
   .chamado.novo{border-color:rgba(232,216,26,.8)}
   .chamado.pedcli{background:var(--bg2)}

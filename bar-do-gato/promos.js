@@ -187,10 +187,10 @@ export async function desenharPromo(p, tamanho = 1080) {
   }
   // escurece em baixo para o texto aparecer
   const g = ctx.createLinearGradient(0, 520, 0, 1080);
-  g.addColorStop(0, "rgba(22,17,13,0)"); g.addColorStop(.45, "rgba(22,17,13,.86)"); g.addColorStop(1, "rgba(22,17,13,.98)");
+  g.addColorStop(0, "rgba(38,38,38,0)"); g.addColorStop(.45, "rgba(38,38,38,.86)"); g.addColorStop(1, "rgba(38,38,38,.98)");
   ctx.fillStyle = g; ctx.fillRect(0, 520, 1080, 560);
   const gt = ctx.createLinearGradient(0, 0, 0, 200);
-  gt.addColorStop(0, "rgba(22,17,13,.75)"); gt.addColorStop(1, "rgba(22,17,13,0)");
+  gt.addColorStop(0, "rgba(38,38,38,.75)"); gt.addColorStop(1, "rgba(38,38,38,0)");
   ctx.fillStyle = gt; ctx.fillRect(0, 0, 1080, 200);
   // logo e cidade no topo
   const logo = await carregar("img/logo.png").catch(() => null);
