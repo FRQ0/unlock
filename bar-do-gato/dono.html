@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script>/* ?debug=1 mostra os erros na tela (para testar no celular) */
+if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementById("dbg");if(!d){d=document.createElement("pre");d.id="dbg";d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#300;color:#fff;font:11px monospace;white-space:pre-wrap";(document.body||document.documentElement).appendChild(d)}d.textContent+=t+"\n"};addEventListener("error",e=>m("ERRO: "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno));addEventListener("unhandledrejection",e=>m("PROMESSA: "+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#262626">
+<link rel="manifest" href="app-equipe.json">
+<link rel="apple-touch-icon" href="icone.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Equipe Gato">
+<title>Dono · Bar do Gato</title>
+<link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="cardapio-dados.js"><link rel="modulepreload" href="equipe.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="avisos.js"><link rel="modulepreload" href="fiscal.js"><link rel="modulepreload" href="midia.js"><link rel="modulepreload" href="promos.js">
+<link rel="icon" href="img/chama-96.png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600..800&family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="painel.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  .hero{padding:20px;border-radius:26px;background:radial-gradient(90% 120% at 100% 0%,rgba(232,216,26,.16),transparent 60%),var(--bg2);border:1px solid var(--line);margin-bottom:12px}
+  .hero .big{font-family:var(--display);font-weight:900;font-size:44px;line-height:1;margin:8px 0 6px;letter-spacing:-.01em}
+  .hero .sub{font-size:13px;color:var(--mute)}
+  .hero .sub b{color:var(--lime)}
+  .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+  .kpi{padding:14px;border-radius:20px;background:var(--bg2);border:1px solid var(--line)}
+  .kpi .l{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);font-weight:600}
+  .kpi .l .i{color:var(--lime)}
+  .kpi .v{font-family:var(--display);font-weight:900;font-size:24px;margin-top:6px}
+  .kpi .v small{font-size:13px;color:var(--mute);font-weight:700}
+  .panel{padding:16px;border-radius:22px;background:var(--bg2);border:1px solid var(--line);margin-bottom:12px}
+  .panel h3{font-family:var(--display);font-weight:800;font-size:15px;margin-bottom:2px}
+  .panel .ps{font-size:12px;color:var(--mute);margin-bottom:14px}
+  /* barras por hora */
+  .chart{position:relative;height:150px;display:flex;align-items:flex-end;gap:2px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .chart .b{position:relative;flex:1;height:100%;display:flex;align-items:flex-end;cursor:pointer}
+  .chart .b i{display:block;width:100%;border-radius:4px 4px 0 0;background:var(--lime);min-height:0;transition:height .6s var(--ease)}
+  .chart .b.zero i{background:var(--bg4);height:2px!important}
+  .chart .b span{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:9px;color:var(--mute)}
+  .chart .b:hover i,.chart .b.sel i{filter:brightness(1.2)}
+  .tip{position:absolute;z-index:3;pointer-events:none;padding:7px 10px;border-radius:10px;background:var(--ink);color:#262626;font-size:12px;font-weight:700;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .15s}
+  .tip.on{opacity:1}
+  /* ranking */
+  .rank{display:grid;gap:10px}
+  .rank .r{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;font-size:13.5px}
+  .rank .r b{font-weight:700}
+  .rank .r span{font-family:var(--mono);font-size:12px;color:var(--mute)}
+  .rank .bar{grid-column:1/-1;height:8px;border-radius:999px;background:var(--bg4);overflow:hidden}
+  .rank .bar i{display:block;height:100%;border-radius:999px;background:var(--lime)}
+  .pays{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .pays div{padding:12px;border-radius:16px;background:var(--bg3);text-align:center}
+  .pays .i{font-size:18px;color:var(--lime)}
+  .pays b{display:block;font-family:var(--display);font-weight:900;font-size:16px;margin-top:4px}
+  .pays span{font-size:11.5px;color:var(--mute)}
+  /* ao vivo */
+  .mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+  .mini div{aspect-ratio:1;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg3);border:1px solid var(--line);font-family:var(--display);font-weight:900;font-size:20px}
+  .mini div small{font-family:var(--body);font-size:10px;font-weight:600;color:var(--mute)}
+  .mini .oc{border-color:rgba(232,216,26,.45);background:rgba(232,216,26,.08)}
+  .mini .oc small{color:var(--lime)}
+  .mini .ct{border-color:rgba(235,205,148,.55);background:rgba(235,205,148,.1)}
+  .feed .f{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  .feed .f:last-child{border-bottom:0}
+  .feed .f .ico{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--bg3);color:var(--lime);flex:none}
+  .feed .f .tx{flex:1}
+  .feed .f .tx span{display:block;font-size:12px;color:var(--mute)}
+  /* cardápio */
+  .mi{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .mi:last-child{border-bottom:0}
+  .mi .em{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--bg3);flex:none}
+  .mi .nm{flex:1;min-width:0}
+  .mi .nm b{display:block;font-size:14.5px}
+  .mi .nm span{font-size:12.5px;color:var(--mute)}
+  .sw{position:relative;width:52px;height:30px;border-radius:999px;background:var(--bg4);border:1px solid var(--line2);flex:none;transition:background .2s}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mute);transition:all .25s var(--spring)}
+  .sw.on{background:var(--lime);border-color:var(--lime)}
+  .sw.on::after{left:25px;background:#262626}
+  /* divulgar */
+  #vDivulgar .sec{align-items:center}
+  .pmSel[hidden],#peFotoF[hidden],#pePinF[hidden],#peApagar[hidden]{display:none!important}
+  .pmMais{width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--lime);color:#262626;font-size:20px;border:0;box-shadow:0 6px 18px rgba(232,216,26,.35);transition:transform .15s}
+  .pmMais:active{transform:scale(.92)}
+  .pmGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .pmCard{position:relative;border-radius:20px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);text-align:left;padding:0;cursor:pointer;transition:transform .15s,border-color .2s}
+  .pmCard:active{transform:scale(.97)}
+  .pmCard.on{border-color:var(--lime);box-shadow:0 0 0 2px var(--lime)}
+  .pmCard .pmTh{aspect-ratio:1;background:var(--bg3) center/cover no-repeat;display:block}
+  .pmCard b{display:block;padding:9px 11px 2px;font-family:var(--display);font-weight:800;font-size:13.5px;line-height:1.2}
+  .pmCard small{display:block;padding:0 11px 11px;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pmCard .pmFoto{position:absolute;top:8px;right:8px;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(22,17,13,.75);color:var(--cyan)}
+  .pmNova{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:190px;border:1.5px dashed var(--line2);background:transparent;color:var(--mute);font-weight:700;font-size:13px}
+  .pmNova span.i{width:46px;height:46px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:var(--bg3);color:var(--lime);font-size:22px}
+  .pmSelTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
+  .pmPost{display:grid;gap:12px}
+  @media (min-width:700px){ .pmPost{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start} }
+  .pmImg{aspect-ratio:1;border-radius:18px;overflow:hidden;background:var(--bg3);border:1px solid var(--line)}
+  .pmImg img{width:100%;height:100%;display:block;object-fit:cover}
+  .pmAcoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .pmAcoes .btn{height:44px;font-size:13.5px}
+  .pmArtes{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .pmArtes::-webkit-scrollbar{display:none}
+  .pmArtes button{flex:none;width:74px;border-radius:14px;overflow:hidden;border:2px solid transparent;background:var(--bg3);padding:0;font-size:10.5px;font-weight:700;color:var(--mute)}
+  .pmArtes button img{width:100%;aspect-ratio:1;display:block}
+  .pmArtes button span{display:block;padding:4px 2px 5px;text-align:center;line-height:1.15}
+  .pmArtes button.on{border-color:var(--lime);color:var(--ink)}
+  .pmEdPrev{aspect-ratio:1;max-width:320px;margin:0 auto 14px;border-radius:18px;overflow:hidden;background:var(--bg3);border:1px solid var(--line)}
+  .pmEdPrev img{width:100%;height:100%;display:block}
+  .pmFotoBts{display:flex;gap:8px}.pmFotoBts .btn{flex:1;cursor:pointer}
+  .preview{padding:14px;border-radius:18px 18px 18px 4px;background:#1f2c22;border:1px solid rgba(37,211,102,.25);font-size:14px;line-height:1.5;white-space:pre-wrap;min-height:60px}
+  /* plaquinhas */
+  .qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .qr{padding:14px;border-radius:20px;background:var(--bg2);border:1px solid var(--line);text-align:center}
+  .qr .code{background:#fff;border-radius:12px;padding:10px;display:inline-block}
+  .qr .code img,.qr .code canvas{display:block;width:110px!important;height:110px!important}
+  .qr b{display:block;font-family:var(--display);font-weight:900;font-size:18px;margin-top:10px;}
+  .qr span{display:block;font-family:var(--mono);font-size:9.5px;color:var(--mute);word-break:break-all;margin:4px 0 8px}
+  .note{display:flex;gap:10px;padding:13px;border-radius:16px;background:rgba(235,205,148,.07);border:1px solid rgba(235,205,148,.25);font-size:13px;line-height:1.5;color:#D0D4D2;margin-bottom:12px}
+  .note .i{color:var(--cyan);font-size:18px;margin-top:2px}
+  .links a{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--bg3);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;margin-bottom:8px}
+  .links a span{flex:1}
+  .links a small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+  .links .i{color:var(--lime);font-size:20px}
+  /* equipe */
+  .eq{padding:6px 14px}
+  .eqp{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .eqp:last-child{border-bottom:0}
+  .eqp .av{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--bg3);border:1px solid var(--line2);font-family:var(--display);font-weight:900;font-size:17px;color:var(--lime);flex:none}
+  .eqp .nm{flex:1;min-width:0}
+  .eqp .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .eqp .cg{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:800;background:rgba(255,255,255,.08);color:var(--mute)}
+  .eqp .cg.dono{background:rgba(232,216,26,.15);color:var(--lime)}
+  .eqp .cg.gerente{background:rgba(235,205,148,.15);color:var(--cyan)}
+  .cargos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .cargos button{height:44px;border-radius:12px;background:var(--bg3);border:1px solid var(--line2);font-weight:700;font-size:13.5px}
+  .cargos button.on{background:var(--lime);color:#262626;border-color:var(--lime)}
+  #shPessoa .field input{font-size:16px}
+  @media (min-width:900px){ .kpis{grid-template-columns:repeat(4,1fr)} .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px} .cols .panel{margin:0} }
+  @media print{
+    body *{visibility:hidden} #qrGrid,#qrGrid *{visibility:visible}
+    #qrGrid{position:absolute;left:0;top:0;width:100%;grid-template-columns:repeat(3,1fr)}
+    .qr{background:#fff;color:#000;border:1px solid #ccc;break-inside:avoid} .qr span{color:#444}
+  }
+  .mdGrade{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .mdBox{display:flex;flex-direction:column;gap:8px}
+  .mdL{font-size:12.5px;font-weight:700;color:var(--mute)}
+  .mdPrev{aspect-ratio:9/16;border-radius:14px;background:var(--bg3);border:1px solid var(--line);overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:12.5px;text-align:center;padding:0}
+  .mdPrev img,.mdPrev video{width:100%;height:100%;object-fit:cover}
+  .mdBts{display:flex;gap:6px}.mdBts .btn{flex:1;cursor:pointer}
+  .mdOff{opacity:.45;pointer-events:none}
+  .nfStatus{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:18px;margin-bottom:14px;background:rgba(255,181,71,.1);border:1px solid rgba(255,181,71,.45)}
+  .nfStatus.ok{background:rgba(232,216,26,.12);border-color:rgba(232,216,26,.5)}
+  .nfStatus b{display:block;font-size:15.5px;margin-bottom:4px}
+  .nfStatus p{font-size:13px;line-height:1.45;color:var(--mute);margin:0}
+  .nfStatus ul{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:var(--ink)}
+  .nfFiltro{display:flex;gap:6px;margin:10px 0 6px}
+  .nfFiltro button{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);font-size:13px;font-weight:700;color:var(--mute)}
+  .nfFiltro button.on{background:var(--lime);border-color:var(--lime);color:#262626}
+  .nfC{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .nfC .d{flex:1;min-width:0}
+  .nfC .d b{display:block;font-size:14.5px}
+  .nfC .d span{font-size:12.5px;color:var(--mute)}
+  .nfB{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:800}
+  .nfB.pend{background:rgba(255,181,71,.15);color:#ffb547}.nfB.ok{background:rgba(232,216,26,.18);color:var(--lime)}.nfB.err{background:rgba(255,84,112,.15);color:var(--red)}
+  .nfDuo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .nfPassos label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13.5px;line-height:1.35}
+  .nfPassos input{width:20px;height:20px;flex:none;accent-color:var(--lime);margin-top:1px}
+  .nav button{min-width:0;font-size:10.5px;white-space:nowrap}
+  #nfForm select{width:100%;height:48px;border-radius:14px;border:1px solid var(--line2);background:var(--bg3);color:var(--ink);padding:0 12px;font:600 15px var(--body)}
+</style>
+</head>
+<body>
+<header class="top"></header>
+
+<main>
+  <!-- HOJE -->
+  <section class="view on" id="vHoje">
+    <div class="hero">
+      <div class="tag" id="hData">// Hoje</div>
+      <div class="big" id="hFat">R$ 0,00</div>
+      <div class="sub" id="hSub">Faturamento das contas fechadas hoje</div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="l"><span data-i="receipt"></span>Contas fechadas</div><div class="v" id="kContas">0</div></div>
+      <div class="kpi"><div class="l"><span data-i="chart"></span>Ticket médio</div><div class="v" id="kTicket">R$ 0</div></div>
+      <div class="kpi"><div class="l"><span data-i="chef"></span>Tempo de cozinha</div><div class="v" id="kCoz">–</div></div>
+      <div class="kpi"><div class="l"><span data-i="bell"></span>Tempo p/ atender</div><div class="v" id="kAtende">–</div></div>
+    </div>
+    <div class="cols">
+      <div class="panel">
+        <h3>Vendas por hora</h3><div class="ps">Valor dos pedidos feitos em cada hora de hoje</div>
+        <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
+      </div>
+      <div class="panel">
+        <h3>Mais vendidos</h3><div class="ps">Quantidade de cada item pedida hoje</div>
+        <div class="rank" id="rank"></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h3>Vendido pela sugestão</h3><div class="ps">Itens que o sistema sugeriu (“combina com”) e a mesa pediu hoje</div>
+      <div id="sugRes"></div>
+    </div>
+    <div class="panel" style="margin-top:12px">
+      <h3>Formas de pagamento</h3><div class="ps">Contas fechadas hoje</div>
+      <div class="pays" id="pays"></div>
+    </div>
+  </section>
+
+  <!-- AO VIVO -->
+  <section class="view" id="vVivo">
+    <div class="sec"><h2>Ao vivo</h2><span class="tag" id="vResumo"></span></div>
+    <div class="kpis">
+      <div class="kpi"><div class="l"><span data-i="grid"></span>Mesas ocupadas</div><div class="v" id="vMesas">0</div></div>
+      <div class="kpi"><div class="l"><span data-i="bag"></span>Em aberto nas mesas</div><div class="v" id="vAberto">R$ 0</div></div>
+      <div class="kpi"><div class="l"><span data-i="chef"></span>Na cozinha</div><div class="v" id="vCoz">0</div></div>
+      <div class="kpi"><div class="l"><span data-i="bell"></span>Chamados abertos</div><div class="v" id="vCham">0</div></div>
+    </div>
+    <div class="panel"><h3>Salão</h3><div class="ps">Verde: ocupada · Âmbar: pediu a conta</div><div class="mini" id="vMini"></div></div>
+    <div class="panel"><h3>Últimos acontecimentos</h3><div class="ps">Atualiza sozinho</div><div class="feed" id="vFeed"></div></div>
+  </section>
+
+  <!-- CARDÁPIO -->
+  <section class="view" id="vCardapio">
+    <div class="sec"><h2>Cardápio</h2><span class="tag" id="cEsg"></span></div>
+    <div class="note"><span data-i="zap"></span><span>Acabou algum item? Desligue aqui e ele aparece como <b>esgotado</b> na hora para os clientes e para o garçom.</span></div>
+    <div class="note"><span data-i="play"></span><span>Toque em <b>Foto e vídeo</b> para pôr a foto e um vídeo em pé (tipo Reels) de cada prato. O vídeo aparece no <b>Reels</b> do cardápio e quando o cliente abre o prato. Vídeo curto, até 50 MB.</span></div>
+    <div class="panel" id="cLista" style="padding:4px 16px"></div>
+  </section>
+
+  <!-- DIVULGAR -->
+  <section class="view" id="vDivulgar">
+    <div class="sec"><h2>Promoções</h2><button class="pmMais" id="pmMais" aria-label="Nova promoção"><span data-i="add"></span></button></div>
+    <div class="note"><span data-i="mega"></span><span>Cada promoção já vem com a <b>imagem pronta</b> para postar no canal do WhatsApp e no Instagram. Toque numa para ver, editar ou trocar a imagem por uma foto de vocês. O <b>+</b> cria uma nova sem apagar as outras.</span></div>
+    <div class="pmGrade" id="pmGrade"></div>
+    <div class="panel pmSel" id="pmSel">
+      <div class="pmSelTop"><div><h3 id="pmSelTit"></h3><div class="ps" id="pmSelSub"></div></div><button class="btn sm" id="pmEditar"><span data-i="pencil"></span>Editar</button></div>
+      <div class="pmPost">
+        <div class="pmImg" id="pmImg"></div>
+        <div class="preview" id="prev"></div>
+      </div>
+      <div class="pmAcoes">
+        <button class="btn lime" id="pmCompartilhar"><span data-i="share"></span>Compartilhar</button>
+        <button class="btn" id="pmBaixar"><span data-i="download"></span>Baixar imagem</button>
+        <button class="btn" id="copiar"><span data-i="copy"></span>Copiar texto</button>
+        <button class="btn" id="postar"><span data-i="mega"></span>Abrir canal</button>
+      </div>
+      <p class="ps" style="margin-top:10px">Dica: poste nos horários mais vazios para encher a casa. Em <b>Compartilhar</b>, escolha o WhatsApp: a imagem e o texto vão juntos.</p>
+    </div>
+  </section>
+
+  <!-- NOTAS FISCAIS -->
+  <section class="view" id="vNotas">
+    <div class="sec"><h2>Notas fiscais</h2><span class="tag" id="nfResumo"></span></div>
+    <div class="nfStatus" id="nfStatus"></div>
+    <div class="panel">
+      <h3>Contas fechadas</h3><div class="ps">Cada conta que o garçom fecha entra aqui. Toque em Emitir nota para tirar a NFC-e.</div>
+      <div class="nfFiltro" id="nfFiltro"><button data-f="hoje" class="on">Hoje</button><button data-f="7">7 dias</button><button data-f="pend">Sem nota</button></div>
+      <div id="nfLista"></div>
+    </div>
+    <div class="sec" style="margin-top:24px"><h2>Configuração da nota</h2></div>
+    <div class="note"><span data-i="shield"></span><span>O <b>certificado digital A1</b> (arquivo e senha) não fica neste painel: a Queiroz Gestão cadastra direto na emissora, que guarda com segurança. Não mande o arquivo nem a senha por WhatsApp.</span></div>
+    <div class="panel" id="nfCfg">
+      <div class="field" id="nfPinF"><label>Seu PIN de dono, para ver e mudar os dados da nota</label>
+        <div style="display:flex;gap:8px"><input id="nfPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="flex:1"><button class="btn lime" id="nfAbrir">Abrir</button></div></div>
+      <div id="nfForm" hidden>
+        <div class="field"><label>CNPJ</label><input id="nfCnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" autocomplete="off"></div>
+        <div class="field"><label>Razão social</label><input id="nfRazao" maxlength="80" autocomplete="off"></div>
+        <div class="field"><label>Inscrição estadual (MG)</label><input id="nfIe" maxlength="20" autocomplete="off"></div>
+        <div class="field"><label>Regime tributário (o contador informa)</label>
+          <select id="nfRegime"><option value="">Escolha</option><option value="simples">Simples Nacional</option><option value="simples_excesso">Simples Nacional, excesso de sublimite</option><option value="normal">Regime normal (Lucro Presumido ou Real)</option></select></div>
+        <div class="nfDuo">
+          <div class="field"><label>Série da NFC-e</label><input id="nfSerie" inputmode="numeric" maxlength="3" placeholder="1"></div>
+          <div class="field"><label>Próximo número</label><input id="nfNumero" inputmode="numeric" maxlength="9" placeholder="1"></div>
+        </div>
+        <div class="ps" style="margin:-4px 0 12px">Se já emitiam nota no Sápios, o contador passa a série e o último número usado, para continuar a sequência.</div>
+        <div class="nfDuo">
+          <div class="field"><label>ID do CSC</label><input id="nfCscId" inputmode="numeric" maxlength="6" placeholder="000001" autocomplete="off"></div>
+          <div class="field"><label>Código CSC</label><input id="nfCsc" type="password" maxlength="40" autocomplete="off"></div>
+        </div>
+        <div class="field"><label>Ambiente</label>
+          <select id="nfAmb"><option value="teste">Teste (homologação, nota sem valor)</option><option value="producao">Produção (nota de verdade)</option></select></div>
+        <div class="field"><label>O que já está pronto</label><div id="nfPassos" class="nfPassos"></div></div>
+        <button class="btn lime" style="width:100%" id="nfSalvar">Salvar dados da nota</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ESTOQUE (o código só carrega quando abre a aba) -->
+  <section class="view" id="vEstoque">
+    <div class="sec"><h2>Estoque</h2><span class="tag" id="esResumo"></span></div>
+    <div id="esRaiz"></div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section class="view" id="vAjustes">
+    <div class="sec"><h2>Equipe</h2><button class="btn sm lime" id="eqAdd"><span data-i="add"></span>Adicionar</button></div>
+    <div class="note"><span data-i="shield"></span><span>Cada pessoa entra com o <b>próprio PIN</b>. O <b>gerente</b> vê o painel igual a você, só não vê os Ajustes. Tirou alguém da equipe, o aparelho dela sai na hora.</span></div>
+    <div class="panel eq" id="eqLista"></div>
+    <div class="sec" style="margin-top:24px"><h2>Links da equipe</h2></div>
+    <div class="links" id="links"></div>
+
+    <div class="sec" style="margin-top:24px"><h2>Mesas</h2></div>
+    <div class="panel">
+      <div class="ps" style="margin-bottom:12px">Quantas mesas o bar tem. Muda a grade do garçom, os QR Codes das plaquinhas e os links das mesas.</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <input id="mesasN" type="number" min="1" max="200" inputmode="numeric" style="width:120px;font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--bg3);color:var(--ink)">
+        <button class="btn sm lime" id="mesasSalvar"><span data-i="check"></span>Salvar</button>
+      </div>
+    </div>
+
+    <div class="sec" style="margin-top:24px"><h2>Plaquinhas</h2><button class="btn sm" onclick="print()"><span data-i="print"></span>Imprimir</button></div>
+    <div class="note"><span data-i="qr"></span><span>Cada mesa tem o seu link. Imprima o QR Code e grave o mesmo link na etiqueta NFC com o app gratuito <b>NFC Tools</b> (Escrever → Adicionar registro → URL).</span></div>
+    <div class="qrs" id="qrGrid"></div>
+
+    <div class="sec" style="margin-top:24px"><h2>Teste e demonstração</h2></div>
+    <div class="panel">
+      <div class="ps" style="margin-bottom:12px">Para mostrar o sistema funcionando para um cliente: gera um dia de movimento fictício (pedidos, contas fechadas e chamados).</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn lime" id="demo"><span data-i="spark"></span>Gerar movimento de exemplo</button>
+        <button class="btn danger" id="limpar"><span data-i="trash"></span>Apagar tudo</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="nav">
+  <button data-v="vHoje" class="on"><span data-i="chart"></span>Hoje</button>
+  <button data-v="vVivo"><span data-i="wifi"></span>Ao vivo<span class="bdg" id="bVivo"></span></button>
+  <button data-v="vCardapio"><span data-i="book"></span>Cardápio</button>
+  <button data-v="vDivulgar"><span data-i="mega"></span>Promoções</button>
+  <button data-v="vEstoque"><span data-i="cube"></span>Estoque<span class="bdg" id="bEstoque"></span></button>
+  <button data-v="vNotas"><span data-i="receipt"></span>Notas<span class="bdg" id="bNotas"></span></button>
+  <button data-v="vAjustes" id="navAjustes"><span data-i="gear"></span>Ajustes</button>
+</nav>
+
+<!-- pessoa da equipe -->
+<div class="sheet" id="shPessoa">
+  <div class="sh-top"><div class="grab"></div><div class="tag">// Equipe</div><h3 id="psTit">Nova pessoa</h3></div>
+  <div class="sh-body">
+    <div class="field" id="psNomeF"><label>Nome</label><input id="psNome" maxlength="24" placeholder="Ex.: Ana" autocomplete="off"></div>
+    <div class="field" id="psCargoF"><label>Cargo</label><div class="cargos" id="psCargo"></div></div>
+    <div class="field"><label id="psPinL">PIN de 4 números</label><input id="psPin" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Ex.: 4821" autocomplete="off"></div>
+    <div class="field"><label>Seu PIN de dono, para confirmar</label><input id="psProva" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
+    <p class="ps" id="psDica"></p>
+  </div>
+  <div class="sh-foot" style="display:flex;gap:10px">
+    <button class="btn danger" id="psTirar" hidden><span data-i="trash"></span>Tirar</button>
+    <button class="btn lime" style="flex:1" id="psSalvar">Salvar</button>
+  </div>
+</div>
+
+<!-- editar promoção -->
+<div class="sheet" id="shPromo">
+  <div class="sh-top"><div class="grab"></div><div class="tag">// Promoção</div><h3 id="peTit">Nova promoção</h3></div>
+  <div class="sh-body">
+    <div class="pmEdPrev" id="peImg"></div>
+    <div class="field"><label>Título (vai grande na imagem)</label><input id="peTitulo" maxlength="40" placeholder="Ex.: Terça do pão de alho"></div>
+    <div class="field"><label>Frase curta da imagem</label><input id="peChamada" maxlength="48" placeholder="Ex.: 3 espetinhos = pão de alho grátis"></div>
+    <div class="field"><label>Texto da mensagem do WhatsApp</label><textarea id="peTexto" maxlength="600" placeholder="Escreva aqui…"></textarea></div>
+    <div class="field"><label>Imagem</label><div class="pmArtes" id="peArtes"></div></div>
+    <div class="field" id="peFotoF"><label>Ou uma foto de vocês (fica melhor ainda)</label>
+      <div class="field" id="pePinF" style="margin-bottom:8px"><div style="display:flex;gap:8px"><input id="pePin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="Seu PIN de dono" style="flex:1"><button class="btn lime" id="peLiberar">Liberar</button></div></div>
+      <div class="pmFotoBts"><label class="btn sm" id="peFotoBt"><input type="file" accept="image/jpeg,image/png,image/webp" id="peFotoIn" hidden><span data-i="image"></span>Usar foto</label><button class="btn sm" id="peFotoTira">Voltar à ilustração</button></div>
+    </div>
+    <p class="ps" id="peMsg"></p>
+  </div>
+  <div class="sh-foot" style="display:flex;gap:10px">
+    <button class="btn danger" id="peApagar"><span data-i="trash"></span>Apagar</button>
+    <button class="btn lime" style="flex:1" id="peSalvar">Salvar promoção</button>
+  </div>
+</div>
+
+<!-- foto e vídeo de um prato -->
+<div class="sheet" id="shMidia">
+  <div class="sh-top"><div class="grab"></div><div class="tag">// Foto e vídeo</div><h3 id="mdTit">Prato</h3></div>
+  <div class="sh-body">
+    <div class="field" id="mdPinF"><label>Seu PIN de dono, para liberar o envio</label>
+      <div style="display:flex;gap:8px"><input id="mdPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="flex:1"><button class="btn lime" id="mdLiberar">Liberar</button></div></div>
+    <div class="mdGrade">
+      <div class="mdBox"><div class="mdL">Foto</div><div class="mdPrev" id="mdFoto"></div>
+        <div class="mdBts"><label class="btn sm"><input type="file" accept="image/jpeg,image/png,image/webp" id="mdFotoIn" hidden>Trocar</label><button class="btn sm" id="mdFotoTira">Tirar</button></div></div>
+      <div class="mdBox"><div class="mdL">Vídeo em pé</div><div class="mdPrev" id="mdVideo"></div>
+        <div class="mdBts"><label class="btn sm"><input type="file" accept="video/mp4,video/webm,video/quicktime" id="mdVideoIn" hidden>Escolher</label><button class="btn sm" id="mdVideoTira">Tirar</button></div></div>
+    </div>
+    <p class="ps" id="mdMsg">Dica: grave o prato em pé, de 5 a 15 segundos, com boa luz. Vídeo do Reels do Instagram também serve.</p>
+  </div>
+</div>
+
+<script type="module">
+import { CONFIG, MENU, ITEM, db, salvarMesas, lista, totalPedido, comandaDaMesa, inicioDoDia, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
+import { entrar, topo, aviso, abas, selo, hidratar, folhas, CARGOS, salvarPessoa, tirarPessoa, ouvirEquipe, ordenarEquipe } from "./equipe.js";
+import { emitirNota, PASSOS_FISCAIS, lerFiscal, gravarFiscal, faltando } from "./fiscal.js";
+import { ouvirMidia, MIDIA, temBancoOnline, liberar, liberado, subir, apagarArquivo, gravarPrato, pinDono } from "./midia.js";
+import { ARTES, arteURL, desenharPromo, paraBlob, encolherFoto, ouvirPromos, gravarPromos } from "./promos.js";
+import { avisoEstoque } from "./estoque-aviso.js";
+
+hidratar();
+topo("Dono", CONFIG.nome);
+const F = folhas();
+let pedidos = {}, chamados = {}, esgotados = {}, contas = {}, qrFeito = false;
+let modEstoque = null, tEstoque = 0;
+abas(v => {
+  if (v === "vAjustes") desenharQR();
+  if (v === "vEstoque") import("./estoque.js").then(m => { modEstoque = m; m.montarEstoque(document.getElementById("esRaiz"), F, aviso); });
+});
+// estoque aberto na tela: atualiza sozinho quando entra pedido (no máximo a cada 4 s)
+const estoqueAberto = () => modEstoque && document.getElementById("vEstoque")?.classList.contains("on");
+function puxarEstoque() { if (!estoqueAberto()) return; clearTimeout(tEstoque); tEstoque = setTimeout(() => modEstoque.recarregar(), 4000); }
+
+entrar("dono", "Painel do dono", s => {
+  // gerente: o mesmo painel, sem os Ajustes
+  if (s.papel !== "dono") { document.getElementById("navAjustes").remove(); document.getElementById("vAjustes").remove(); }
+  db.on("pedidos", v => { pedidos = v || {}; desenhar(); puxarEstoque(); });
+  avisoEstoque(document.getElementById("vHoje").firstElementChild, aviso, n => selo("bEstoque", n));
+  db.on("chamados", v => { chamados = v || {}; desenhar(); });
+  db.on("contas", v => { contas = v || {}; desenhar(); desenharNotas(); });
+  db.on("esgotados", v => { esgotados = v || {}; desenharCardapio(); });
+  ouvirMidia(() => { desenharCardapio(); if (midiaAberta) desenharMidia(); });
+  setInterval(desenhar, 20000);
+  if (s.papel === "dono") { desenharLinks(); ouvirEquipe(v => { equipe = v; desenharEquipe(); }); }
+});
+
+// ---------- equipe ----------
+let equipe = {}, editando = null, cargo = "garcom";
+function desenharEquipe() {
+  const lista = ordenarEquipe(equipe);
+  document.getElementById("eqLista").innerHTML = lista.map(([uid, p]) => `
+    <div class="eqp"><span class="av">${esc(p.nome.slice(0, 1).toUpperCase())}</span><div class="nm"><b>${esc(p.nome)}</b><span class="cg ${p.papel}">${CARGOS[p.papel]}</span></div>
+      <button class="btn sm" data-eq="${uid}">${ic(uid === "dono" ? "shield" : "pen")} ${uid === "dono" ? "Trocar PIN" : "Editar"}</button></div>`).join("")
+    || `<div class="ps">Ninguém cadastrado ainda.</div>`;
+}
+function abrirPessoa(uid) {
+  editando = uid; const p = uid ? equipe[uid] : null, ehDono = uid === "dono";
+  cargo = p?.papel || "garcom";
+  document.getElementById("psTit").textContent = ehDono ? "Seu PIN de dono" : p ? p.nome : "Nova pessoa";
+  document.getElementById("psNome").value = p?.nome || "";
+  document.getElementById("psCargoF").hidden = ehDono;
+  document.getElementById("psCargo").innerHTML = ["garcom", "cozinha", "gerente"].map(c => `<button class="${c === cargo ? "on" : ""}" data-c="${c}">${CARGOS[c]}</button>`).join("");
+  document.getElementById("psPin").value = ""; document.getElementById("psProva").value = "";
+  document.getElementById("psPinL").textContent = ehDono ? "Novo PIN de dono (4 números)" : p ? "Novo PIN (deixe vazio para manter o atual)" : "PIN de 4 números";
+  document.getElementById("psDica").textContent = ehDono ? "Guarde bem: é com ele que você entra aqui e mexe na equipe." : "Combine o PIN com a pessoa. Ninguém consegue ver o PIN depois, nem você: se ela esquecer, é só trocar aqui.";
+  document.getElementById("psTirar").hidden = !p || ehDono;
+  F.abrir("shPessoa");
+  setTimeout(() => document.getElementById(p ? "psPin" : "psNome").focus(), 350);
+}
+document.getElementById("eqAdd").onclick = () => abrirPessoa(null);
+document.getElementById("eqLista").addEventListener("click", e => { const b = e.target.closest("[data-eq]"); if (b) abrirPessoa(b.dataset.eq); });
+document.getElementById("psCargo").addEventListener("click", e => {
+  const b = e.target.closest("[data-c]"); if (!b) return; cargo = b.dataset.c;
+  document.querySelectorAll("#psCargo button").forEach(x => x.classList.toggle("on", x === b));
+});
+const pinOk = v => /^\d{4}$/.test(v);
+document.getElementById("psSalvar").onclick = async () => {
+  const nome = document.getElementById("psNome").value.trim(), pin = document.getElementById("psPin").value.trim(), prova = document.getElementById("psProva").value.trim();
+  const ehDono = editando === "dono", novo = !editando;
+  if (nome.length < 2) return aviso("Digite o nome");
+  if ((novo || ehDono || pin) && !pinOk(pin)) return aviso("O PIN precisa ter 4 números");
+  if (!pinOk(prova)) return aviso("Digite o seu PIN de dono para confirmar");
+  const b = document.getElementById("psSalvar"); b.disabled = true;
+  try {
+    await salvarPessoa(editando, { nome, papel: ehDono ? "dono" : cargo, pin: pin || null }, prova);
+    F.fechar(); aviso(ehDono ? "PIN de dono trocado" : novo ? `${nome} entrou na equipe` : `${nome} atualizado`);
+  } catch (e) { console.warn(e); aviso("PIN de dono errado. Nada foi mudado"); }
+  b.disabled = false;
+};
+document.getElementById("psTirar").onclick = async () => {
+  const prova = document.getElementById("psProva").value.trim(), p = equipe[editando];
+  if (!pinOk(prova)) return aviso("Digite o seu PIN de dono para confirmar");
+  if (!confirm(`Tirar ${p.nome} da equipe? O aparelho dela sai na hora.`)) return;
+  try { await tirarPessoa(editando, prova); F.fechar(); aviso(`${p.nome} saiu da equipe`); }
+  catch (e) { console.warn(e); aviso("PIN de dono errado. Nada foi mudado"); }
+};
+
+const minutos = ms => { if (!isFinite(ms) || ms <= 0) return "–"; const m = Math.round(ms / 60000); return m < 1 ? "<1 min" : `${m} min`; };
+const media = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+
+function desenhar() {
+  const hoje = inicioDoDia(), P = lista(pedidos), C = lista(chamados);
+  const deHoje = P.filter(p => p.criado >= hoje);
+  const pagos = P.filter(p => p.pago && p.pagoEm >= hoje);
+  const fat = pagos.reduce((s, p) => s + totalPedido(p), 0);
+  const contasHoje = lista(contas).filter(c => c.pagoEm >= hoje);
+  const nContas = contasHoje.length;
+
+  document.getElementById("hData").textContent = "// " + new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  document.getElementById("hFat").textContent = brl(fat);
+  const aberto = P.filter(p => !p.pago).reduce((s, p) => s + totalPedido(p), 0);
+  document.getElementById("hSub").innerHTML = `Faturamento das contas fechadas hoje${aberto ? ` · <b>+ ${brl(aberto)}</b> em aberto nas mesas` : ""}`;
+  document.getElementById("kContas").textContent = nContas;
+  document.getElementById("kTicket").textContent = nContas ? brl(fat / nContas) : "R$ 0";
+  document.getElementById("kCoz").textContent = minutos(media(deHoje.filter(p => p.tPronto).map(p => p.tPronto - p.criado)));
+  document.getElementById("kAtende").textContent = minutos(media(C.filter(c => c.criado >= hoje && c.tIndo).map(c => c.tIndo - c.criado)));
+
+  // vendas por hora (das 8h às 23h)
+  const horas = Array.from({ length: 16 }, (_, i) => i + 8), porHora = Object.fromEntries(horas.map(h => [h, 0]));
+  deHoje.forEach(p => { const h = new Date(p.criado).getHours(); if (h in porHora) porHora[h] += totalPedido(p); });
+  const max = Math.max(1, ...Object.values(porHora));
+  const chart = document.getElementById("chart");
+  chart.querySelectorAll(".b").forEach(b => b.remove());
+  horas.forEach(h => {
+    const b = document.createElement("div"); b.className = "b" + (porHora[h] ? "" : " zero");
+    b.innerHTML = `<i style="height:${(porHora[h] / max) * 100}%"></i>${h % 2 === 0 ? `<span>${h}h</span>` : ""}`;
+    b.dataset.tip = `${h}h–${h + 1}h · ${brl(porHora[h])}`;
+    chart.appendChild(b);
+  });
+
+  // mais vendidos
+  const qtd = {}; deHoje.forEach(p => p.itens.forEach(i => qtd[i.id] = (qtd[i.id] || 0) + i.qtd));
+  const top = Object.entries(qtd).sort((a, b) => b[1] - a[1]).slice(0, 5), topMax = top[0]?.[1] || 1;
+  document.getElementById("rank").innerHTML = top.length ? top.map(([id, q]) => `<div class="r"><b>${esc(ITEM[id]?.nome || id)}</b><span>${q} un.</span><div class="bar"><i style="width:${(q / topMax) * 100}%"></i></div></div>`).join("")
+    : `<div class="empty" style="padding:20px 0">${ic("chart")}<b>Sem vendas ainda</b>Os itens aparecem aqui conforme os pedidos chegam.</div>`;
+
+  // vendido pela sugestão automática
+  const sugIts = deHoje.flatMap(p => p.itens.filter(i => i.sug));
+  const sugVal = sugIts.reduce((s, i) => s + i.preco * i.qtd, 0), sugQ = sugIts.reduce((s, i) => s + i.qtd, 0);
+  const totHoje = deHoje.reduce((s, p) => s + totalPedido(p), 0);
+  const sugTop = Object.entries(sugIts.reduce((o, i) => (o[i.id] = (o[i.id] || 0) + i.qtd, o), {})).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  document.getElementById("sugRes").innerHTML = sugQ
+    ? `<div class="kpis" style="margin:4px 0 8px"><div class="kpi"><div class="l">${ic("spark")}A mais no caixa</div><div class="v">${brl(sugVal)}</div></div><div class="kpi"><div class="l">${ic("bag")}Itens vendidos</div><div class="v">${sugQ}<small> · ${totHoje ? Math.round(sugVal / totHoje * 100) : 0}% das vendas</small></div></div></div>`
+      + `<div class="ps" style="margin:0">Mais aceitos: ${sugTop.map(([id, q]) => `<b style="color:var(--ink)">${esc(ITEM[id]?.nome || id)}</b> (${q})`).join(", ")}</div>`
+    : `<div class="empty" style="padding:16px 0">${ic("spark")}<b>Nenhuma ainda hoje</b>Quando o garçom ou o cliente aceitar uma sugestão, o valor aparece aqui.</div>`;
+
+  // pagamentos
+  // cada parte de uma conta dividida conta na sua forma de pagamento
+  const porPag = { Pix: 0, Cartão: 0, Dinheiro: 0 };
+  contasHoje.forEach(c => (c.partes || []).forEach(pt => { if (pt.forma in porPag) porPag[pt.forma] += pt.valor; }));
+  const somaPag = Object.values(porPag).reduce((a, b) => a + b, 0);
+  document.getElementById("pays").innerHTML = [["Pix", "zap"], ["Cartão", "card"], ["Dinheiro", "cash"]].map(([k, i]) => `<div>${ic(i)}<b>${brl(porPag[k])}</b><span>${k}${somaPag ? ` · ${Math.round(porPag[k] / somaPag * 100)}%` : ""}</span></div>`).join("");
+
+  // ao vivo
+  let ocup = 0, vAberto = 0;
+  const contaPend = new Set(C.filter(c => c.tipo === "conta" && c.status !== "ok").map(c => String(c.mesa)));
+  document.getElementById("vMini").innerHTML = Array.from({ length: CONFIG.mesas }, (_, i) => {
+    const n = i + 1, com = comandaDaMesa(pedidos, n), t = com.reduce((s, p) => s + totalPedido(p), 0);
+    if (com.length) { ocup++; vAberto += t; }
+    return `<div class="${contaPend.has(String(n)) ? "ct" : com.length ? "oc" : ""}">${n}<small>${com.length ? brl(t).replace(",00", "") : "livre"}</small></div>`;
+  }).join("");
+  const naCoz = P.filter(p => p.status === "novo" || p.status === "preparando").length;
+  const abertos = C.filter(c => c.status !== "ok").length;
+  document.getElementById("vMesas").innerHTML = `${ocup}<small>/${CONFIG.mesas}</small>`;
+  document.getElementById("vAberto").textContent = brl(vAberto);
+  document.getElementById("vCoz").textContent = naCoz;
+  document.getElementById("vCham").textContent = abertos;
+  document.getElementById("vResumo").textContent = `${ocup} mesa${ocup === 1 ? "" : "s"} agora`;
+  selo("bVivo", abertos);
+
+  const ev = [];
+  P.forEach(p => {
+    ev.push({ t: p.criado, i: "bag", tx: `Pedido na mesa ${p.mesa}`, s: `${p.itens.map(i => `${i.qtd}× ${i.nome}`).join(", ")}` });
+    if (p.tPronto) ev.push({ t: p.tPronto, i: "chef", tx: `Cozinha liberou a mesa ${p.mesa}`, s: `Pronto em ${minutos(p.tPronto - p.criado)}` });
+  });
+  lista(contas).forEach(c => ev.push({ t: c.pagoEm, i: "receipt", tx: `Mesa ${c.mesa} pagou ${brl(c.total)}`, s: `${(c.partes || []).length > 1 ? `${c.partes.length} pessoas · ` : ""}${resumoFormas((c.partes || []).map(p => p.forma))}` }));
+  C.forEach(c => ev.push({ t: c.criado, i: c.tipo === "conta" ? "receipt" : "bell", tx: c.tipo === "conta" ? `Mesa ${c.mesa} pediu a conta` : `Mesa ${c.mesa} chamou o garçom`, s: c.status === "ok" ? `Atendido em ${minutos((c.tIndo || c.tOk) - c.criado)}` : "Aguardando" }));
+  document.getElementById("vFeed").innerHTML = ev.sort((a, b) => b.t - a.t).slice(0, 12).map(e => `<div class="f"><span class="ico">${ic(e.i)}</span><div class="tx">${esc(e.tx)}<span>${esc(e.s)}</span></div><span class="tag" style="color:var(--mute)">${hora(e.t)}</span></div>`).join("")
+    || `<div class="empty" style="padding:20px 0">${ic("wifi")}<b>Sem movimento ainda</b>Tudo que acontece no salão aparece aqui.</div>`;
+}
+
+// tooltip do gráfico
+const chart = document.getElementById("chart"), tip = document.getElementById("tip");
+const mostrar = e => { const b = e.target.closest(".b"); if (!b) return tip.classList.remove("on"); chart.querySelectorAll(".b").forEach(x => x.classList.toggle("sel", x === b)); tip.textContent = b.dataset.tip; tip.style.left = (b.offsetLeft + b.offsetWidth / 2) + "px"; tip.style.top = "0px"; tip.classList.add("on"); };
+chart.addEventListener("pointermove", mostrar); chart.addEventListener("pointerdown", mostrar);
+chart.addEventListener("pointerleave", () => { tip.classList.remove("on"); chart.querySelectorAll(".b").forEach(x => x.classList.remove("sel")); });
+
+// cardápio: esgotados
+function desenharCardapio() {
+  const n = Object.keys(esgotados).length;
+  document.getElementById("cEsg").textContent = n ? `${n} esgotado${n > 1 ? "s" : ""}` : "tudo disponível";
+  document.getElementById("cLista").innerHTML = MENU.map(p => `<div class="mi"><span class="em">${mini(p)}</span><div class="nm"><b>${esc(p.nome)}</b><span>${p.cat} · ${brl(p.preco)}${esgotados[p.id] ? " · <b style='color:var(--red);display:inline'>Esgotado</b>" : ""}</span></div><button class="btn sm" data-mid="${p.id}" aria-label="Foto e vídeo de ${esc(p.nome)}">${ic(p.video ? "play" : "camera")}</button><button class="sw ${esgotados[p.id] ? "" : "on"}" data-sw="${p.id}" aria-label="Disponível"></button></div>`).join("");
+}
+document.getElementById("cLista").addEventListener("click", async e => {
+  const m = e.target.closest("[data-mid]"); if (m) { abrirMidia(m.dataset.mid); return; }
+  const b = e.target.closest("[data-sw]"); if (!b) return;
+  const id = b.dataset.sw, off = !esgotados[id];
+  await db.set(`esgotados/${id}`, off ? true : null);
+  aviso(off ? `${ITEM[id].nome} marcado como esgotado` : `${ITEM[id].nome} disponível de novo`);
+});
+
+// ---------- foto e vídeo de cada prato ----------
+let midiaAberta = null, enviando = false;
+const $m = id => document.getElementById(id);
+function abrirMidia(id) {
+  midiaAberta = id; $m("mdTit").textContent = ITEM[id].nome;
+  desenharMidia(); F.abrir("shMidia");
+}
+function desenharMidia() {
+  const p = ITEM[midiaAberta]; if (!p) return;
+  const ok = liberado();
+  $m("mdPinF").hidden = ok;
+  document.querySelector(".mdGrade").classList.toggle("mdOff", !ok || enviando);
+  $m("mdFoto").innerHTML = p.foto ? `<img src="${esc(p.foto)}" alt="">` : "Sem foto";
+  const v = MIDIA[p.id]?.video;
+  $m("mdVideo").innerHTML = v ? `<video src="${esc(v)}" controls muted playsinline preload="metadata"></video>` : "Sem vídeo";
+  $m("mdFotoTira").disabled = !MIDIA[p.id]?.foto; $m("mdVideoTira").disabled = !v;
+  if (!temBancoOnline()) $m("mdMsg").textContent = "Fotos e vídeos só funcionam com o banco online.";
+}
+$m("mdLiberar").onclick = async () => {
+  const pin = $m("mdPin").value.trim();
+  if (!/^\d{4}$/.test(pin)) { aviso("Digite o PIN de 4 números"); return; }
+  try { await liberar(pin); $m("mdPin").value = ""; aviso("Liberado"); desenharMidia(); }
+  catch (e) { aviso(e.message); }
+};
+async function enviarArquivo(input, campo) {
+  const f = input.files[0]; input.value = ""; if (!f || enviando) return;
+  const id = midiaAberta, antigo = MIDIA[id]?.[campo];
+  enviando = true; desenharMidia(); $m("mdMsg").textContent = `Enviando ${campo === "video" ? "o vídeo" : "a foto"}… não feche esta tela.`;
+  try {
+    const url = await subir(f);
+    await gravarPrato(id, { [campo]: url });
+    if (antigo) apagarArquivo(antigo);
+    $m("mdMsg").textContent = campo === "video" ? "Vídeo no ar. Já aparece no Reels e no prato." : "Foto no ar.";
+    aviso(campo === "video" ? "Vídeo salvo" : "Foto salva");
+  } catch (e) { $m("mdMsg").textContent = "Não deu certo: " + e.message; }
+  enviando = false; desenharMidia(); desenharCardapio();
+}
+$m("mdFotoIn").onchange = e => enviarArquivo(e.target, "foto");
+$m("mdVideoIn").onchange = e => enviarArquivo(e.target, "video");
+async function tirar(campo) {
+  const id = midiaAberta, antigo = MIDIA[id]?.[campo]; if (!antigo || !liberado()) return;
+  try { await gravarPrato(id, { [campo]: null }); apagarArquivo(antigo); aviso(campo === "video" ? "Vídeo tirado" : "Foto tirada"); }
+  catch (e) { aviso(e.message); }
+  desenharMidia(); desenharCardapio();
+}
+$m("mdFotoTira").onclick = () => tirar("foto");
+$m("mdVideoTira").onclick = () => tirar("video");
+
+// ---------- notas fiscais ----------
+let nfFiltro = "hoje", fiscal = null;
+const $n = id => document.getElementById(id);
+const statusNota = c => c.nfce === "autorizada" ? ["ok", "Nota emitida"] : c.nfce === "erro" ? ["err", "Nota recusada"] : c.nfce === "cancelada" ? ["err", "Nota cancelada"] : ["pend", "Sem nota"];
+function desenharStatusFiscal() {
+  const falta = fiscal ? faltando(fiscal) : null;
+  const pronto = falta && !falta.length;
+  $n("nfStatus").className = "nfStatus" + (pronto ? " ok" : "");
+  $n("nfStatus").innerHTML = `${ic(pronto ? "check" : "clock")}<div>${CONFIG.fiscal?.ativo
+    ? `<b>Emissão ligada</b><p>As contas fechadas saem com nota automaticamente.</p>`
+    : pronto ? `<b>Dados completos</b><p>A Queiroz Gestão liga a emissão e faz o teste na Fazenda. Até lá, nenhuma nota sai de verdade e as contas ficam guardadas aqui.</p>`
+    : `<b>Aguardando dados do contador</b><p>Enquanto isso, nenhuma nota sai de verdade. As contas ficam guardadas aqui e podem ter a nota emitida depois.</p>${falta ? `<ul>${falta.map(f => `<li>Falta: ${esc(f)}</li>`).join("")}</ul>` : `<p style="margin-top:6px">Abra a configuração abaixo com o seu PIN para ver o que falta.</p>`}`}</div>`;
+}
+function desenharNotas() {
+  if (!$n("nfLista")) return;
+  const corte = nfFiltro === "hoje" ? inicioDoDia() : Date.now() - 7 * 864e5;
+  const todas = lista(contas).filter(c => (c.pagoEm || 0) >= Date.now() - 7 * 864e5).sort((a, b) => (b.pagoEm || 0) - (a.pagoEm || 0));
+  const semNota = todas.filter(c => c.nfce !== "autorizada");
+  const ver = nfFiltro === "pend" ? semNota : todas.filter(c => (c.pagoEm || 0) >= corte);
+  $n("nfResumo").textContent = semNota.length ? `${semNota.length} sem nota` : "tudo em dia";
+  selo("bNotas", 0);
+  $n("nfLista").innerHTML = ver.map(c => {
+    const [cls, txt] = statusNota(c);
+    return `<div class="nfC"><div class="d"><b>Mesa ${esc(c.mesa)}${c.cliente ? ` · ${esc(c.cliente)}` : ""} · ${brl(c.total)}</b><span>${new Date(c.pagoEm).toLocaleDateString("pt-BR")} às ${hora(c.pagoEm)} · ${esc(resumoFormas((c.partes || []).map(p => p.forma)) || "")}</span><br><span class="nfB ${cls}">${txt}</span></div>
+      ${c.nfce === "autorizada" ? "" : `<button class="btn sm lime" data-nf="${c.id}">${ic("receipt")}Emitir nota</button>`}</div>`;
+  }).join("") || `<div class="ps" style="padding:14px 0">Nenhuma conta ${nfFiltro === "pend" ? "sem nota" : nfFiltro === "hoje" ? "fechada hoje" : "nos últimos 7 dias"}.</div>`;
+  desenharStatusFiscal();
+}
+$n("nfFiltro").addEventListener("click", e => {
+  const b = e.target.closest("[data-f]"); if (!b) return;
+  nfFiltro = b.dataset.f; $n("nfFiltro").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); desenharNotas();
+});
+$n("nfLista").addEventListener("click", async e => {
+  const b = e.target.closest("[data-nf]"); if (!b) return;
+  const c = contas[b.dataset.nf]; if (!c) return;
+  if (!CONFIG.fiscal?.ativo) { aviso("Aguardando dados do contador. Esta conta fica guardada e a nota pode ser emitida quando a emissão for ligada."); return; }
+  b.disabled = true;
+  const r = await emitirNota({ ...c, id: b.dataset.nf });
+  aviso(r?.aviso || "Pedido de nota enviado"); b.disabled = false;
+});
+$n("nfAbrir").onclick = async () => {
+  const pin = $n("nfPin").value.trim();
+  if (!/^\d{4}$/.test(pin)) { aviso("Digite o PIN de 4 números"); return; }
+  try {
+    fiscal = await lerFiscal(pin); $n("nfPin").value = "";
+    $n("nfPinF").hidden = true; $n("nfForm").hidden = false;
+    $n("nfCnpj").value = fiscal.cnpj || ""; $n("nfRazao").value = fiscal.razao || ""; $n("nfIe").value = fiscal.inscricao || "";
+    $n("nfRegime").value = fiscal.regime || ""; $n("nfSerie").value = fiscal.serie || ""; $n("nfNumero").value = fiscal.numero || "";
+    $n("nfCscId").value = fiscal.cscId || ""; $n("nfCsc").value = fiscal.csc || ""; $n("nfAmb").value = fiscal.ambiente || "teste";
+    $n("nfPassos").innerHTML = PASSOS_FISCAIS.map(([k, t]) => `<label><input type="checkbox" data-passo="${k}" ${fiscal.passos?.[k] ? "checked" : ""}>${esc(t)}</label>`).join("");
+    desenharStatusFiscal();
+  } catch (e) { aviso(e.message); }
+};
+$n("nfSalvar").onclick = async () => {
+  const d = {
+    cnpj: $n("nfCnpj").value.replace(/\D/g, ""), razao: $n("nfRazao").value.trim(), inscricao: $n("nfIe").value.trim(),
+    regime: $n("nfRegime").value, serie: $n("nfSerie").value.replace(/\D/g, ""), numero: $n("nfNumero").value.replace(/\D/g, ""),
+    cscId: $n("nfCscId").value.replace(/\D/g, ""), csc: $n("nfCsc").value.trim(), ambiente: $n("nfAmb").value,
+    passos: Object.fromEntries([...$n("nfPassos").querySelectorAll("[data-passo]")].map(i => [i.dataset.passo, i.checked])),
+  };
+  if (d.cnpj && d.cnpj.length !== 14) { aviso("O CNPJ precisa ter 14 números"); return; }
+  const b = $n("nfSalvar"); b.disabled = true;
+  try { await gravarFiscal(d); fiscal = d; aviso("Dados da nota salvos"); desenharStatusFiscal(); }
+  catch (e) { aviso(e.message); }
+  b.disabled = false;
+};
+
+// ---------- promoções (com imagem) ----------
+let PROMOS = [], promoSel = null, promoEd = null, salvandoPromo = false;
+const $p = id => document.getElementById(id);
+const thumbs = new Map(); // id+conteúdo → endereço da miniatura
+const assinatura = p => JSON.stringify([p.titulo, p.chamada, p.arte, p.foto || ""]);
+async function miniatura(p, tam = 540) {
+  const k = assinatura(p) + tam;
+  if (!thumbs.has(k)) thumbs.set(k, desenharPromo(p, tam).then(c => c.toDataURL("image/jpeg", .88)).catch(() => arteURL(p.arte)));
+  return thumbs.get(k);
+}
+function desenharPromos() {
+  const g = $p("pmGrade");
+  g.innerHTML = PROMOS.map(p => `<button class="pmCard${p.id === promoSel ? " on" : ""}" data-pm="${esc(p.id)}"><span class="pmTh" data-th="${esc(p.id)}"></span>${p.foto ? '<span class="pmFoto">FOTO</span>' : ""}<b>${esc(p.titulo || "Sem título")}</b><small>${esc(p.chamada || "")}</small></button>`).join("")
+    + `<button class="pmCard pmNova" data-pm-nova><span class="i">${ic("add")}</span>Nova promoção</button>`;
+  PROMOS.forEach(p => miniatura(p, 360).then(u => { const e = g.querySelector(`[data-th="${CSS.escape(p.id)}"]`); if (e) e.style.backgroundImage = `url("${u}")`; }));
+  desenharSelecionada();
+}
+function desenharSelecionada() {
+  const p = PROMOS.find(x => x.id === promoSel) || PROMOS[0];
+  $p("pmSel").hidden = !p; if (!p) return;
+  promoSel = p.id;
+  $p("pmSelTit").textContent = p.titulo || "Sem título";
+  $p("pmSelSub").textContent = p.chamada || "";
+  $p("prev").textContent = p.texto || "";
+  $p("pmImg").innerHTML = "";
+  miniatura(p, 1080).then(u => { if (promoSel === p.id) $p("pmImg").innerHTML = `<img src="${u}" alt="Imagem da promoção">`; });
+}
+ouvirPromos(lista => { PROMOS = lista; if (!PROMOS.some(p => p.id === promoSel)) promoSel = PROMOS[0]?.id || null; desenharPromos(); });
+$p("pmGrade").addEventListener("click", e => {
+  if (e.target.closest("[data-pm-nova]")) return abrirPromo(null);
+  const id = e.target.closest("[data-pm]")?.dataset.pm; if (!id) return;
+  if (id === promoSel) return abrirPromo(id);
+  promoSel = id; $p("pmGrade").querySelectorAll(".pmCard").forEach(b => b.classList.toggle("on", b.dataset.pm === id)); desenharSelecionada();
+  $p("pmSel").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+$p("pmMais").onclick = () => abrirPromo(null);
+$p("pmEditar").onclick = () => abrirPromo(promoSel);
+
+const promoAtual = () => PROMOS.find(x => x.id === promoSel);
+async function imagemArquivo(p) {
+  const b = await paraBlob(await desenharPromo(p), "image/png");
+  const nome = (p.titulo || "promocao").normalize("NFD").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "promocao";
+  return new File([b], `${nome}.png`, { type: "image/png" });
+}
+function baixar(arq) { const u = URL.createObjectURL(arq), a = document.createElement("a"); a.href = u; a.download = arq.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+$p("pmCompartilhar").onclick = async () => {
+  const p = promoAtual(); if (!p) return;
+  try {
+    const arq = await imagemArquivo(p);
+    if (navigator.canShare?.({ files: [arq] })) {
+      try { await navigator.clipboard.writeText(p.texto || ""); } catch {}
+      await navigator.share({ files: [arq], text: p.texto || "" });
+    } else { baixar(arq); try { await navigator.clipboard.writeText(p.texto || ""); } catch {} aviso("Imagem baixada e texto copiado"); }
+  } catch (e) { if (e?.name !== "AbortError") aviso("Não deu para compartilhar. Use Baixar imagem"); }
+};
+$p("pmBaixar").onclick = async () => { const p = promoAtual(); if (!p) return; try { baixar(await imagemArquivo(p)); aviso("Imagem baixada"); } catch { aviso("Não deu para gerar a imagem"); } };
+$p("copiar").onclick = async () => { const t = promoAtual()?.texto || ""; try { await navigator.clipboard.writeText(t); aviso("Texto copiado! Agora é só colar no canal"); } catch { aviso("Não deu para copiar. Segure o texto e copie"); } };
+$p("postar").onclick = async () => {
+  try { await navigator.clipboard.writeText(promoAtual()?.texto || ""); } catch {}
+  if (CONFIG.canalWhatsApp) { open(CONFIG.canalWhatsApp, "_blank"); aviso("Texto copiado. Cole no canal e envie"); }
+  else aviso("Texto copiado. O link do canal ainda vai ser configurado");
+};
+
+// editor
+$p("peArtes").innerHTML = Object.entries(ARTES).map(([k, nome]) => `<button type="button" data-arte="${k}"><img src="${arteURL(k)}" alt=""><span>${nome}</span></button>`).join("");
+function abrirPromo(id) {
+  const p = id ? PROMOS.find(x => x.id === id) : null;
+  promoEd = p ? { ...p } : { id: "p" + Date.now().toString(36), titulo: "", chamada: "", texto: "", arte: "brasa", nova: true };
+  $p("peTit").textContent = p ? "Editar promoção" : "Nova promoção";
+  $p("peTitulo").value = promoEd.titulo; $p("peChamada").value = promoEd.chamada || ""; $p("peTexto").value = promoEd.texto;
+  $p("peApagar").hidden = !p; $p("peMsg").textContent = "";
+  desenharEditor(); F.abrir("shPromo");
+}
+let tEd;
+function desenharEditor() {
+  if (!promoEd) return;
+  $p("peArtes").querySelectorAll("[data-arte]").forEach(b => b.classList.toggle("on", !promoEd.foto && b.dataset.arte === promoEd.arte));
+  const online = temBancoOnline(), ok = liberado();
+  $p("peFotoF").hidden = !online;
+  $p("pePinF").hidden = ok;
+  $p("peFotoBt").classList.toggle("mdOff", !ok || salvandoPromo);
+  $p("peFotoTira").disabled = !promoEd.foto;
+  clearTimeout(tEd);
+  tEd = setTimeout(() => { const e = { ...promoEd, titulo: promoEd.titulo || "Sua promoção" }; miniatura(e, 640).then(u => { $p("peImg").innerHTML = `<img src="${u}" alt="">`; }); }, 180);
+}
+["peTitulo", "peChamada", "peTexto"].forEach(i => $p(i).addEventListener("input", () => {
+  promoEd.titulo = $p("peTitulo").value; promoEd.chamada = $p("peChamada").value; promoEd.texto = $p("peTexto").value;
+  if (i !== "peTexto") desenharEditor();
+}));
+$p("peArtes").addEventListener("click", e => { const k = e.target.closest("[data-arte]")?.dataset.arte; if (!k || !promoEd) return; promoEd.arte = k; delete promoEd.foto; desenharEditor(); });
+$p("peLiberar").onclick = async () => {
+  const pin = $p("pePin").value.trim();
+  if (!/^\d{4}$/.test(pin)) { aviso("Digite o PIN de 4 números"); return; }
+  try { await liberar(pin); $p("pePin").value = ""; aviso("Liberado"); desenharEditor(); } catch (e) { aviso(e.message); }
+};
+$p("peFotoIn").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f || salvandoPromo) return;
+  salvandoPromo = true; desenharEditor(); $p("peMsg").textContent = "Enviando a foto… não feche esta tela.";
+  try { promoEd.foto = await subir(await encolherFoto(f)); $p("peMsg").textContent = "Foto pronta. Toque em Salvar promoção."; }
+  catch (er) { $p("peMsg").textContent = er.message; }
+  salvandoPromo = false; desenharEditor();
+};
+$p("peFotoTira").onclick = () => { if (!promoEd) return; delete promoEd.foto; desenharEditor(); };
+async function gravarLista(nova) {
+  if (temBancoOnline() && !liberado()) { $p("pePinF").hidden = false; $p("pePin").focus(); throw new Error("Digite seu PIN de dono e toque em Liberar"); }
+  await gravarPromos(nova, pinDono());
+  PROMOS = nova; desenharPromos();
+}
+$p("peSalvar").onclick = async () => {
+  if (!promoEd || salvandoPromo) return;
+  const d = { ...promoEd, titulo: $p("peTitulo").value.trim(), chamada: $p("peChamada").value.trim(), texto: $p("peTexto").value.trim() };
+  if (!d.titulo) { aviso("Dê um título para a promoção"); return; }
+  if (!d.texto) d.texto = d.titulo + (d.chamada ? "\n\n" + d.chamada : "");
+  delete d.nova;
+  const nova = promoEd.nova ? [d, ...PROMOS] : PROMOS.map(x => x.id === d.id ? d : x);
+  salvandoPromo = true; $p("peSalvar").disabled = true;
+  try { await gravarLista(nova); promoSel = d.id; desenharPromos(); F.fechar?.("shPromo"); aviso("Promoção salva"); }
+  catch (e) { aviso(e.message); }
+  salvandoPromo = false; $p("peSalvar").disabled = false;
+};
+$p("peApagar").onclick = async () => {
+  if (!promoEd || promoEd.nova) return;
+  if (!confirm(`Apagar a promoção "${promoEd.titulo}"?`)) return;
+  try { await gravarLista(PROMOS.filter(x => x.id !== promoEd.id)); promoSel = PROMOS[0]?.id || null; desenharPromos(); F.fechar?.("shPromo"); aviso("Promoção apagada"); }
+  catch (e) { aviso(e.message); }
+};
+
+// número de mesas (Ajustes → Mesas)
+document.getElementById("mesasN").value = CONFIG.mesas;
+document.getElementById("mesasSalvar").onclick = async () => {
+  const n = Math.round(Number(document.getElementById("mesasN").value));
+  if (!(n >= 1 && n <= 200)) { aviso("Escolha de 1 a 200 mesas"); return; }
+  try { await salvarMesas(n); CONFIG.mesas = n; qrFeito = false; desenharQR(); desenhar(); aviso(`Pronto: ${n} mesas`); }
+  catch (e) { aviso(e.message || "Não deu para salvar"); }
+};
+
+// plaquinhas
+const base = location.href.replace(/[^/]*$/, "");
+function desenharQR() {
+  if (qrFeito) return; qrFeito = true;
+  const g = document.getElementById("qrGrid");
+  g.innerHTML = Array.from({ length: CONFIG.mesas }, (_, i) => `<div class="qr"><div class="code" id="qr${i + 1}"></div><b>Mesa ${i + 1}</b><span>${base}?mesa=${i + 1}</span><button class="btn sm" data-copy="${base}?mesa=${i + 1}">${ic("copy")} Copiar link</button></div>`).join("");
+  for (let i = 1; i <= CONFIG.mesas; i++) {
+    if (window.QRCode) new QRCode(document.getElementById("qr" + i), { text: `${base}?mesa=${i}`, width: 220, height: 220, colorDark: "#262626", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+  }
+}
+document.addEventListener("click", async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); aviso("Link copiado"); } catch { aviso(b.dataset.copy); } });
+function desenharLinks() {
+  document.getElementById("links").innerHTML = [
+    ["equipe.html", "users", "Link da equipe", "Um link só para todos: cada um toca na sua função (garçom, cozinha, dono) e entra com o PIN"],
+    ["garcom.html", "bell", "Garçom", "No celular de cada garçom · cada um entra com o próprio PIN"],
+    ["cozinha.html", "chef", "Cozinha", "No tablet ou TV da cozinha"],
+    ["dono.html", "chart", "Gerente", "Este painel, sem os Ajustes · o gerente entra com o PIN dele"],
+    ["index.html?mesa=1", "phone", "Tela do cliente", "Como o cliente vê (mesa 1)"],
+  ].map(([h, i, t, s]) => `<a href="${h}" target="_blank">${ic(i)}<span>${t}<small>${s}</small></span>${ic("arrow")}</a>`).join("");
+  // impressora térmica ligada num computador: um clique e a cozinha imprime sozinha
+  const linkEquipe = new URL("equipe.html", location.href).href;
+  document.getElementById("links").insertAdjacentHTML("afterbegin", `<button class="btn sm" data-copy="${linkEquipe}" style="margin-bottom:10px;width:100%;justify-content:center">${ic("copy")} Copiar o link da equipe</button>`);
+  // impressora térmica: o Bar do Gato tem uma só, ligada no computador da cozinha
+  document.getElementById("links").insertAdjacentHTML("beforeend", `<a href="cozinha-impressora.bat" download>${ic("print")}<span>Computador da impressora<small>Baixe e abra no computador ligado à impressora térmica (definida como padrão). Cada pedido sai impresso sozinho.</small></span>${ic("down")}</a>`);
+}
+
+// demonstração
+document.getElementById("demo").onclick = async () => {
+  const hoje = inicioDoDia(), agora = Date.now(), alea = n => Math.floor(Math.random() * n);
+  const pesos = ["e-carne", "e-carne", "e-panceta", "e-panceta", "e-frango", "e-linguica", "e-queijo", "p-torresmo", "p-mandioca-m", "p-bolinho-arroz-m", "k-feijao", "d-cerveja-600", "d-cerveja-600", "d-refri-lata"];
+  const sugDemo = ["e-pao-alho", "p-mandioca-m", "p-batata-m", "d-limao-gelo"];
+  const pags = ["Pix", "Pix", "Cartão", "Cartão", "Cartão", "Dinheiro"];
+  const lote = {}, loteContas = {};
+  const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const comeco = Math.max(hoje + 11 * 3600e3, agora - 9 * 3600e3);
+  for (let k = 0; k < 26; k++) {
+    const criado = comeco + Math.random() * (agora - comeco - 40 * 60e3);
+    if (criado > agora) continue;
+    const itens = {}; for (let j = 0; j < 1 + alea(4); j++) { const it = pesos[alea(pesos.length)]; itens[it] = (itens[it] || 0) + 1; }
+    const mesa = String(1 + alea(CONFIG.mesas)), tPronto = criado + (8 + alea(14)) * 60e3, pagoEm = tPronto + (20 + alea(40)) * 60e3;
+    const its = Object.entries(itens).map(([i, q]) => ({ id: i, nome: ITEM[i].nome, preco: ITEM[i].preco, qtd: q }));
+    if (Math.random() < 0.45) { const s = sugDemo[alea(sugDemo.length)]; if (!itens[s]) its.push({ id: s, nome: ITEM[s].nome, preco: ITEM[s].preco, qtd: 1 + alea(2), sug: true }); }
+    const total = its.reduce((s, i) => s + i.preco * i.qtd, 0), n = Math.random() < 0.3 ? 2 + alea(2) : 1;
+    const formas = Array.from({ length: n }, () => pags[alea(pags.length)]), vals = dividir(total, n);
+    lote[id()] = { mesa, itens: its, criado, tPreparo: criado + 2 * 60e3, tPronto, tEntregue: tPronto + 3 * 60e3, status: "entregue", pago: true, pagoEm, pagamento: n > 1 ? "Dividido" : formas[0] };
+    loteContas[id()] = { mesa, total, pagoEm, partes: formas.map((f, i) => ({ forma: f, valor: vals[i] })) };
+  }
+  // algumas mesas ocupadas agora
+  [[3, "novo", 2], [5, "preparando", 9], [8, "pronto", 16], [10, "entregue", 30]].forEach(([m, st, min]) => {
+    const it = pesos[alea(pesos.length)];
+    lote[id()] = { mesa: String(m), itens: [{ id: it, nome: ITEM[it].nome, preco: ITEM[it].preco, qtd: 1 + alea(2) }, { id: "d-cerveja-600", nome: ITEM["d-cerveja-600"].nome, preco: ITEM["d-cerveja-600"].preco, qtd: 2 }], criado: agora - min * 60e3, status: st, pago: false, ...(st !== "novo" ? { tPreparo: agora - (min - 1) * 60e3 } : {}), ...(st === "pronto" || st === "entregue" ? { tPronto: agora - 3 * 60e3 } : {}) };
+  });
+  // se o banco ainda não aceita a marca "sug", grava sem ela
+  try { await db.patch("pedidos", lote); }
+  catch { for (const p of Object.values(lote)) p.itens = p.itens.map(({ sug, ...i }) => i); await db.patch("pedidos", lote); }
+  await db.patch("contas", loteContas);
+  await db.add("chamados", { mesa: "10", tipo: "conta", pagamento: "Dividido", pessoas: 3, pagamentos: ["Pix", "Cartão", "Dinheiro"], status: "aberto", criado: agora - 60e3 });
+  await db.add("chamados", { mesa: "6", tipo: "garcom", motivo: "Fazer pedido", status: "aberto", criado: agora - 30e3 });
+  aviso("Movimento de exemplo criado");
+};
+document.getElementById("limpar").onclick = async () => {
+  if (!confirm("Apagar todos os pedidos, contas e chamados? Isso não pode ser desfeito.")) return;
+  // apaga item por item (as regras do banco não deixam apagar a lista inteira de uma vez)
+  const nulos = obj => Object.fromEntries(Object.keys(obj || {}).map(k => [k, null]));
+  if (Object.keys(pedidos).length) await db.patch("pedidos", nulos(pedidos));
+  if (Object.keys(chamados).length) await db.patch("chamados", nulos(chamados));
+  if (Object.keys(contas).length) await db.patch("contas", nulos(contas));
+  aviso("Tudo apagado");
+};
+</script>
+<script src="atualizar.js" data-versao="__VERSAO__" defer></script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "Bar do Gato · Cardápio da mesa",
+  "short_name": "Bar do Gato",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#262626",
+  "theme_color": "#262626",
+  "icons": [
+    {
+      "src": "icone.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "id": "./index.html"
+}
