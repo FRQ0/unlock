@@ -11,7 +11,7 @@ export const CONFIG = {
   cidade: "Frutal · MG",
   mesas: 20,
   videoFachada: "",               // sem vídeo: usa a foto da fachada
-  canalWhatsApp: "",              // link do canal do WhatsApp (ainda não temos)
+  canalWhatsApp: "https://whatsapp.com/channel/0029VbEVlcn9sBIIsif0X61C", // canal do WhatsApp do Sabor do Espeto (o Flávio mandou em 24/12)
   instagram: "https://www.instagram.com/sabor.do.espeto/",
   // avaliação no Google: falta o link da ficha deles (fica desligado até preencher)
   googleAvaliar: "https://search.google.com/local/writereview?placeid=ChIJu_YfnbWxvJQRv43voJap0mk", // Sabor do Espeto, Av. Campos Sales, 484 (place_id conferido no Google Maps)
