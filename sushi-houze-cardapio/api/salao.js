@@ -449,7 +449,7 @@ async function semearTeste(loja) {
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
-  if (req.method !== "POST") return res.status(405).json({ ok: false });
+  if (req.method !== "POST") return res.status(405).json({ ok: false, v: "2026-12-24" });
   let b = req.body; if (typeof b === "string") { try { b = JSON.parse(b); } catch { b = null; } }
   if (!b || typeof b !== "object") return res.status(400).json({ ok: false, erro: "pedido inválido" });
   try {

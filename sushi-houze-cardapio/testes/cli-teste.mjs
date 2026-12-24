@@ -4,7 +4,7 @@ import { estado, ligar, CHAVE } from "./banco-falso.mjs";
 // roda com: node testes/cli-teste.mjs  (monta uma cópia das telas com o banco falso)
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), CLI = path.join(RAIZ, "testes", ".cli");
 fs.mkdirSync(CLI, { recursive: true });
-for (const f of ["cardapio-dados.js", "clube-regras.js", "fidelidade.js", "sistema.js"]) fs.copyFileSync(path.join(RAIZ, f), path.join(CLI, f));
+for (const f of ["cardapio-dados.js", "clube-regras.js", "fidelidade.js", "sistema.js", "atualizar.js"]) fs.copyFileSync(path.join(RAIZ, f), path.join(CLI, f));
 process.env.VERCEL_ENV = "preview"; process.env.SH_CHAVE = CHAVE; process.env.SEGREDO_SALAO = "t".repeat(48);
 const arvore = estado.arvore;
 const { default: handler } = await import(path.join(RAIZ, "api", "salao.js"));

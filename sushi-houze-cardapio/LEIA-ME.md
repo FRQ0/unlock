@@ -43,3 +43,11 @@ ver `supabase/sushi.sql`). Nada da padaria nem do Sabor do Espeto é lido ou mex
 6. Quando todos tiverem entrado: colar `regras-firebase.json` junto com as regras das outras lojas no Firebase.
 
 Testes (sem banco de verdade): `node testes/teste.mjs`, `node testes/cli-teste.mjs`, `node testes/prod.mjs`.
+
+## 24/12/2026 · só a parte da mesa, para apresentar
+Esta pasta já junta a correção de segurança acima com o que estava no ar (arquivos que não estão aqui continuam iguais aos do ar: fotos, vídeo, cozinha.html, equipe.html, garçom etc.).
+- `index.html`: botão **Ver em vídeo** ao lado de **Ver cardápio** (abre os Reels); na entrada, quem ainda não tem cartão vê primeiro o pedido de **nome e WhatsApp** para o clube de pontos (dá para pular: "Agora não, só ver o cardápio"); link para a página de privacidade.
+- `privacidade.html` (novo): aviso de privacidade (LGPD) do cardápio e do clube.
+- `dono.html`: o cartão **Estoque** abre o estoque dentro do painel (dono e gerente), sem sair do sistema.
+- `estoque/` (novo): o estoque (antes só em sushi-houze-estoque.vercel.app), agora lendo as contas fechadas do Supabase (`sh_no`) em vez do Firebase. Continua com o PIN próprio do estoque.
+- Os PDFs (proposta e contrato) não vão mais para o site (estavam abertos para qualquer um no ar).

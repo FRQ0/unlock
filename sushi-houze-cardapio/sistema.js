@@ -4,6 +4,10 @@
 //  configuração, cardápio, banco de dados em tempo real e utilidades.
 // =====================================================================
 
+// versão desta publicação (versao.mjs troca o texto abaixo na hora de publicar): a tela se atualiza sozinha
+import { vigiarVersao } from "./atualizar.js";
+vigiarVersao("__VERSAO__");
+
 // ---------- CONFIGURAÇÃO DO ESTABELECIMENTO ----------
 export const CONFIG = {
   // identificador da loja no banco. A versão de teste (endereço de prévia da Vercel) usa uma loja separada,

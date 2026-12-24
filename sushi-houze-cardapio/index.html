@@ -65,6 +65,23 @@
   .cta::after{content:"";position:absolute;top:0;bottom:0;width:60px;left:-80px;background:linear-gradient(100deg,transparent,rgba(255,255,255,.65),transparent);transform:skewX(-18deg);animation:shine 3.6s 1.5s infinite}
   @keyframes shine{0%{left:-80px}35%,100%{left:120%}}
   .cta .i{font-size:22px}
+  /* Ver cardápio + Ver em vídeo (Reels) lado a lado */
+  .ctas{display:flex;gap:10px;width:100%}.ctas .cta{flex:1;min-width:0}
+  .cta2{flex:none;width:96px;height:64px;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:var(--bg3);border:1px solid var(--lime);color:var(--ink);font-family:var(--display);font-style:italic;font-weight:800;font-size:14px;line-height:1.05}
+  .cta2:active{transform:scale(.97)}
+  .cta2 .i,.cta2 svg{width:20px;height:20px;color:var(--lime);margin-bottom:2px}
+  .cta2 small{font-family:var(--display);font-style:italic;font-weight:900;font-size:16px;color:var(--lime)}
+  /* entrada: nome e WhatsApp para o clube de pontos (aparece primeiro, para quem ainda não tem cartão neste celular) */
+  .gate{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,6,14,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .gate[hidden]{display:none}
+  .gate .gbox{width:100%;max-width:480px;max-height:96dvh;overflow-y:auto;padding:24px 20px calc(20px + var(--safe-b));border-radius:28px 28px 0 0;background:linear-gradient(180deg,var(--bg3),var(--bg2));border-top:1px solid var(--line2);animation:pop .4s var(--ease)}
+  .gate .glogo{width:64px;height:64px;border-radius:50%;display:block;margin:0 auto 10px;border:2px solid var(--lime)}
+  .gate h2{font-family:var(--display);font-style:italic;font-weight:900;font-size:24px;text-align:center;line-height:1.1}
+  .gate h2 em{font-style:italic;color:var(--lime)}
+  .gate p{text-align:center;color:var(--mute);font-size:14px;line-height:1.45;margin:8px 6px 16px}
+  .gate .fine{align-items:flex-start;text-align:left;line-height:1.45;font-size:11.5px}
+  .gate .fine a,.fine a{color:var(--ink);text-decoration:underline}
+  .gate .pular{display:block;margin:12px auto 0;font-size:13px;color:var(--mute);text-decoration:underline;background:none;border:0}
 
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
   .tile{position:relative;height:96px;border-radius:20px;padding:14px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid var(--line2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .15s var(--ease),border-color .2s}
@@ -298,7 +315,7 @@
   .arrow.on{display:block}
   @keyframes bob{50%{transform:translate(-50%,8px)}}
 
-  .toast{position:absolute;left:50%;top:calc(14px + var(--safe-t));z-index:40;transform:translate(-50%,-150%);display:flex;align-items:center;gap:10px;padding:12px 18px 12px 12px;border-radius:999px;background:var(--ink);color:#08060E;font-weight:700;font-size:14px;box-shadow:0 14px 40px rgba(0,0,0,.45);transition:transform .45s var(--spring);white-space:nowrap}
+  .toast{position:absolute;left:50%;top:calc(14px + var(--safe-t));z-index:70;transform:translate(-50%,-150%);display:flex;align-items:center;gap:10px;padding:12px 18px 12px 12px;border-radius:999px;background:var(--ink);color:#08060E;font-weight:700;font-size:14px;box-shadow:0 14px 40px rgba(0,0,0,.45);transition:transform .45s var(--spring);white-space:nowrap}
   .toast.on{transform:translate(-50%,0)}
   .toast .tk{width:26px;height:26px;border-radius:50%;background:#08060E;color:var(--lime);display:flex;align-items:center;justify-content:center;font-size:14px}
   .comanda{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;padding:12px 14px;border-radius:16px;background:rgba(242,166,90,.08);border:1px solid rgba(242,166,90,.35);text-align:left;animation:pop .45s var(--spring)}
@@ -455,7 +472,10 @@
         <p class="lead rise" style="--d:5">Tudo daqui da sua mesa: veja os pratos, chame o garçom e peça a conta com um toque.</p>
       </div>
 
-      <button class="cta rise" style="--d:6" onclick="go('sMenu')"><span data-i="book"></span>Ver cardápio<span class="go"><span data-i="arrow"></span></span></button>
+      <div class="ctas rise" style="--d:6">
+        <button class="cta" onclick="abrirMenu('list')"><span data-i="book"></span>Ver cardápio<span class="go"><span data-i="arrow"></span></span></button>
+        <button class="cta2" onclick="abrirMenu('reels')"><span data-i="play"></span>Ver em<small>vídeo</small></button>
+      </div>
 
       <div class="grid2">
         <button class="tile c2 rise" style="--d:7" onclick="openSheet('sheetGarcom')">
@@ -608,6 +628,19 @@
     <div class="grab"></div>
     <div class="sh"><span class="ico" style="color:var(--cyan);background:rgba(242,166,90,.12);border-color:rgba(242,166,90,.3)"><span data-i="star"></span></span><h2>Clube de<br>pontos</h2></div>
     <div id="fidCorpo"></div>
+  </div>
+
+  <!-- entrada: nome e WhatsApp para o clube de pontos -->
+  <div class="gate" id="gate" hidden>
+    <div class="gbox" role="dialog" aria-modal="true" aria-labelledby="gTit">
+      <img class="glogo" src="logo.png" alt="Sushi Höuze">
+      <h2 id="gTit">Bem-vindo à <em>mesa <span class="mN">5</span></em></h2>
+      <p>Coloque seu nome e WhatsApp e entre no <b>clube de pontos</b>: a cada R$ 1 gasto você ganha pontos e troca por prêmios.</p>
+      <div class="fform"><input id="gNome" placeholder="Seu nome" maxlength="30" autocomplete="given-name"><input id="gTel" placeholder="WhatsApp com DDD" inputmode="tel" maxlength="16" autocomplete="tel"></div>
+      <button class="big" id="gOk" onclick="entrarGate()">Entrar e ganhar pontos <span data-i="arrow"></span></button>
+      <div class="fine"><span data-i="shield"></span><span>Usamos seu nome e WhatsApp só para o clube de pontos. Guardamos o primeiro nome e os 4 últimos dígitos, nunca o número inteiro. Você pode apagar tudo quando quiser. <a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos dos seus dados</a></span></div>
+      <button class="pular" onclick="pularGate()">Agora não, só ver o cardápio</button>
+    </div>
   </div>
 
   <div class="toast" id="toast"><span class="tk"><span data-i="check"></span></span><span id="toastTxt"></span></div>
@@ -1066,7 +1099,7 @@ function desenharFid() {
     el.innerHTML = `<p class="sub">A cada <b>R$ 1</b> gasto você ganha <b>${pts(FID.pontosPorReal || 1)}</b> e troca por prêmios. O primeiro sai com ${pts(MAIS_BARATO?.pontos || 0)}. Leva 10 segundos, sem baixar nada.</p>
       <div class="fform"><input id="fNome" placeholder="Seu nome" maxlength="30" autocomplete="given-name"><input id="fTel" placeholder="Seu celular com DDD" inputmode="tel" maxlength="16" autocomplete="tel"></div>
       <button class="big" onclick="criarFid()">Entrar no clube ${ic("arrow")}</button>
-      <div class="fine">${ic("shield")}Guardamos só o seu primeiro nome, os 4 últimos dígitos do celular e os seus pontos, só para o clube. Ninguém mais vê, e você pode apagar quando quiser.</div>
+      <div class="fine">${ic("shield")}Guardamos só o seu primeiro nome, os 4 últimos dígitos do celular e os seus pontos, só para o clube. Ninguém mais vê, e você pode apagar quando quiser. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></div>
       ${catalogo(null)}
       <p class="sub" style="margin-top:14px;font-size:12.5px">${esc(regraTexto())}</p>`;
     return;
@@ -1103,17 +1136,42 @@ async function trocarPremio(id) {
   try { await pedirPremio(MESA, c, id); navigator.vibrate?.(10); toast(p ? "Pedido! O garçom confirma e lança na comanda" : "Troca cancelada"); }
   catch (e) { console.warn(e); toast("Não deu agora. Tente de novo"); }
 }
-function sairFid() { guardarCartao(null); ouvirCartao(); }
+function sairFid() { guardarCartao(null); ouvirCartao(); closeSheets(); mostrarGate(true); }
+// Ver cardápio / Ver em vídeo (Reels)
+function abrirMenu(m) { go("sMenu"); setMode(m); }
+// entrada: quem ainda não tem cartão neste celular vê primeiro o pedido de nome e WhatsApp (pode pular)
+function mostrarGate(forcar) {
+  const g = $("gate");
+  let pulou = false; try { pulou = sessionStorage.getItem(`gate-pulou:${MESA}`) === "1"; } catch {}
+  g.hidden = !forcar && (!!meuCartao() || pulou);
+  g.querySelectorAll(".mN").forEach(e => e.textContent = MESA);
+  if (!g.hidden) setTimeout(() => $("gNome").focus(), 350);
+}
+function pularGate() { try { sessionStorage.setItem(`gate-pulou:${MESA}`, "1"); } catch {} $("gate").hidden = true; }
+async function entrarGate() {
+  const nome = $("gNome").value.trim(), tel = $("gTel").value;
+  if (nome.length < 2) { toast("Digite o seu nome"); $("gNome").focus(); return; }
+  if (!celularValido(tel)) { toast("Digite o WhatsApp com DDD"); $("gTel").focus(); return; }
+  const b = $("gOk"); b.disabled = true;
+  try {
+    const c = await criarCartao(nome, tel);
+    await marcarNaMesa(MESA, c);
+    $("gate").hidden = true; ouvirCartao();
+    navigator.vibrate?.([12, 40, 12]); toast(`Pronto, ${c.nome.split(" ")[0]}! Os pontos entram quando fechar a conta`);
+  } catch (e) { console.warn(e); toast(e.status && e.status < 500 ? e.message : "Não deu para entrar agora. Tente de novo"); }
+  b.disabled = false;
+}
 // LGPD: o cliente apaga o próprio cartão (nome, final do celular e pontos)
 async function apagarFid() {
   if (!confirm("Apagar seus dados do clube de pontos? Os seus pontos somem e não dá para desfazer.")) return;
-  try { await apagarCartao(); ouvirCartao(); toast("Pronto, seus dados do clube foram apagados"); }
+  try { await apagarCartao(); ouvirCartao(); closeSheets(); toast("Pronto, seus dados do clube foram apagados"); mostrarGate(true); }
   catch (e) { console.warn(e); toast("Não deu agora. Tente de novo"); }
 }
 ouvirCartao();
 
-expor({ apagarFid, verExtrato, abrirFid, criarFid, fidNaMesaAgora, trocarPremio, sairFid, go, open3d, abrirItem, like, setMode, openSheet, closeSheets, step, callWaiter, askBill, cancelStatus, toast, seguirCanal, verPar, pedirSugestao, addSacola, menosSacola, abrirSacola, enviarSacola, avaliarGoogle, pedirAvaliacao });
+expor({ abrirMenu, entrarGate, pularGate, apagarFid, verExtrato, abrirFid, criarFid, fidNaMesaAgora, trocarPremio, sairFid, go, open3d, abrirItem, like, setMode, openSheet, closeSheets, step, callWaiter, askBill, cancelStatus, toast, seguirCanal, verPar, pedirSugestao, addSacola, menosSacola, abrirSacola, enviarSacola, avaliarGoogle, pedirAvaliacao });
 desenharSacola();
+mostrarGate();
 
 /* ===================== INÍCIO ===================== */
 hidratar();
