@@ -718,7 +718,7 @@ Object.keys(sacola).forEach(id => { if (!ITEM[id] || !(sacola[id] > 0)) delete s
 function parDoReel(p) {
   const s = sugerir([{ id: p.id, qtd: 1 }], { esgotados, n: 1 })[0];
   if (!s) return "";
-  return `<button class="par" onclick="verPar('${s.p.id}')">${s.p.foto ? `<img src="${s.p.foto}" alt="" loading="lazy">` : `<span class="pe">${s.p.emoji || "🍣"}</span>`}<span><small>Combina com</small><b>${esc(s.p.nome)} · R$ ${brl(s.p.preco)}</b></span></button>`;
+  return `<button class="par" onclick="verPar('${s.p.id}')">${s.p.foto ? `<img src="${s.p.mini || s.p.foto}" alt="" loading="lazy">` : `<span class="pe">${s.p.emoji || "🍣"}</span>`}<span><small>Combina com</small><b>${esc(s.p.nome)} · R$ ${brl(s.p.preco)}</b></span></button>`;
 }
 function verPar(id) {
   const n = idxReel[id];
@@ -733,7 +733,7 @@ function desenharCardapio() {
     return `
   <article class="reel ${off ? "esg" : ""}">
     ${p.video ? `<video class="rfoto rvid" data-src="${esc(p.video)}" ${p.foto ? `poster="${p.foto}"` : ""} muted loop playsinline preload="none"></video><button class="somR" onclick="somReel(this)">🔇 Ligar o som</button>`
-              : `<img class="rfoto" src="${p.foto}" alt="" loading="${n < 2 ? "eager" : "lazy"}" decoding="async">`}
+              : `<img class="rfoto" ${reels.hidden ? "data-src" : "src"}="${p.foto}" alt="" loading="${n < 2 ? "eager" : "lazy"}" decoding="async">`}
     <div class="shade2"></div>
     <div class="info">
       <div class="tag">// ${esc(p.cat)}${p.cod ? ` · nº ${p.cod}` : ""}</div>
@@ -758,7 +758,7 @@ function desenharCardapio() {
     cats.map(c => `<div class="sec" id="cat-${c}"><h3>${c}</h3><span class="tag">${MENU.filter(p => p.cat === c).length} itens</span></div>` +
       MENU.map((p, i) => p.cat !== c ? "" : `
     <div class="item ${esgotados[p.id] ? "esg" : ""} ${sacola[p.id] ? "nasac" : ""}" data-it="${p.id}">
-      <div class="th">${p.foto ? `<img src="${p.foto}" alt="" loading="lazy" decoding="async">` : p.emoji}${p.video ? `<span class="vbad">${ic("play")}</span>` : ""}</div>
+      <div class="th">${p.foto ? `<img src="${p.mini || p.foto}" alt="" loading="lazy" decoding="async">` : p.emoji}${p.video ? `<span class="vbad">${ic("play")}</span>` : ""}</div>
       <div class="bd"><b>${p.cod ? `<small class="cod">${p.cod}</small>` : ""}${esc(p.nome)}</b><p>${esc(p.desc)}</p>
         <div class="ft"><span class="pr">${esgotados[p.id] ? "Esgotado" : `R$ ${brl(p.preco)}`}</span><span class="fr">${p.modelo3d ? `<button class="b3d" onclick="abrirItem('${p.id}')">${ic("cube")} 3D</button>` : ""}${esgotados[p.id] ? "" : `<span data-ctl="${p.id}">${controle(p.id)}</span>`}</span></div>
       </div>
@@ -784,7 +784,7 @@ function pararReels() { reels.querySelectorAll("video.rvid").forEach(v => { if (
 function somReel(b) { const v = b.previousElementSibling; v.muted = !v.muted; if (!v.muted) v.play().catch(() => {}); b.textContent = v.muted ? "🔇 Ligar o som" : "🔊 Som ligado"; }
 function setMode(m) {
   const r = m === "reels";
-  if (r) ligarVideosReels(); else pararReels();
+  if (r) { reels.querySelectorAll("img[data-src]").forEach(i => { i.src = i.dataset.src; i.removeAttribute("data-src"); }); ligarVideosReels(); } else pararReels();
   reels.hidden = !r; list.hidden = r;
   $("tReels").classList.toggle("on", r); $("tList").classList.toggle("on", !r);
   $("mhead").classList.toggle("solid", !r);
@@ -832,13 +832,13 @@ function desenharFolhaSacola() {
   if (!ids.length) { closeSheets(); return; }
   $("sacCorpo").innerHTML = ids.map(id => {
     const p = ITEM[id], off = esgotados[id];
-    return `<div class="sc-it ${off ? "off" : ""}"><span class="th">${p.foto ? `<img src="${p.foto}" alt="" loading="lazy">` : (p.emoji || "🍣")}</span>
+    return `<div class="sc-it ${off ? "off" : ""}"><span class="th">${p.foto ? `<img src="${p.mini || p.foto}" alt="" loading="lazy">` : (p.emoji || "🍣")}</span>
       <span class="bd"><b>${esc(p.nome)}</b><span>${off ? "Esgotado agora, não vai no pedido" : `R$ ${brl(p.preco * sacola[id])}`}</span></span>${controle(id)}</div>`;
   }).join("");
   const sug = sugerir(ids.map(id => ({ id, qtd: sacola[id] })), { esgotados, n: 2, modo: "pedido" });
   $("sacSug").hidden = !sug.length;
   $("sacSug").innerHTML = sug.length ? `<div class="sh2">${ic("spark")}Combina com o seu pedido</div>` + sug.map(({ p, motivo }) => `
-    <div class="sg"><span class="th">${p.foto ? `<img src="${p.foto}" alt="" loading="lazy">` : (p.emoji || "🍣")}</span>
+    <div class="sg"><span class="th">${p.foto ? `<img src="${p.mini || p.foto}" alt="" loading="lazy">` : (p.emoji || "🍣")}</span>
       <span class="bd"><b>${esc(p.nome)}</b><span>${esc(motivo)}</span><em>R$ ${brl(p.preco)}</em></span>
       <button onclick="addSacola('${p.id}',null,true)">Adicionar</button></div>`).join("") : "";
   const n = ids.filter(id => !esgotados[id]).reduce((s, id) => s + sacola[id], 0);
@@ -1044,7 +1044,7 @@ function desenharSugestoes(com = minhaCom()) {
   const el = $("sugMesa");
   el.hidden = !sug.length;
   el.innerHTML = sug.length ? `<div class="sh2">${ic("spark")}Combina com o seu pedido</div>` + sug.map(({ p, motivo }) => `
-    <div class="sg"><span class="th">${p.foto ? `<img src="${p.foto}" alt="" loading="lazy">` : (p.emoji || "🍣")}</span>
+    <div class="sg"><span class="th">${p.foto ? `<img src="${p.mini || p.foto}" alt="" loading="lazy">` : (p.emoji || "🍣")}</span>
       <span class="bd"><b>${esc(p.nome)}</b><span>${esc(motivo)}</span><em>R$ ${brl(p.preco)}</em></span>
       <button onclick="pedirSugestao('${p.id}')">Pedir</button></div>`).join("") : "";
 }
