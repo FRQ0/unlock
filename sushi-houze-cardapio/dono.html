@@ -113,8 +113,6 @@
   .estq .estq-tx{flex:1;min-width:0}
   .estq .ps{margin:2px 0 0}
   .estq .estq-vai{color:#FF6A3D;font-size:20px;flex:none}
-  button.estq{width:100%;text-align:left;font:inherit;cursor:pointer}
-  #estFrame{display:block;width:100%;height:calc(100dvh - 200px);min-height:520px;border:0;border-radius:22px;background:var(--bg2)}
   @media (min-width:900px){ .kpis{grid-template-columns:repeat(4,1fr)} .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px} .cols .panel{margin:0} }
   @media print{
     body *{visibility:hidden} #qrGrid,#qrGrid *{visibility:visible}
@@ -134,11 +132,11 @@
       <div class="big" id="hFat">R$ 0,00</div>
       <div class="sub" id="hSub">Faturamento das contas fechadas hoje</div>
     </div>
-    <button type="button" class="panel estq" id="abrirEstoque">
+    <a class="panel estq" href="#estoque" id="irEstq">
       <span class="estq-ic"><span data-i="cube"></span></span>
       <div class="estq-tx"><h3>Estoque</h3><div class="ps">Quantos pratos ainda dá para fazer, com aviso quando um insumo está acabando</div></div>
       <span class="estq-vai"><span data-i="arrow"></span></span>
-    </button>
+    </a>
     <div class="kpis">
       <div class="kpi"><div class="l"><span data-i="receipt"></span>Contas fechadas</div><div class="v" id="kContas">0</div></div>
       <div class="kpi"><div class="l"><span data-i="chart"></span>Ticket médio</div><div class="v" id="kTicket">R$ 0</div></div>
@@ -165,11 +163,8 @@
     </div>
   </section>
 
-  <!-- ESTOQUE (dentro do painel do dono e do gerente) -->
-  <section class="view" id="vEstoque">
-    <div class="sec"><h2>Estoque</h2><button class="btn sm" id="estVoltar"><span data-i="back"></span>Voltar</button></div>
-    <iframe id="estFrame" title="Estoque do Sushi Höuze"></iframe>
-  </section>
+  <!-- ESTOQUE (Queiroz Gestão): montado por queiroz.js -->
+  <section class="view" id="vEstoque"></section>
 
   <!-- AO VIVO -->
   <section class="view" id="vVivo">
@@ -235,6 +230,7 @@
   <button data-v="vHoje" class="on"><span data-i="chart"></span>Hoje</button>
   <button data-v="vVivo"><span data-i="wifi"></span>Ao vivo<span class="bdg" id="bVivo"></span></button>
   <button data-v="vCardapio"><span data-i="book"></span>Cardápio</button>
+  <button data-v="vEstoque"><span data-i="cube"></span>Estoque<span class="bdg" id="bEstq"></span></button>
   <button data-v="vDivulgar"><span data-i="mega"></span>Promoções</button>
   <button data-v="vAjustes" id="navAjustes"><span data-i="gear"></span>Ajustes</button>
 </nav>
@@ -263,9 +259,15 @@ hidratar();
 topo("Dono", CONFIG.nome);
 const F = folhas();
 let pedidos = {}, chamados = {}, esgotados = {}, contas = {}, qrFeito = false;
-abas(v => { if (v === "vAjustes") desenharQR(); });
+abas(v => { if (v === "vAjustes") desenharQR(); document.body.classList.toggle("estq-on", v === "vEstoque"); medirTopo(); });
+// Queiroz Gestão: abas Estoque e Promoções (queiroz.js)
+function medirTopo() { document.documentElement.style.setProperty("--topH", (document.querySelector(".top")?.offsetHeight || 64) + "px"); }
+addEventListener("resize", medirTopo); medirTopo();
+document.getElementById("irEstq").addEventListener("click", e => { e.preventDefault(); document.querySelector('.nav button[data-v="vEstoque"]').click(); });
+const extras = () => import("./queiroz.js").then(m => m.iniciar({ F, aviso, selo })).catch(e => console.warn("extras", e));
 
 entrar("dono", "Painel do dono", s => {
+  extras();
   // gerente: o mesmo painel, sem os Ajustes
   if (s.papel !== "dono") { document.getElementById("navAjustes").remove(); document.getElementById("vAjustes").remove(); }
   db.on("pedidos", v => { pedidos = v || {}; desenhar(); });
@@ -275,16 +277,6 @@ entrar("dono", "Painel do dono", s => {
   setInterval(desenhar, 20000);
   if (s.papel === "dono") { desenharLinks(); ouvirEquipe(v => { equipe = v; desenharEquipe(); }); }
 });
-
-// ---------- estoque: abre aqui dentro, para o dono e o gerente ----------
-document.getElementById("abrirEstoque").onclick = () => {
-  const f = document.getElementById("estFrame");
-  if (!f.getAttribute("src")) f.src = "estoque/" + (CONFIG.loja === "sushihouse-teste" ? "?loja=teste" : "");
-  document.querySelectorAll(".nav button").forEach(x => x.classList.remove("on"));
-  document.querySelectorAll(".view").forEach(v => v.classList.toggle("on", v.id === "vEstoque"));
-  scrollTo({ top: 0 });
-};
-document.getElementById("estVoltar").onclick = () => document.querySelector('.nav button[data-v="vHoje"]').click();
 
 // ---------- equipe ----------
 let equipe = {}, editando = null, cargo = "garcom";
