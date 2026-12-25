@@ -66,7 +66,8 @@ export const regraTexto = () => `Cada R$ 1 da conta vale ${pts(FID.pontosPorReal
 
 export async function criarCartao(nome, tel, promo = false) {
   if (online()) {
-    const r = await rpc("se_cartao_abrir", { p_nome: nome, p_tel: tel, p_promo: !!promo });
+    // vai já no formato único (o servidor normaliza de novo, por garantia)
+    const r = await rpc("se_cartao_abrir", { p_nome: nome, p_tel: celularNormal(tel) || tel, p_promo: !!promo });
     if (!r || r.erro) throw new Error(r?.erro || "Não deu para abrir agora. Tente de novo");
     const c = { k: r.k, s: r.s, nome: r.nome, final: r.final, promo: r.promo };
     guardarCartao(c);
