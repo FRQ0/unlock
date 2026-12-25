@@ -22,12 +22,21 @@ export const MAIS_BARATO = CATALOGO[0] || null;
 const LOCAL = `unlock-fid:${CONFIG.loja}`;
 
 export const caminhoCartao = k => `/cartoes/${CONFIG.loja}/${k}`;
+// celular num formato só (igual ao servidor, se_priv.cel_normal): DDD + número, com o 9 do celular.
+// 997772264, 34 99777-2264, +55 34 99777-2264, 034..., com ou sem o 9: tudo vira 34997772264.
+export function celularNormal(tel) {
+  let d = String(tel || "").replace(/\D/g, "").replace(/^0+/, "");
+  if ((d.length === 12 || d.length === 13) && d.startsWith("55")) d = d.slice(2);
+  if (d.length === 8 || d.length === 9) d = "34" + d;
+  if (d.length === 10 && /[6-9]/.test(d[2])) d = d.slice(0, 2) + "9" + d.slice(2);
+  return /^[1-9][1-9]9\d{8}$/.test(d) || /^[1-9][1-9][2-5]\d{7}$/.test(d) ? d : null;
+}
 export async function chaveDoCelular(tel) {
-  const dig = String(tel).replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  const dig = celularNormal(tel);
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${CONFIG.loja}:${dig}`));
   return [...new Uint8Array(buf)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
 }
-export const celularValido = tel => /^\d{10,11}$/.test(String(tel).replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, ""));
+export const celularValido = tel => !!celularNormal(tel);
 
 // cartão salvo neste celular (no banco online, cartão antigo sem o segredo do celular não vale: pede o celular de novo)
 export const meuCartao = () => { if (online()) return cartaoLocal(); try { return JSON.parse(localStorage.getItem(LOCAL)); } catch { return null; } };
@@ -64,7 +73,7 @@ export async function criarCartao(nome, tel, promo = false) {
     return c;
   }
   const k = await chaveDoCelular(tel);
-  const final = String(tel).replace(/\D/g, "").slice(-4);
+  const final = celularNormal(tel).slice(-4);
   const atual = await lerUmaVez(caminhoCartao(k));
   if (!atual) await db.set(caminhoCartao(k), { nome: nome.trim().slice(0, 30), final, pontos: 0, visitas: 0, tSelo: 0, criado: Date.now() });
   const c = { k, nome: (atual?.nome || nome.trim()).slice(0, 30), final };
