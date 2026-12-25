@@ -17,10 +17,9 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="cardapio-dados.js"><link rel="modulepreload" href="equipe.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="avisos.js"><link rel="modulepreload" href="fiscal.js"><link rel="modulepreload" href="midia.js"><link rel="modulepreload" href="promos.js">
 <link rel="icon" href="img/chama-96.png">
 <link rel="apple-touch-icon" href="icone.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600..800&family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" href="fontes/figtree-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fontes/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 600 800; font-stretch: 100%; font-display: swap; src: url(fontes/bricolage-grotesque-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 600 800; font-stretch: 100%; font-display: swap; src: url(fontes/bricolage-grotesque-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 400 900; font-display: swap; src: url(fontes/figtree-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 400 900; font-display: swap; src: url(fontes/figtree-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }</style>
 <link rel="stylesheet" href="painel.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   .hero{padding:20px;border-radius:26px;background:radial-gradient(90% 120% at 100% 0%,rgba(232,216,26,.16),transparent 60%),var(--bg2);border:1px solid var(--line);margin-bottom:12px}
   .hero .big{font-family:var(--display);font-weight:900;font-size:44px;line-height:1;margin:8px 0 6px;letter-spacing:-.01em}
@@ -835,9 +834,20 @@ function desenharQR() {
   if (qrFeito) return; qrFeito = true;
   const g = document.getElementById("qrGrid");
   g.innerHTML = Array.from({ length: CONFIG.mesas }, (_, i) => `<div class="qr"><div class="code" id="qr${i + 1}"></div><b>Mesa ${i + 1}</b><span>${base}?mesa=${i + 1}</span><button class="btn sm" data-copy="${base}?mesa=${i + 1}">${ic("copy")} Copiar link</button></div>`).join("");
-  for (let i = 1; i <= CONFIG.mesas; i++) {
+  carregarQR().then(() => { for (let i = 1; i <= CONFIG.mesas; i++) {
     if (window.QRCode) new QRCode(document.getElementById("qr" + i), { text: `${base}?mesa=${i}`, width: 220, height: 220, colorDark: "#262626", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
-  }
+  } }).catch(() => {});
+}
+// a biblioteca dos QR codes só é baixada quando o dono abre Ajustes (não pesa na abertura do painel)
+let qrLib = null;
+function carregarQR() {
+  return qrLib ||= new Promise((ok, erro) => {
+    if (window.QRCode) return ok();
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+    s.onload = ok; s.onerror = () => { qrLib = null; erro(); };
+    document.head.appendChild(s);
+  });
 }
 document.addEventListener("click", async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); aviso("Link copiado"); } catch { aviso(b.dataset.copy); } });
 function desenharLinks() {
@@ -898,6 +908,7 @@ document.getElementById("limpar").onclick = async () => {
   if (Object.keys(contas).length) await db.patch("contas", nulos(contas));
   aviso("Tudo apagado");
 };
+addEventListener("mesas-mudou", () => { document.getElementById("mesasN").value = CONFIG.mesas; qrFeito = false; desenhar(); if (document.querySelector("#vAjustes.on, #vAjustes.ativo")) desenharQR(); });
 performance.mark("pronto");
 </script>
 <script>if(/[?&]tempo=1/.test(location.search))import("./tempo.js")</script>

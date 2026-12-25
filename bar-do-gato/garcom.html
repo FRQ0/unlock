@@ -597,6 +597,7 @@ document.getElementById("fOk").onclick = async () => {
     ganhos.forEach(x => delete fidCartoes[x.k]);
   } catch (e) { console.warn("Não deu para dar os pontos", e); }
 };
+addEventListener("mesas-mudou", () => desenhar());
 performance.mark("pronto");
 </script>
 <script>if(/[?&]tempo=1/.test(location.search))import("./tempo.js")</script>

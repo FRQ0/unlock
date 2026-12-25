@@ -368,11 +368,15 @@ const forcarLocal = localStorage.getItem("unlock-modo-local") === "1";
 export const db = SUPABASE && !forcarLocal ? await bancoSupabase(SUPABASE).catch(e => { console.warn("Banco online falhou, usando modo local", e); return bancoLocal(); }) : bancoLocal();
 
 // número de mesas: o dono escolhe em Ajustes → Mesas (config/mesas); vale para cliente, garçom e painel
-await new Promise(r => {
-  let ok = false; const fim = () => { if (!ok) { ok = true; r(); } };
-  try { db.on("config/mesas", v => { const n = Number(v); if (n >= 1 && n <= 200) CONFIG.mesas = Math.round(n); fim(); }); } catch { fim(); }
-  setTimeout(fim, 2500);
-});
+// Não espera o banco para abrir a tela: usa o último número guardado neste aparelho e atualiza
+// quando o banco responder (as telas de garçom e dono redesenham com o evento "mesas-mudou").
+const CHAVE_MESAS = `unlock-mesas:${CONFIG.loja}`;
+{ const n = Number(localStorage.getItem(CHAVE_MESAS)); if (n >= 1 && n <= 200) CONFIG.mesas = Math.round(n); }
+try { db.on("config/mesas", v => {
+  const n = Number(v); if (!(n >= 1 && n <= 200)) return;
+  const m = Math.round(n); try { localStorage.setItem(CHAVE_MESAS, String(m)); } catch {}
+  if (m !== CONFIG.mesas) { CONFIG.mesas = m; dispatchEvent(new Event("mesas-mudou")); }
+}); } catch {}
 export const salvarMesas = n => db.set("config/mesas", Math.max(1, Math.min(200, Math.round(Number(n) || 0))));
 
 // ---------- REGRAS DO NEGÓCIO ----------

@@ -87,7 +87,7 @@ export function iniciar(o) {
   opts = o || {};
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   el = document.createElement("div"); el.className = "vit"; el.hidden = true;
-  el.innerHTML = `<div class="mid"></div><div class="sombra"></div><img class="logo" src="img/logo.png" alt=""><div class="toque">Toque para pedir</div><div class="txt"></div>`;
+  el.innerHTML = `<div class="mid"></div><div class="sombra"></div><img class="logo" src="img/logo.webp" alt=""><div class="toque">Toque para pedir</div><div class="txt"></div>`;
   document.body.appendChild(el);
   mid = el.querySelector(".mid"); txt = el.querySelector(".txt");
   el.addEventListener("click", () => {

@@ -15,9 +15,8 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <link rel="apple-touch-icon" href="img/chama-192.png">
 <title>Bar do Gato · Cardápio da mesa</title>
 <link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="cardapio-dados.js"><link rel="modulepreload" href="fidelidade.js"><link rel="modulepreload" href="sugestao.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="midia.js">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600..800&family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" href="fontes/figtree-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fontes/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 600 800; font-stretch: 100%; font-display: swap; src: url(fontes/bricolage-grotesque-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 600 800; font-stretch: 100%; font-display: swap; src: url(fontes/bricolage-grotesque-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 400 900; font-display: swap; src: url(fontes/figtree-latin-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 400 900; font-display: swap; src: url(fontes/figtree-latin.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }</style>
 <style>
   :root{
     --bg:#262626; --bg2:#2E2E2E; --bg3:#383838; --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.16);
@@ -488,7 +487,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <div class="app" id="app">
 
   <!-- ================= INÍCIO ================= -->
-  <section class="screen on" id="sHome">
+  <section class="screen on" id="sHome"><script>document.getElementById("sHome").classList.add("ready")</script>
     <div class="bg-ph"></div>
     <video class="bg-video" id="bgVideo" autoplay muted loop playsinline hidden></video>
     <div class="fade" id="fade"></div>
@@ -503,7 +502,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
       <div class="hero">
         <div class="tag rise" style="--d:2">Frutal · MG</div>
         <div class="brand rise" style="--d:3">
-          <img class="logo" src="img/logo.png" alt="Bar do Gato">
+          <img class="logo" src="img/logo.webp" alt="Bar do Gato" width="440" height="491" fetchpriority="high">
           <h1>Bar do Gato<small>bar e espetinhos</small></h1>
         </div>
         <div class="welcome rise" style="--d:4">Peça direto da mesa,<br><em>sai da brasa pra você.</em></div>
@@ -675,7 +674,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 
   <div class="gate" id="gate" hidden>
     <div class="gbox">
-      <img src="img/logo.png" alt="Bar do Gato">
+      <img src="img/logo.webp" alt="Bar do Gato">
       <h2>Bem-vindo à <em>mesa <span class="mN">5</span></em></h2>
       <p id="gTexto">Diga seu nome e celular para abrir a <b>sua comanda</b>. Assim cada um da mesa pede pelo próprio celular e junta pontos no clube.</p>
       <input id="gNome" placeholder="Seu nome" maxlength="30" autocomplete="given-name">
