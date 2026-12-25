@@ -1211,7 +1211,7 @@ function desenharFid() {
 async function criarFid() {
   const nome = $("fNome").value.trim(), tel = $("fTel").value;
   if (nome.length < 2) { toast("Digite o seu nome"); $("fNome").focus(); return; }
-  if (!celularValido(tel)) { toast("Digite o celular com DDD"); $("fTel").focus(); return; }
+  if (!celularValido(tel)) { toast("Confira o número do celular"); $("fTel").focus(); return; }
   try {
     const c = await criarCartao(nome, tel, $("fPromo")?.checked);
     await marcarNaMesa(MESA, c);
@@ -1249,7 +1249,7 @@ function mostrarGate(forcar) { $("gate").hidden = !forcar && !!meuCartao(); if (
 async function abrirComanda() {
   const nome = $("gNome").value.trim(), tel = $("gTel").value;
   if (nome.length < 2) { toast("Digite o seu nome"); $("gNome").focus(); return; }
-  if (!celularValido(tel)) { toast("Digite o celular com DDD"); $("gTel").focus(); return; }
+  if (!celularValido(tel)) { toast("Confira o número do celular"); $("gTel").focus(); return; }
   const b = $("gOk"); b.disabled = true;
   try {
     const c = await criarCartao(nome, tel, $("gPromo")?.checked);
