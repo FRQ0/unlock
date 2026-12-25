@@ -240,8 +240,10 @@ async function bancoSupabase(cfg) {
     const fila = [];
     const p = (async () => {
       const mapa = new Map();
+      // a página pode já ter pedido esta coleção no começo do carregamento (SE_PRE, no <head>): aproveita a resposta
+      const pre = await globalThis.SE_PRE?.[col]; if (globalThis.SE_PRE) delete globalThis.SE_PRE[col];
       for (let de = 0; ; de += 1000) {
-        const { data, error } = await sb.get(`se_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}&order=caminho&offset=${de}&limit=1000`);
+        const { data, error } = de === 0 && Array.isArray(pre) ? { data: pre, error: null } : await sb.get(`se_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}&order=caminho&offset=${de}&limit=1000`);
         if (error) throw error;
         data.forEach(r => mapa.set(r.caminho.slice(col.length + 1), { v: r.valor, t: r.atualizado }));
         if (data.length < 1000) break;

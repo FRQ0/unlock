@@ -5,6 +5,7 @@
 if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementById("dbg");if(!d){d=document.createElement("pre");d.id="dbg";d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#300;color:#fff;font:11px monospace;white-space:pre-wrap";(document.body||document.documentElement).appendChild(d)}d.textContent+=t+"\n"};addEventListener("error",e=>m("ERRO: "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno));addEventListener("unhandledrejection",e=>m("PROMESSA: "+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}
 </script>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://qpeczcshneodlxqfqtso.supabase.co" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16110D">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,9 +16,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <link rel="apple-touch-icon" href="img/chama-192.png">
 <title>Sabor do Espeto · Cardápio da mesa</title>
 <link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="cardapio-dados.js"><link rel="modulepreload" href="fidelidade.js"><link rel="modulepreload" href="sugestao.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="midia.js">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600..800&family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>/* fontes no próprio site (antes vinham do Google: 2 servidores a mais para conectar) */@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:600 800;font-stretch:100%;font-display:swap;src:url(fontes/bricolage-latin.woff2) format("woff2")}@font-face{font-family:"Figtree";font-style:normal;font-weight:400 900;font-display:swap;src:url(fontes/figtree-latin.woff2) format("woff2")}</style>
 <style>
   :root{
     --bg:#16110D; --bg2:#201812; --bg3:#2A2018; --line:rgba(247,239,226,.09); --line2:rgba(247,239,226,.16);
@@ -104,7 +103,8 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .badge{font-family:var(--mono);font-size:9px;font-weight:700;padding:3px 6px;border-radius:6px;background:var(--lime);color:#16110D;letter-spacing:.06em}
 
   .rise{opacity:0;transform:translateY(22px)}
-  .ready .rise{animation:rise .8s var(--ease) forwards;animation-delay:calc(var(--d,0) * 90ms + 250ms)}
+  /* a entrada começa junto com a primeira pintura (antes esperava o JavaScript carregar e mais 250 ms) */
+  .rise{animation:rise .5s var(--ease) forwards;animation-delay:calc(var(--d,0) * 30ms)}
   @keyframes rise{to{opacity:1;transform:none}}
 
   /* ================= CARDÁPIO ================= */
@@ -209,6 +209,8 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
   .veil.on{opacity:1;pointer-events:auto}
   .sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;max-height:92dvh;overflow-y:auto;background:var(--bg2);border-top:1px solid var(--line2);border-radius:28px 28px 0 0;padding:10px 20px calc(20px + var(--safe-b));transform:translateY(105%);transition:transform .42s var(--ease);box-shadow:0 -20px 60px rgba(0,0,0,.5)}
   .sheet.on{transform:none}
+  /* na abertura, as telas e folhas escondidas não são montadas (abre mais rápido); no primeiro toque ou com o celular parado, monta tudo */
+  body:not(.solto) .screen:not(.on),body:not(.solto) .sheet:not(.on){content-visibility:hidden}
   .grab{position:relative;width:46px;height:5px;border-radius:9px;background:rgba(247,239,226,.35);margin:0 auto 16px;cursor:pointer}
   .grab::after{content:"";position:absolute;inset:-16px -70px}
   .sheet{overscroll-behavior:contain}
@@ -685,6 +687,8 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
       <div class="fine"><span data-i="shield"></span><span>Usamos seu nome e celular só para a sua comanda e o clube de pontos. Guardamos o nome e os 4 últimos dígitos; o celular inteiro, só se marcar promoções. Você pode apagar tudo quando quiser. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></span></div>
     </div>
   </div>
+  <script>/* celular sem comanda: mostra a entrada já na primeira pintura (o sistema confere de novo ao carregar) */
+  try { const c = JSON.parse(localStorage.getItem("unlock-fid:saborespeto")); if (!(c && c.k && c.s)) document.getElementById("gate").hidden = false; } catch { document.getElementById("gate").hidden = false; }</script>
 
   <div class="toast" id="toast"><span class="tk"><span data-i="check"></span></span><span id="toastTxt"></span></div>
 </div>
@@ -1293,6 +1297,9 @@ if (params.get("modo") === "tablet") {
   }).catch(e => console.warn("Vitrine não carregou", e));
 }
 requestAnimationFrame(() => $("sHome").classList.add("ready"));
+{ const soltar = () => document.body.classList.add("solto");
+  addEventListener("pointerdown", soltar, { once: true, capture: true }); addEventListener("keydown", soltar, { once: true, capture: true });
+  "requestIdleCallback" in window ? requestIdleCallback(soltar, { timeout: 2500 }) : setTimeout(soltar, 1200); }
 
 /* Fundo: vídeo real da fachada em loop, com esmaecimento na emenda */
 const fade = $("fade"), home = $("sHome");

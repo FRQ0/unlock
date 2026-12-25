@@ -5,6 +5,10 @@
 if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementById("dbg");if(!d){d=document.createElement("pre");d.id="dbg";d.style.cssText="position:fixed;left:0;right:0;bottom:0;z-index:99999;max-height:40vh;overflow:auto;margin:0;padding:8px;background:#300;color:#fff;font:11px monospace;white-space:pre-wrap";(document.body||document.documentElement).appendChild(d)}d.textContent+=t+"\n"};addEventListener("error",e=>m("ERRO: "+e.message+" @"+(e.filename||"").split("/").pop()+":"+e.lineno));addEventListener("unhandledrejection",e=>m("PROMESSA: "+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}
 </script>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://qpeczcshneodlxqfqtso.supabase.co" crossorigin>
+<script>/* já pede ao banco a lista da equipe enquanto o resto da página carrega (sistema.js aproveita a resposta) */
+if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZWN6Y3NobmVvZGx4cWZxdHNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjIzNDEsImV4cCI6MjEwOTgzODM0MX0.XTJJy9sS2KBs4CNblW6PT4OD5r0Jx30OTSUzmadDEFY";window.SE_PRE={equipe:fetch("https://qpeczcshneodlxqfqtso.supabase.co/rest/v1/se_no?select=caminho,valor,atualizado&loja=eq.saborespeto&colecao=eq.equipe&order=caminho&offset=0&limit=1000",{headers:{apikey:K,Authorization:"Bearer "+K}}).then(r=>r.ok?r.json():null).catch(()=>null)}}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#16110D">
 <link rel="manifest" href="app-equipe.json">
@@ -17,10 +21,8 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="cardapio-dados.js"><link rel="modulepreload" href="equipe.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="avisos.js"><link rel="modulepreload" href="fiscal.js"><link rel="modulepreload" href="midia.js"><link rel="modulepreload" href="promos.js">
 <link rel="icon" href="img/chama-96.png">
 <link rel="apple-touch-icon" href="icone.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600..800&family=Figtree:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>/* fontes no próprio site (antes vinham do Google: 2 servidores a mais para conectar) */@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:600 800;font-stretch:100%;font-display:swap;src:url(fontes/bricolage-latin.woff2) format("woff2")}@font-face{font-family:"Figtree";font-style:normal;font-weight:400 900;font-display:swap;src:url(fontes/figtree-latin.woff2) format("woff2")}</style>
 <link rel="stylesheet" href="painel.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
   .hero{padding:20px;border-radius:26px;background:radial-gradient(90% 120% at 100% 0%,rgba(204,147,56,.16),transparent 60%),var(--bg2);border:1px solid var(--line);margin-bottom:12px}
   .hero .big{font-family:var(--display);font-weight:900;font-size:44px;line-height:1;margin:8px 0 6px;letter-spacing:-.01em}
@@ -813,10 +815,15 @@ $p("peApagar").onclick = async () => {
 
 // plaquinhas
 const base = location.href.replace(/[^/]*$/, "");
-function desenharQR() {
+// gerador de QR (20 KB): só baixa quando abre as plaquinhas, e vem do próprio site (antes travava a abertura do painel)
+const carregarQR = () => window.QRCode ? Promise.resolve() : new Promise((ok, erro) => {
+  const s = document.createElement("script"); s.src = "vendor/qrcode.min.js"; s.onload = ok; s.onerror = erro; document.head.appendChild(s);
+});
+async function desenharQR() {
   if (qrFeito) return; qrFeito = true;
   const g = document.getElementById("qrGrid");
   g.innerHTML = Array.from({ length: CONFIG.mesas }, (_, i) => `<div class="qr"><div class="code" id="qr${i + 1}"></div><b>Mesa ${i + 1}</b><span>${base}?mesa=${i + 1}</span><button class="btn sm" data-copy="${base}?mesa=${i + 1}">${ic("copy")} Copiar link</button></div>`).join("");
+  await carregarQR().catch(() => {});
   for (let i = 1; i <= CONFIG.mesas; i++) {
     if (window.QRCode) new QRCode(document.getElementById("qr" + i), { text: `${base}?mesa=${i}`, width: 220, height: 220, colorDark: "#16110D", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
   }
