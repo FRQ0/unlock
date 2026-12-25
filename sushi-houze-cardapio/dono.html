@@ -259,7 +259,7 @@ hidratar();
 topo("Dono", CONFIG.nome);
 const F = folhas();
 let pedidos = {}, chamados = {}, esgotados = {}, contas = {}, qrFeito = false;
-abas(v => { if (v === "vAjustes") desenharQR(); document.body.classList.toggle("estq-on", v === "vEstoque"); medirTopo(); });
+abas(v => { if (v === "vAjustes") desenharQR(); if (v === "vEstoque" || v === "vDivulgar") extras(); document.body.classList.toggle("estq-on", v === "vEstoque"); medirTopo(); });
 // Queiroz Gestão: abas Estoque e Promoções (queiroz.js)
 function medirTopo() { document.documentElement.style.setProperty("--topH", (document.querySelector(".top")?.offsetHeight || 64) + "px"); }
 addEventListener("resize", medirTopo); medirTopo();
@@ -267,7 +267,8 @@ document.getElementById("irEstq").addEventListener("click", e => { e.preventDefa
 const extras = () => import("./queiroz.js").then(m => m.iniciar({ F, aviso, selo })).catch(e => console.warn("extras", e));
 
 entrar("dono", "Painel do dono", s => {
-  extras();
+  // Estoque e Promoções carregam quando a aba abre, ou alguns segundos depois que o painel já apareceu
+  setTimeout(extras, 4000);
   // gerente: o mesmo painel, sem os Ajustes
   if (s.papel !== "dono") { document.getElementById("navAjustes").remove(); document.getElementById("vAjustes").remove(); }
   db.on("pedidos", v => { pedidos = v || {}; desenhar(); });

@@ -9,7 +9,7 @@
 //  - Clube de pontos: o cartão é achado por um código feito com um segredo do servidor (HMAC), então não dá
 //    para descobrir o celular pelo código. Ninguém de fora lê os cartões. Pontos só mudam aqui, pelas regras.
 import crypto from "node:crypto";
-import { ler, gravarVarios, novoId, temCredencial, lerAntigo, pinAntigoConfere, apagarAntigo } from "./_banco.js";
+import { ler, gravarVarios, novoId, temCredencial, lerAntigo, pinAntigoConfere, apagarAntigo, sessaoDoEstoque, medirBanco } from "./_banco.js";
 import MENU from "../cardapio-dados.js";
 import { FID } from "../clube-regras.js";
 
@@ -440,6 +440,14 @@ async function migrar(loja) {
   return { ok: true, ...r };
 }
 
+// estoque dentro do painel: o dono ou o gerente já entrou com o PIN dele, então o estoque não pede outro
+async function estoque(loja, s) {
+  if (!s || s.tela !== "dono" || !PODE.dono.includes(s.papel)) throw new Erro("sem permissão", 403);
+  const r = await sessaoDoEstoque(loja === "sushihouse-teste" ? "teste" : "sushihouse");
+  if (!r?.token) throw new Error("estoque sem sessão");
+  return { ok: true, token: r.token };
+}
+
 // loja de teste: cria a equipe de exemplo (só na versão de teste)
 async function semearTeste(loja) {
   if (!PREVIA || loja !== "sushihouse-teste") throw new Erro("sem permissão", 403);
@@ -456,7 +464,10 @@ async function semearTeste(loja) {
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
-  if (req.method !== "POST") return res.status(405).json({ ok: false, v: "2026-12-24" });
+  // versão de teste: GET ?medir=1 mostra quanto tempo leva cada ida ao banco (nada é lido de ninguém)
+  if (req.method === "GET" && PREVIA && req.query?.medir) { try { return res.status(200).json({ ok: true, regiao: process.env.VERCEL_REGION || "", idas: await medirBanco(4) }); } catch (e) { return res.status(500).json({ ok: false }); } }
+  if (req.method !== "POST") return res.status(405).json({ ok: false, v: "2026-12-25" });
+  const t0 = Date.now();
   let b = req.body; if (typeof b === "string") { try { b = JSON.parse(b); } catch { b = null; } }
   if (!b || typeof b !== "object") return res.status(400).json({ ok: false, erro: "pedido inválido" });
   try {
@@ -474,10 +485,13 @@ export default async function handler(req, res) {
       case "resgatar": r = await resgatar(loja, await sessao(loja, b.token), b); break;
       case "aviso": r = await aviso(loja, b.acao === "desligar" ? null : await sessao(loja, b.token), b); break;
       case "arrumar": r = await arrumar(loja, await sessao(loja, b.token)); break;
+      case "estoque": r = await estoque(loja, await sessao(loja, b.token)); break;
       case "semear": r = await semearTeste(loja); break;
       case "migrar": r = await migrar(loja); break;
       default: throw new Erro("pedido inválido");
     }
+    res.setHeader("Server-Timing", `app;dur=${Date.now() - t0}`);
+    if (b.f === "entrar") console.log(`entrar ${Date.now() - t0} ms`);
     res.status(200).json(r);
   } catch (e) {
     const st = e instanceof Erro ? e.status : 500;

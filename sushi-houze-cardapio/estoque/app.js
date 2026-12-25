@@ -1,25 +1,28 @@
 // =====================================================================
 //  ESTOQUE · SUSHI HÖUZE (Queiroz Gestão) · tela
 //  Lê o cardápio e as contas fechadas do sistema do Sushi Höuze (Supabase, tabela sh_no, só leitura).
-//  Fica dentro do painel do dono e do gerente (dono.html → Estoque) e também no link antigo.
+//  Fica só dentro do painel do dono e do gerente (dono.html → Estoque), sem PIN próprio:
+//  o servidor do painel confere a entrada e entrega a sessão do estoque.
 //  O estoque fica no banco da Queiroz Gestão (Supabase, tabelas est_*), então
 //  vale igual em qualquer celular. Conta fechada no salão desconta o estoque
 //  pela ficha do prato, uma vez só. Sem internet, cai para "só neste aparelho".
 // =====================================================================
 import * as L from "./logica.js";
 import { dadosExemplo } from "./exemplo.js";
+// dentro do painel do dono e do gerente: a entrada do painel já conferiu quem é, então o estoque não pede PIN próprio
+import { CONFIG, servidor } from "../sistema.js";
 
 // dentro do sistema das mesas (…/estoque/) o cardápio está na pasta de cima; no link antigo, no endereço do sistema
-const SITE = /^sushi-houze-estoque/.test(location.hostname) ? "https://sushi-houze-cardapio.vercel.app/" : new URL("../", location.href).href;
+const SITE = new URL("./", location.href).href;
 
 // banco do estoque: tabelas est_* no Supabase (ver supabase/estoque.sql). Chave pública (anon): só lê e chama as funções.
 const SUPA = {
   url: "https://qpeczcshneodlxqfqtso.supabase.co",
   chave: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZWN6Y3NobmVvZGx4cWZxdHNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjIzNDEsImV4cCI6MjEwOTgzODM0MX0.XTJJy9sS2KBs4CNblW6PT4OD5r0Jx30OTSUzmadDEFY",
 };
-const LOJA = new URLSearchParams(location.search).get("loja") === "teste" ? "teste" : "sushihouse";
+const LOJA = CONFIG.loja === "sushihouse-teste" ? "teste" : "sushihouse";
 // loja do salão no banco do sistema das mesas (a versão de teste lê a loja de teste)
-const SALAO = LOJA === "teste" ? "sushihouse-teste" : "sushihouse";
+const SALAO = CONFIG.loja;
 const CHAVE = "qg-estoque:sushihouse";
 const CHAVE_SESSAO = "qg-estoque-sessao:" + LOJA;
 let token = localStorage.getItem(CHAVE_SESSAO) || "";
@@ -98,16 +101,28 @@ function recarregar(linhas) {
   S.insumos = T.insumos; S.fichas = T.fichas; S.movs = T.movs; S.cfg = T.cfg;
 }
 
+// chamada às funções do banco direto (sem a biblioteca de 220 KB): devolve { data, error } como antes
+async function rpc(fn, args) {
+  try {
+    const r = await fetch(`${SUPA.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: SUPA.chave, Authorization: `Bearer ${SUPA.chave}`, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+    const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch {}
+    return r.ok ? { data: j, error: null } : { data: null, error: { message: j?.message || `erro ${r.status}`, code: j?.code } };
+  } catch (e) { return { data: null, error: { message: String(e?.message || e) } }; }
+}
+// sessão do estoque: o servidor confere a entrada do painel (dono ou gerente) e entrega
+async function pedirSessao() {
+  const r = await servidor("estoque");
+  token = r.token; localStorage.setItem(CHAVE_SESSAO, token);
+}
 async function conectarSupabase() {
-  const { createClient } = await Promise.race([import("https://esm.sh/@supabase/supabase-js@2.49.4"), tempo(9000)]);
-  sb = createClient(SUPA.url, SUPA.chave, { auth: { persistSession: false } });
-  // sem PIN, o banco não mostra nem muda nada
+  sb = { rpc };
+  // sem sessão, o banco não mostra nem muda nada
   let linhas = null;
   if (token) {
     try { linhas = await Promise.race([lerTudo(), tempo(9000)]); }
     catch (e) { if (!/sessao/.test(e?.message || "")) throw e; token = ""; localStorage.removeItem(CHAVE_SESSAO); }
   }
-  if (!linhas) { const r = await pedirPin(); linhas = await lerTudo(); if (r.inicial) setTimeout(() => folhaPin(true), 600); }
+  if (!linhas) { await pedirSessao(); linhas = await lerTudo(); }
   // primeira vez: coloca os dados de exemplo (só um celular consegue)
   if (!linhas.some(r => r.caminho.startsWith("cfg/"))) {
     const E = dadosExemplo();
@@ -127,50 +142,9 @@ async function conectarSupabase() {
 function sessaoCaiu(error) {
   if (!/sessao/.test(error?.message || "")) return false;
   token = ""; localStorage.removeItem(CHAVE_SESSAO);
-  toast("Entre com o PIN de novo");
-  setTimeout(() => location.reload(), 1200);
+  toast("Reconectando o estoque… tente de novo em um instante");
+  pedirSessao().catch(e => console.warn(e));
   return true;
-}
-function pedirPin() {
-  return new Promise(ok => {
-    const t = document.createElement("div");
-    t.id = "tela-pin";
-    t.style.cssText = "position:fixed;inset:0;z-index:80;background:var(--fundo,#F4EFE6);display:flex;align-items:center;justify-content:center;padding:24px";
-    t.innerHTML = `<div style="width:100%;max-width:360px;text-align:center">
-      <div style="width:64px;height:64px;border-radius:18px;background:#FF6A3D;color:#0E1116;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px">QG</div>
-      <h3 style="margin:0 0 6px">Estoque · Sushi Höuze</h3>
-      <p class="exp" style="margin:0 0 18px">Digite o PIN do estoque para entrar.</p>
-      <div class="campo"><input id="pin-in" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="PIN" style="text-align:center;font-size:24px;letter-spacing:8px"></div>
-      <p id="pin-msg" class="sub" style="min-height:20px;color:var(--red,#d33)"></p>
-      <button class="btn lar" style="width:100%" id="pin-ok">Entrar</button></div>`;
-    document.body.appendChild(t);
-    const inp = t.querySelector("#pin-in"), msg = t.querySelector("#pin-msg"), b = t.querySelector("#pin-ok");
-    setTimeout(() => inp.focus(), 100);
-    const entrar = async () => {
-      const pin = inp.value.trim();
-      if (!/^\d{4,8}$/.test(pin)) { msg.textContent = "O PIN tem de 4 a 8 números"; return; }
-      b.disabled = true; msg.textContent = "";
-      const { data, error } = await sb.rpc("est_entrar", { p_loja: LOJA, p_pin: pin });
-      b.disabled = false;
-      if (error || !data) { msg.textContent = "Não consegui conferir. Veja a internet e tente de novo."; return; }
-      if (data.erro === "travado") { inp.value = ""; msg.textContent = `Muitas tentativas erradas. Tente de novo às ${hora(data.ate)}.`; return; }
-      if (data.erro) { inp.value = ""; msg.textContent = data.restam > 0 ? `PIN errado. Mais ${data.restam} ${data.restam === 1 ? "tentativa" : "tentativas"} antes de travar.` : "PIN errado."; return; }
-      token = data.token; localStorage.setItem(CHAVE_SESSAO, token);
-      t.remove(); ok(data);
-    };
-    b.onclick = entrar;
-    inp.addEventListener("keydown", e => { if (e.key === "Enter") entrar(); });
-  });
-}
-function folhaPin(inicial = false) {
-  abrir(`<h3>${inicial ? "Troque o PIN inicial" : "Trocar o PIN"}</h3>
-    <p class="exp">${inicial ? "Este é o PIN que veio pronto. Escolha um PIN só seu para o estoque." : "O PIN vale para todos os celulares. Quem estiver entrado em outro celular vai precisar do PIN novo."}</p>
-    <div class="campo"><label>PIN atual</label><input id="p-atual" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></div>
-    <div class="duas">
-      <div class="campo"><label>PIN novo (4 a 8 números)</label><input id="p-novo" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></div>
-      <div class="campo"><label>Repita o PIN novo</label><input id="p-rep" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off"></div>
-    </div>
-    <button class="btn lar" style="width:100%" data-act="salvar-pin">Salvar PIN novo</button>`);
 }
 
 // contas fechadas do salão: só leitura no banco do sistema das mesas (sh_no, a mesma leitura pública que as telas usam)
@@ -513,12 +487,11 @@ function desenharFicha() {
 }
 
 function folhaConfig() {
-  const onde = modo === "banco" ? "O estoque fica salvo no banco da Queiroz Gestão: abre igual em qualquer celular, só com o PIN." : "Sem conexão com o banco: o estoque está salvo só neste aparelho.";
+  const onde = modo === "banco" ? "O estoque fica salvo no banco da Queiroz Gestão: abre igual em qualquer celular, pela entrada do painel." : "Sem conexão com o banco: o estoque está salvo só neste aparelho.";
   abrir(`<h3>Ajustes</h3><p class="exp">${onde}</p>
     <div class="cfg-lin"><div><b>Descontar as contas do salão</b><span>Quando o garçom fecha a conta, cada prato com ficha sai do estoque sozinho. Conta só o que foi fechado depois de ligar. Só lê o sistema do salão, não muda nada nele.</span></div><button class="sw ${S.cfg.ligado ? "on" : ""}" data-act="ligar"></button></div>
     <div class="cfg-lin"><div><b>Avisar quando der para fazer</b><span>O prato entra em "acabando" com esta quantidade ou menos.</span></div>
       <div class="passo" style="margin:0;width:150px;height:48px"><button data-act="al-menos" style="width:38px;height:38px">−</button><b id="al">${S.cfg.alerta}</b><button data-act="al-mais" style="width:38px;height:38px">+</button></div></div>
-    ${modo === "banco" ? `<div class="linha-acoes" style="margin-top:6px"><button class="btn claro peq" data-act="pin">Trocar o PIN</button><button class="btn claro peq" data-act="sair">Sair deste celular</button></div>` : ""}
     <button class="btn claro" style="width:100%;margin-top:6px" data-act="exemplo">Voltar os dados de exemplo</button>
     <button class="btn red" style="width:100%;margin-top:8px" data-act="zerar">Zerar tudo e começar do zero</button>
     <p class="sub" style="margin-top:14px">Cardápio: ${fonteMenu === "ao vivo" ? "lido agora do sistema do Sushi Höuze" : "cópia guardada (não consegui ler o sistema agora)"}, ${MENU.length} itens.</p>`);
@@ -613,22 +586,6 @@ document.addEventListener("click", async e => {
       b.classList.toggle("on", on);
       if (await gravar(on ? { "cfg/ligado": true, "cfg/ligadoEm": Date.now() } : { "cfg/ligado": false }))
         toast(on ? "Ligado. Conta fechada no salão desconta sozinha." : "Desligado. Lance as saídas à mão.");
-    },
-    pin: () => folhaPin(false),
-    "salvar-pin": async () => {
-      const atual = $("#p-atual").value.trim(), novo = $("#p-novo").value.trim(), rep = $("#p-rep").value.trim();
-      if (!/^\d{4,8}$/.test(novo)) return toast("O PIN novo precisa ter de 4 a 8 números");
-      if (novo !== rep) return toast("Os dois PINs novos não são iguais");
-      const { data, error } = await sb.rpc("est_trocar_pin", { p_loja: LOJA, p_token: token, p_atual: atual, p_novo: novo });
-      if (error) { if (!sessaoCaiu(error)) toast("Não consegui trocar. Veja a internet e tente de novo."); return; }
-      if (data?.erro === "pin") return toast("O PIN atual está errado");
-      if (data?.erro) return toast("O PIN novo precisa ter de 4 a 8 números");
-      fechar(); toast("PIN trocado. Os outros celulares vão pedir o PIN novo.");
-    },
-    sair: async () => {
-      if (!confirm("Sair deste celular? Para entrar de novo vai precisar do PIN.")) return;
-      try { await sb.rpc("est_sair", { p_loja: LOJA, p_token: token }); } catch {}
-      token = ""; localStorage.removeItem(CHAVE_SESSAO); location.reload();
     },
     "al-mais": async () => { const v = Math.min(20, S.cfg.alerta + 1); $("#al").textContent = v; await gravar({ "cfg/alerta": v }); },
     "al-menos": async () => { const v = Math.max(0, S.cfg.alerta - 1); $("#al").textContent = v; await gravar({ "cfg/alerta": v }); },

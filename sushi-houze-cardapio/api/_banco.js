@@ -28,6 +28,14 @@ export async function gravarVarios(mapa) {
   if (!Object.keys(mapa).length) return;
   await rpc("sh_gravar", { p_mapa: mapa });
 }
+// sessão do estoque (tabelas est_*) para quem já entrou no painel do dono ou do gerente
+export const sessaoDoEstoque = loja => rpc("est_entrar_servidor", { p_loja: loja });
+// mede o tempo de ida e volta ao banco (só na versão de teste)
+export async function medirBanco(n = 3) {
+  const t = [];
+  for (let i = 0; i < n; i++) { const t0 = Date.now(); await ler("privado/sushihouse-teste/medida"); t.push(Date.now() - t0); }
+  return t;
+}
 // id no mesmo formato dos ids do Firebase (em ordem de criação)
 const CH = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";
 export function novoId() {

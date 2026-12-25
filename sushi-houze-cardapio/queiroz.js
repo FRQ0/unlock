@@ -1,8 +1,8 @@
 // Queiroz Gestão: abas extras do painel do dono do Sushi Höuze.
-//  * Estoque: o mesmo estoque ligado aos pratos (estoque/app.js), aqui dentro, com o PIN do estoque
+//  * Estoque: o mesmo estoque ligado aos pratos (estoque/app.js), aqui dentro, sem PIN próprio (vale a entrada do painel)
 //    e a baixa automática de cada conta fechada no salão.
 //  * Promoções: cada promoção com a imagem pronta para o canal do WhatsApp e o Instagram.
-import { CONFIG, esc, ic } from "./sistema.js";
+import { CONFIG, esc, ic, servidor } from "./sistema.js";
 import { ARTES, PRONTAS, arteURL, desenharPromo, paraBlob, fotoReduzida } from "./promos.js";
 
 const SUPA = {
@@ -51,11 +51,20 @@ function montarEstoque() {
 
 /* ======================= PROMOÇÕES ======================= */
 let sb = null;
-async function banco() {
-  if (sb) return sb;
-  const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.49.4");
-  sb = createClient(SUPA.url, SUPA.chave, { auth: { persistSession: false } });
-  return sb;
+// chamada às funções do banco direto (sem a biblioteca de 220 KB): devolve { data, error }
+async function rpc(fn, args) {
+  try {
+    const r = await fetch(`${SUPA.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { apikey: SUPA.chave, Authorization: `Bearer ${SUPA.chave}`, "Content-Type": "application/json" }, body: JSON.stringify(args) });
+    const t = await r.text(); let j = null; try { j = t ? JSON.parse(t) : null; } catch {}
+    return r.ok ? { data: j, error: null } : { data: null, error: { message: j?.message || `erro ${r.status}` } };
+  } catch (e) { return { data: null, error: { message: String(e?.message || e) } }; }
+}
+async function banco() { return sb ??= { rpc }; }
+// sessão do estoque pela entrada do painel (o servidor confere se é o dono ou o gerente)
+async function sessaoEstoque(nova) {
+  let t = nova ? "" : localStorage.getItem(CHAVE_SESSAO) || "";
+  if (!t) { t = (await servidor("estoque")).token; localStorage.setItem(CHAVE_SESSAO, t); }
+  return t;
 }
 const CHAVE_LOCAL = `qg-promos:${CONFIG.loja}`;
 const limpar = lista => lista.map(({ id, titulo, chamada, texto, arte, foto }) => ({ id, titulo, chamada: chamada || "", texto, arte: arte || "combo", ...(foto ? { foto } : {}) }));
@@ -72,11 +81,10 @@ async function lerPromos() {
 }
 async function gravarPromos(lista) {
   const valor = { lista: limpar(lista) };
-  const token = localStorage.getItem(CHAVE_SESSAO) || "";
-  if (!token) { const e = new Error("pin"); e.pin = true; throw e; }
-  const { data, error } = await (await banco()).rpc("est_promos_gravar", { p_loja: CONFIG.loja, p_token: token, p_valor: valor });
+  const salvar = async nova => (await banco()).rpc("est_promos_gravar", { p_loja: CONFIG.loja, p_token: await sessaoEstoque(nova), p_valor: valor });
+  let { data, error } = await salvar(false);
+  if (error && /sessao/i.test(error.message)) ({ data, error } = await salvar(true));
   if (error) {
-    if (/sessao/i.test(error.message)) { localStorage.removeItem(CHAVE_SESSAO); const e = new Error("pin"); e.pin = true; throw e; }
     if (/grande/i.test(error.message)) throw new Error("As fotos ficaram pesadas demais. Volte alguma promoção para a ilustração e tente de novo.");
     throw new Error("Não consegui salvar. Confira a internet e tente de novo.");
   }
