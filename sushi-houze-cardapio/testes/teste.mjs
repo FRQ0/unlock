@@ -24,6 +24,10 @@ r = await chamar({ f: "entrar", uid: "g1", tela: "garcom", pin: "1111" }); asser
 r = await chamar({ f: "entrar", uid: "c1", tela: "garcom", pin: "2222" }); assert.equal(r.st, 403, "cozinha não entra na tela do garçom");
 r = await chamar({ f: "entrar", uid: "c1", tela: "cozinha", pin: "2222" }); const C = r.token; assert.ok(C);
 r = await chamar({ f: "entrar", uid: "dono", tela: "dono", pin: "1234" }); const D = r.token; assert.ok(D);
+// estoque sem PIN próprio: só quem entrou no painel do dono (dono ou gerente) recebe a sessão do estoque
+r = await chamar({ f: "estoque", token: D }); assert.equal(r.token, "est-teste");
+r = await chamar({ f: "estoque", token: G }); assert.equal(r.st, 403, "garçom não abre o estoque");
+r = await chamar({ f: "estoque" }); assert.equal(r.st, 403, "sem entrar não abre o estoque");
 // sessão forjada
 r = await chamar({ f: "gravar", token: G.slice(0, -2) + "xx", ops: [{ c: "pedidos", v: {}, novo: true }] }); assert.equal(r.st, 401);
 // cliente: pedido para o garçom com preço falso -> servidor põe o preço certo

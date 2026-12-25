@@ -29,6 +29,7 @@ export async function fetchFalso(url, op = {}) {
     estado.chamadas.push(fn);
     if (b.p_chave !== CHAVE) return resp({ message: "chave inválida" }, 400);
     try {
+      if (fn === "est_entrar_servidor") return resp(["sushihouse", "teste"].includes(b.p_loja) ? { token: "est-" + b.p_loja } : null);
       if (fn === "sh_ler") { conferir(b.p_cam); return resp(pegar(b.p_cam) ?? null); }
       if (fn === "sh_gravar") {
         const ks = Object.keys(b.p_mapa).sort(); ks.forEach(conferir);
