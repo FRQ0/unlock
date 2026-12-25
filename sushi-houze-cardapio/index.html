@@ -81,6 +81,10 @@
   .gate p{text-align:center;color:var(--mute);font-size:14px;line-height:1.45;margin:8px 6px 16px}
   .gate .fine{align-items:flex-start;text-align:left;line-height:1.45;font-size:11.5px}
   .gate .fine a,.fine a{color:var(--ink);text-decoration:underline}
+  .gate .gpromo{display:flex;gap:10px;align-items:flex-start;margin:12px 2px 0;font-size:13px;line-height:1.4;color:var(--ink);text-align:left;cursor:pointer}
+  .gate .gpromo[hidden]{display:none}
+  .gate .gpromo input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--lime)}
+  .gate .gpromo small{color:var(--mute)}
   .gate .pular{display:block;margin:12px auto 0;font-size:13px;color:var(--mute);text-decoration:underline;background:none;border:0}
 
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
@@ -635,11 +639,12 @@
     <div class="gbox" role="dialog" aria-modal="true" aria-labelledby="gTit">
       <img class="glogo" src="logo.png" alt="Sushi Höuze">
       <h2 id="gTit">Bem-vindo à <em>mesa <span class="mN">5</span></em></h2>
-      <p>Coloque seu nome e WhatsApp e entre no <b>clube de pontos</b>: a cada R$ 1 gasto você ganha pontos e troca por prêmios.</p>
-      <div class="fform"><input id="gNome" placeholder="Seu nome" maxlength="30" autocomplete="given-name"><input id="gTel" placeholder="WhatsApp com DDD" inputmode="tel" maxlength="16" autocomplete="tel"></div>
+      <p>Coloque seu nome e WhatsApp e entre no <b>clube de pontos</b>: a cada R$ 1 gasto você ganha pontos e troca por prêmios. É opcional: dá para pedir e abrir a comanda sem isso.</p>
+      <div class="fform"><input id="gNome" placeholder="Seu nome" maxlength="30" autocomplete="given-name"><input id="gTel" placeholder="Seu WhatsApp" inputmode="tel" maxlength="20" autocomplete="tel"></div>
+      <label class="gpromo" id="gPromoL" hidden><input type="checkbox" id="gPromo"><span>Quero também receber promoções no canal do WhatsApp <small>(opcional)</small></span></label>
       <button class="big" id="gOk" onclick="entrarGate()">Entrar e ganhar pontos <span data-i="arrow"></span></button>
       <div class="fine"><span data-i="shield"></span><span>Usamos seu nome e WhatsApp só para o clube de pontos. Guardamos o primeiro nome e os 4 últimos dígitos, nunca o número inteiro. Você pode apagar tudo quando quiser. <a href="privacidade.html" target="_blank" rel="noopener">Como cuidamos dos seus dados</a></span></div>
-      <button class="pular" onclick="pularGate()">Agora não, só ver o cardápio</button>
+      <button class="pular" onclick="pularGate()">Pular e abrir a comanda sem cadastro</button>
     </div>
   </div>
 
@@ -1097,7 +1102,7 @@ function desenharFid() {
   const catalogo = q => `<div class="cat-t">Prêmios</div><div class="cat">${CATALOGO.map(p => linhaPremio(p, n, q, !!c)).join("")}</div>`;
   if (!c) {
     el.innerHTML = `<p class="sub">A cada <b>R$ 1</b> gasto você ganha <b>${pts(FID.pontosPorReal || 1)}</b> e troca por prêmios. O primeiro sai com ${pts(MAIS_BARATO?.pontos || 0)}. Leva 10 segundos, sem baixar nada.</p>
-      <div class="fform"><input id="fNome" placeholder="Seu nome" maxlength="30" autocomplete="given-name"><input id="fTel" placeholder="Seu celular com DDD" inputmode="tel" maxlength="16" autocomplete="tel"></div>
+      <div class="fform"><input id="fNome" placeholder="Seu nome" maxlength="30" autocomplete="given-name"><input id="fTel" placeholder="Seu celular" inputmode="tel" maxlength="20" autocomplete="tel"></div>
       <button class="big" onclick="criarFid()">Entrar no clube ${ic("arrow")}</button>
       <div class="fine">${ic("shield")}Guardamos só o seu primeiro nome, os 4 últimos dígitos do celular e os seus pontos, só para o clube. Ninguém mais vê, e você pode apagar quando quiser. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></div>
       ${catalogo(null)}
@@ -1121,7 +1126,7 @@ function desenharFid() {
 async function criarFid() {
   const nome = $("fNome").value.trim(), tel = $("fTel").value;
   if (nome.length < 2) { toast("Digite o seu nome"); $("fNome").focus(); return; }
-  if (!celularValido(tel)) { toast("Digite o celular com DDD"); $("fTel").focus(); return; }
+  if (!celularValido(tel)) { toast("Confira o número do celular"); $("fTel").focus(); return; }
   try {
     const c = await criarCartao(nome, tel);
     await marcarNaMesa(MESA, c);
@@ -1145,18 +1150,20 @@ function mostrarGate(forcar) {
   let pulou = false; try { pulou = sessionStorage.getItem(`gate-pulou:${MESA}`) === "1"; } catch {}
   g.hidden = !forcar && (!!meuCartao() || pulou);
   g.querySelectorAll(".mN").forEach(e => e.textContent = MESA);
+  $("gPromoL").hidden = !CONFIG.canalWhatsApp;
   if (!g.hidden) setTimeout(() => $("gNome").focus(), 350);
 }
 function pularGate() { try { sessionStorage.setItem(`gate-pulou:${MESA}`, "1"); } catch {} $("gate").hidden = true; }
 async function entrarGate() {
   const nome = $("gNome").value.trim(), tel = $("gTel").value;
   if (nome.length < 2) { toast("Digite o seu nome"); $("gNome").focus(); return; }
-  if (!celularValido(tel)) { toast("Digite o WhatsApp com DDD"); $("gTel").focus(); return; }
+  if (!celularValido(tel)) { toast("Confira o número do WhatsApp"); $("gTel").focus(); return; }
   const b = $("gOk"); b.disabled = true;
   try {
     const c = await criarCartao(nome, tel);
     await marcarNaMesa(MESA, c);
     $("gate").hidden = true; ouvirCartao();
+    if ($("gPromo").checked && CONFIG.canalWhatsApp) open(CONFIG.canalWhatsApp, "_blank");   // promoções: só se a pessoa marcou
     navigator.vibrate?.([12, 40, 12]); toast(`Pronto, ${c.nome.split(" ")[0]}! Os pontos entram quando fechar a conta`);
   } catch (e) { console.warn(e); toast(e.status && e.status < 500 ? e.message : "Não deu para entrar agora. Tente de novo"); }
   b.disabled = false;

@@ -7,6 +7,7 @@
 // O banco guarda só o primeiro nome, os 4 últimos dígitos e os pontos. Pontos só mudam pelo servidor.
 import { CONFIG, ITEM, db, servidor } from "./sistema.js";
 import { FID } from "./clube-regras.js";
+import { normalizarCelular, celularOk } from "./celular.js";
 export { FID };
 
 // catálogo pronto para a tela: só itens que existem no cardápio, do mais barato ao mais caro
@@ -20,13 +21,13 @@ const LOCAL = `unlock-fid:${CONFIG.loja}`;
 const online = () => db.modo !== "local";
 
 export const caminhoCartao = k => `/cartoes/${CONFIG.loja}/${k}`;
-const digitos = tel => String(tel).replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+const digitos = tel => normalizarCelular(tel);
 // só no modo local (demonstração sem banco): no online quem faz o código é o servidor
 export async function chaveDoCelular(tel) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${CONFIG.loja}:${digitos(tel)}`));
   return [...new Uint8Array(buf)].slice(0, 16).map(b => b.toString(16).padStart(2, "0")).join("");
 }
-export const celularValido = tel => /^\d{10,11}$/.test(digitos(tel));
+export const celularValido = tel => celularOk(tel);
 
 // cartão salvo neste celular: { k, s (segredo deste aparelho), nome, final }. Cartão antigo, sem segredo, pede o celular de novo.
 export const meuCartao = () => { try { const c = JSON.parse(localStorage.getItem(LOCAL)); return c && (c.s || !online()) ? c : null; } catch { return null; } };

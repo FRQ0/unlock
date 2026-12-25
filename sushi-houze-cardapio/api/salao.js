@@ -12,6 +12,7 @@ import crypto from "node:crypto";
 import { ler, gravarVarios, novoId, temCredencial, lerAntigo, pinAntigoConfere, apagarAntigo, sessaoDoEstoque, medirBanco } from "./_banco.js";
 import MENU from "../cardapio-dados.js";
 import { FID } from "../clube-regras.js";
+import { normalizarCelular, celularOk, formasAntigas } from "../celular.js";
 
 const PREVIA = process.env.VERCEL_ENV === "preview" || process.env.VERCEL_ENV === "development";
 // na versão de teste só existe a loja de teste: nada dos dados reais é tocado
@@ -41,7 +42,7 @@ const igual = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Stri
 const limpo = (v, n) => typeof v === "string" ? v.replace(/[<>&"'`\\]/g, "").replace(/\s+/g, " ").trim().slice(0, n) : "";
 const primeiroNome = v => limpo(v, 30).split(" ")[0].slice(0, 20);
 const comparavel = v => primeiroNome(v).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-const digitos = tel => String(tel || "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+const digitos = tel => normalizarCelular(tel);
 const mesaOk = m => { const s = String(m ?? "").replace(/\D/g, ""); const n = +s; if (!s || s.length > 3 || n < 1 || n > MESAS_MAX) throw new Erro("mesa inválida"); return String(n); };
 const uidOk = id => { if (typeof id !== "string" || !/^[A-Za-z0-9_-]{2,40}$/.test(id)) throw new Erro("pessoa inválida"); return id; };
 const idOk = id => { if (typeof id !== "string" || !/^[A-Za-z0-9_-]{4,40}$/.test(id)) throw new Erro("id inválido"); return id; };
@@ -282,6 +283,12 @@ const valendo = c => (!c || vencido(c)) ? 0 : Math.max(0, Math.floor(saldo(c)));
 const JANELA = (FID.intervaloHoras || 12) * 3600e3;
 const publicoCartao = (k, c, staff) => ({ k, nome: primeiroNome(c.nome), pontos: valendo(c), bruto: saldo(c), tSelo: c.tSelo || 0, visitas: c.visitas || 0, resgates: c.resgates || 0, ...(staff || c.final ? { final: c.final || "" } : {}) });
 
+// dois cartões do mesmo celular viram um: soma pontos, visitas e trocas; vale a última visita
+function juntarCartoes(a, b) {
+  if (!a) return { ...b };
+  return { ...a, pontos: valendo(a) + valendo(b), visitas: (a.visitas || 0) + (b.visitas || 0), resgates: (a.resgates || 0) + (b.resgates || 0),
+    tSelo: Math.max(a.tSelo || 0, b.tSelo || 0), criado: Math.min(a.criado || Date.now(), b.criado || Date.now()), seg: { ...(b.seg || {}), ...(a.seg || {}) } };
+}
 async function cartaoDoCliente(loja, k, s) {
   if (typeof k !== "string" || !/^[0-9a-f]{32}$/.test(k) || typeof s !== "string" || s.length < 32 || s.length > 100) throw new Erro("cartão inválido", 401);
   const c = await ler(`cartoes/${loja}/${k}`);
@@ -292,22 +299,31 @@ async function cartao(loja, b) {
   const acao = b.acao;
   if (acao === "abrir") {
     const dig = digitos(b.tel);
-    if (!/^\d{10,11}$/.test(dig)) throw new Erro("celular inválido");
+    if (!celularOk(dig)) throw new Erro("celular inválido");
     const nome = primeiroNome(b.nome);
     if (nome.length < 2) throw new Erro("nome inválido");
     if (!(await dentroDoLimite(loja, `cel:${dig}`, 8, 3600e3)) || !(await dentroDoLimite(loja, "abrir", 300, 3600e3))) throw new Erro("muitas tentativas, tente mais tarde", 429);
     const k = chaveCartao(loja, dig), cam = `cartoes/${loja}/${k}`;
-    let apagarDoFirebase = null;
+    const apagarDoFirebase = [];
     let c = await ler(cam);
     const mapa = {};
-    if (!c) {
-      const ka = await chaveAntiga(loja, dig);
-      let antigo = await ler(`cartoes/${loja}/${ka}`);
-      if (antigo) mapa[`cartoes/${loja}/${ka}`] = null;
-      else { antigo = await lerAntigo(`cartoes/${loja}/${ka}`); if (antigo) apagarDoFirebase = `cartoes/${loja}/${ka}`; }   // ainda no Firebase
-      if (antigo) c = { ...antigo };
-    }
     if (c && comparavel(c.nome) !== comparavel(nome)) throw new Erro("Esse celular já está no clube com outro nome. Fale com o garçom", 409);
+    // o mesmo celular pode ter sido guardado de outro jeito (sem o 9, ou com o código antigo): junta tudo num cartão só
+    // (tudo lido de uma vez; o banco antigo, que é mais lento, só quando o cartão ainda não existe aqui)
+    const velhos = [];
+    for (const d of [dig, ...formasAntigas(dig)]) {
+      if (d !== dig) velhos.push({ banco: true, cam: `cartoes/${loja}/${chaveCartao(loja, d)}` });
+      const ka = `cartoes/${loja}/${await chaveAntiga(loja, d)}`;
+      velhos.push({ banco: true, cam: ka });
+      if (!c) velhos.push({ banco: false, cam: ka });
+    }
+    const achados = await Promise.all(velhos.map(v => (v.banco ? ler(v.cam) : lerAntigo(v.cam)).catch(() => null)));
+    velhos.forEach((v, i) => {
+      const antigo = achados[i];
+      if (!antigo || (antigo.nome && comparavel(antigo.nome) !== comparavel(nome))) return;
+      c = juntarCartoes(c, antigo);
+      if (v.banco) mapa[v.cam] = null; else apagarDoFirebase.push(v.cam);
+    });
     const s = aleatorio(24), seg = { ...(c?.seg || {}) };
     seg[sha(s).slice(0, 40)] = Date.now();
     const ordem = Object.entries(seg).sort((a, z) => z[1] - a[1]).slice(0, 5);
@@ -316,7 +332,7 @@ async function cartao(loja, b) {
     delete c.selos;
     mapa[cam] = c;
     await gravarVarios(mapa);
-    if (apagarDoFirebase) await apagarAntigo(apagarDoFirebase);   // o cartão sai do banco antigo (que qualquer um lia)
+    for (const cam2 of apagarDoFirebase) await apagarAntigo(cam2);   // o cartão sai do banco antigo (que qualquer um lia)
     return { ok: true, k, s, cartao: publicoCartao(k, c, false) };
   }
   if (acao === "ler") { const c = await cartaoDoCliente(loja, b.k, b.s); return { ok: true, cartao: publicoCartao(b.k, c, false) }; }

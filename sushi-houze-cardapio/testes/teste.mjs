@@ -84,6 +84,16 @@ assert.equal(arvore.cartoes[L][A.k].pontos, 20);
 const premio = Object.values(arvore.lojas[L].pedidos).find(p => p.itens[0].preco === 0);
 assert.ok(premio && premio.itens[0].obs.includes("Ana") && !premio.itens[0].obs.includes("Souza"));
 r = await chamar({ f: "resgatar", token: G, mesa: "5", k: A.k, id: "c09" }); assert.equal(r.ok, false);
+// o mesmo celular digitado de outro jeito cai no mesmo cartão, com os mesmos pontos
+for (const tel of ["998765432", "+55 34 99876-5432", "5534998765432", "034 99876-5432"]) {
+  r = await chamar({ f: "cartao", acao: "abrir", nome: "Ana", tel }); assert.equal(r.k, A.k, `mesmo cartão para ${tel}`); assert.equal(r.cartao.pontos, 20);
+}
+r = await chamar({ f: "cartao", acao: "abrir", nome: "Ana", tel: "349977722264" }); assert.equal(r.st, 400, "número com dígito a mais não entra");
+// cartão guardado antes sem o 9 (34 9111-3333) é achado e juntado com quem digita 99111-3333
+const sem9 = crypto.createHash("sha256").update(`${L}:3491113333`).digest().subarray(0, 16).toString("hex");
+estado.antigo.cartoes = { [L]: { [sem9]: { nome: "Dani", final: "3333", pontos: 50, tSelo: Date.now() - 864e5, visitas: 1 } } };
+r = await chamar({ f: "cartao", acao: "abrir", nome: "Dani", tel: "991113333" }); assert.equal(r.cartao.pontos, 50, "pontos do cartão sem o 9 vêm junto");
+assert.equal(estado.antigo.cartoes[L][sem9], undefined);
 // cartão antigo (código = SHA do celular, com selos) vem junto ao entrar de novo
 const velha = crypto.createHash("sha256").update(`${L}:34991112222`).digest().subarray(0, 16).toString("hex");
 estado.antigo.cartoes = { [L]: { [velha]: { nome: "Carlos Lima", final: "2222", selos: 3, tSelo: Date.now() - 864e5, visitas: 3 } } };
