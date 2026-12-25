@@ -79,7 +79,8 @@ async function errou(loja, uid) {
   } else await gravarVarios({ [cam]: { ...t, falhas } });
 }
 const acertou = (loja, uid) => gravarVarios({ [`privado/${loja}/travas/${uid}`]: null });
-const registro = (loja, quem, acao, det = "") => gravarVarios({ [`privado/${loja}/registro/${novoId()}`]: { t: Date.now(), quem: String(quem || "").slice(0, 40), acao, det: String(det).slice(0, 200) } }).catch(() => {});
+const linhaRegistro = (quem, acao, det = "") => ({ t: Date.now(), quem: String(quem || "").slice(0, 40), acao, det: String(det).slice(0, 200) });
+const registro = (loja, quem, acao, det = "") => gravarVarios({ [`privado/${loja}/registro/${novoId()}`]: linhaRegistro(quem, acao, det) }).catch(() => {});
 
 // ---------- sessão da equipe (assinada, sem guardar no banco) ----------
 function criarSessao(loja, uid, papel, tela, t) {
@@ -196,25 +197,31 @@ async function gravar(loja, b) {
 async function entrar(loja, b) {
   const uid = uidOk(String(b.uid || "")), tela = String(b.tela || "");
   if (!PODE[tela]) throw new Erro("tela inválida");
-  const ate = await travado(loja, uid);
+  // tudo o que precisa ler vai numa leva só (cada ida ao banco custa tempo)
+  const camLim = `privado/${loja}/limite/${sha("entrar").slice(0, 32)}`, janela = Math.floor(Date.now() / (10 * 60e3));
+  let [trava, lim, migrado, seg, pub] = await Promise.all([ler(`privado/${loja}/travas/${uid}`), ler(camLim), ler(`privado/${loja}/sistema/migrado`), ler(`segredos/${loja}/${uid}`), ler(`lojas/${loja}/equipe/${uid}`)]);
+  const ate = trava && trava.ate > Date.now() ? trava.ate : 0;
   if (ate) throw new Erro(`Muitas tentativas erradas. Tente de novo às ${new Date(ate).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}`, 429);
-  if (!(await dentroDoLimite(loja, "entrar", 120, 10 * 60e3))) throw new Erro("muitas tentativas, espere uns minutos", 429);
+  const n = lim && lim.j === janela ? lim.n : 0;
+  if (n >= 120) throw new Erro("muitas tentativas, espere uns minutos", 429);
   // primeira entrada depois da mudança: traz do Firebase a equipe, os esgotados, os pedidos e as contas (uma vez só)
-  if (!(await ler(`privado/${loja}/sistema/migrado`))) await migrar(loja);
-  let [seg, pub] = await Promise.all([ler(`segredos/${loja}/${uid}`), ler(`lojas/${loja}/equipe/${uid}`)]);
+  if (!migrado) { await migrar(loja); [seg, pub] = await Promise.all([ler(`segredos/${loja}/${uid}`), ler(`lojas/${loja}/equipe/${uid}`)]); }
+  const mapa = { [camLim]: { j: janela, n: n + 1 } };
   // primeira entrada depois da mudança do Firebase: confere o PIN no banco antigo e já guarda embaralhado aqui
   if (!seg && pub && PODE[tela].includes(pub.papel) && /^\d{4}$/.test(String(b.pin || "")) && await pinDoFirebase(loja, uid, pub.papel, String(b.pin))) {
     seg = { papel: pub.papel, t: pub.t, pinHash: embaralhar(String(b.pin)) };
-    await gravarVarios({ [`segredos/${loja}/${uid}`]: seg });
-    await registro(loja, uid, "PIN trazido do Firebase");
+    mapa[`segredos/${loja}/${uid}`] = seg;
+    mapa[`privado/${loja}/registro/${novoId()}`] = linhaRegistro(uid, "PIN trazido do Firebase");
   }
   if (!pub || !PODE[tela].includes(pub.papel) || !seg || seg.papel !== pub.papel || !pinConfere(seg, b.pin)) {
+    await gravarVarios(mapa);
     await errou(loja, uid); await registro(loja, uid, "pin errado", tela);
     throw new Erro("PIN errado", 403);
   }
-  await acertou(loja, uid);
-  if (typeof seg.pin === "string") await gravarVarios({ [`segredos/${loja}/${uid}/pinHash`]: embaralhar(seg.pin), [`segredos/${loja}/${uid}/pin`]: null, [`segredos/${loja}/${uid}/prova`]: null });
-  await registro(loja, uid, "entrou", tela);
+  if (trava) mapa[`privado/${loja}/travas/${uid}`] = null;
+  if (typeof seg.pin === "string" && !mapa[`segredos/${loja}/${uid}`]) mapa[`segredos/${loja}/${uid}`] = { ...seg, pin: undefined, prova: undefined, pinHash: embaralhar(seg.pin) };
+  mapa[`privado/${loja}/registro/${novoId()}`] = linhaRegistro(uid, "entrou", tela);
+  await gravarVarios(JSON.parse(JSON.stringify(mapa)));
   return { ok: true, token: criarSessao(loja, uid, pub.papel, tela, pub.t), uid, nome: pub.nome, papel: pub.papel, t: pub.t };
 }
 // o Firebase antigo só aceitava gravar em /entradas com o PIN certo. Para confiar nisso, primeiro confere
