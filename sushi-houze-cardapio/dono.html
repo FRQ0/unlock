@@ -326,7 +326,7 @@ document.getElementById("psSalvar").onclick = async () => {
   try {
     await salvarPessoa(editando, { nome, papel: ehDono ? "dono" : cargo, pin: pin || null }, prova);
     F.fechar(); aviso(ehDono ? "PIN de dono trocado" : novo ? `${nome} entrou na equipe` : `${nome} atualizado`);
-  } catch (e) { console.warn(e); aviso("PIN de dono errado. Nada foi mudado"); }
+  } catch (e) { console.warn(e); aviso(e.status === 403 ? "PIN de dono errado. Nada foi mudado" : `${(e.message || "Não deu agora").replace(/^./, c => c.toUpperCase())}. Nada foi mudado`); }
   b.disabled = false;
 };
 document.getElementById("psTirar").onclick = async () => {
@@ -334,7 +334,7 @@ document.getElementById("psTirar").onclick = async () => {
   if (!pinOk(prova)) return aviso("Digite o seu PIN de dono para confirmar");
   if (!confirm(`Tirar ${p.nome} da equipe? O aparelho dela sai na hora.`)) return;
   try { await tirarPessoa(editando, prova); F.fechar(); aviso(`${p.nome} saiu da equipe`); }
-  catch (e) { console.warn(e); aviso("PIN de dono errado. Nada foi mudado"); }
+  catch (e) { console.warn(e); aviso(e.status === 403 ? "PIN de dono errado. Nada foi mudado" : `${(e.message || "Não deu agora").replace(/^./, c => c.toUpperCase())}. Nada foi mudado`); }
 };
 
 const minutos = ms => { if (!isFinite(ms) || ms <= 0) return "–"; const m = Math.round(ms / 60000); return m < 1 ? "<1 min" : `${m} min`; };

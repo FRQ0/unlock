@@ -185,7 +185,11 @@ export async function entrar(papel, titulo, aoEntrar) {
 
   // 1. quem é você?
   async function escolher() {
-    const eq = ordenarEquipe(await lerUma("equipe") || {}).filter(([, p]) => PODE[papel].includes(p.papel));
+    let eq = ordenarEquipe(await lerUma("equipe") || {}).filter(([, p]) => PODE[papel].includes(p.papel));
+    // banco novo ainda vazio: pede ao servidor para trazer a equipe do banco antigo (só acontece uma vez)
+    if (!eq.length && db.modo !== "local") {
+      try { const r = await servidor("migrar"); if (!r.ja) { await new Promise(ok => setTimeout(ok, 800)); eq = ordenarEquipe(await lerUma("equipe") || {}).filter(([, p]) => PODE[papel].includes(p.papel)); } } catch {}
+    }
     if (!eq.length) {
       gate.innerHTML = cab + `<p>Ninguém da equipe pode entrar aqui ainda. O dono cadastra as pessoas no painel dele, em <b>Ajustes → Equipe</b>.</p>${botaoInstalar("btn sm")}${voltarHub()}`;
       return;
