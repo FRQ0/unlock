@@ -191,7 +191,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 
 <script type="module">
 import { avisoEstoque } from "./estoque-aviso.js";
-import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, comandasDaMesa, porArea, areaDe, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
+import { CONFIG, MENU, ITEM, db, novoId, lista, totalPedido, comandaDaMesa, comandasDaMesa, porArea, areaDe, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
 import { sugerir } from "./sugestao.js";
 import { FID, CATALOGO, premioPorId, pts, caminhoMesa, caminhoCartao, lerUmaVez, pontosValendo, pontosDaVisita, darPontosComandas, resgatar, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
 import { entrar, topo, aviso, folhas, selo, hidratar } from "./equipe.js";
@@ -570,13 +570,19 @@ document.getElementById("fOk").onclick = async () => {
   const resumo = fForm.length > 1 ? "Dividido" : fForm[0];
   const patch = {};
   com.forEach(p => { patch[`${p.id}/pago`] = true; patch[`${p.id}/pagoEm`] = agora; patch[`${p.id}/pagamento`] = resumo; if (p.status !== "entregue") patch[`${p.id}/status`] = "entregue"; });
-  await db.patch("pedidos", patch);
+  try { await db.patch("pedidos", patch); }
+  catch (e) { console.warn(e); b.disabled = false; aviso("Sem internet: a conta não fechou. Tente de novo"); return; }
   // registro da conta, com quanto foi pago em cada forma (é daqui que saem as porcentagens do dono)
   const cmd = fAlvo && com.find(p => p.comanda === fAlvo);
   const conta = { mesa: String(mesaAberta), total: fTot, pagoEm: agora, partes: fForm.map((f, i) => ({ forma: f, valor: vals[i] })), itens: com.flatMap(p => p.itens || []).map(i => ({ id: i.id, nome: i.nome, qtd: i.qtd, preco: i.preco })), ...(cmd ? { comanda: fAlvo, cliente: cmd.cliente || "" } : {}) };
   let idConta = null;
-  try { idConta = await db.add("contas", conta); }
-  catch (e) { console.warn("Não gravou o registro da conta", e); }
+  // o mesmo número nas duas tentativas: se a primeira chegou, a segunda não duplica o faturamento
+  const idFixo = novoId();
+  try { idConta = await db.add("contas", conta, idFixo); }
+  catch (e) {
+    try { await new Promise(r => setTimeout(r, 1500)); idConta = await db.add("contas", conta, idFixo); }
+    catch (e2) { console.warn("Não gravou o registro da conta", e2); setTimeout(() => aviso("A conta fechou, mas não entrou no faturamento do dono. Avise o dono"), 2600); }
+  }
   // NOTA FISCAL (NFC-e): o ponto de emissão é aqui, logo depois de confirmar o pagamento
   emitirNota({ ...conta, id: idConta, itens: com.flatMap(p => p.itens) }).then(r => { if (r?.aviso) setTimeout(() => aviso(r.aviso), 2600); });
   // chamados resolvidos: o da comanda (ou todos da mesa, se fechou a mesa toda)

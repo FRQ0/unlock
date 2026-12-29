@@ -44,6 +44,8 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
   let b = req.body; if (typeof b === "string") { try { b = JSON.parse(b); } catch { b = {}; } }
   const { loja, tipo, id } = b || {};
+  // sem as chaves do servidor configuradas na Vercel: não quebra, só avisa que está desligado
+  if (!URL_SB || !CHAVE || !process.env.VAPID_PRIVATE) return res.status(503).json({ ok: false, motivo: "avisos desligados" });
   if (!LOJAS.includes(loja) || !["chamados", "solicitacoes", "pedidos", "pronto"].includes(tipo) || !/^[A-Za-z0-9_-]{4,40}$/.test(id || "")) return res.status(400).json({ ok: false });
   const chave = `${loja}/${tipo}/${id}`;
   if (jaAvisados.has(chave)) return res.json({ ok: true, repetido: true });
@@ -58,7 +60,7 @@ export default async function handler(req, res) {
   const m = mensagem(tipo, v);
   const aparelhos = (await aparelhosDa(loja)).filter(([, a]) => a?.papel === m.papel && a.endpoint && a.keys);
   webpush.setVapidDetails("https://bar-do-gato.vercel.app", PUBLICA, process.env.VAPID_PRIVATE);
-  const pagina = m.papel === "cozinha" ? "/mesa/cozinha.html" : "/mesa/garcom.html";
+  const pagina = m.papel === "cozinha" ? "/cozinha.html" : "/garcom.html";
   const carga = JSON.stringify({ titulo: m.titulo, corpo: m.corpo, tag: chave, url: pagina, som: m.som });
   let enviados = 0;
   await Promise.all(aparelhos.map(async ([aid, a]) => {

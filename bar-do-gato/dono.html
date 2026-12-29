@@ -314,6 +314,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
     <div class="note"><span data-i="qr"></span><span>Cada mesa tem o seu link. Imprima o QR Code e grave o mesmo link na etiqueta NFC com o app gratuito <b>NFC Tools</b> (Escrever → Adicionar registro → URL).</span></div>
     <div class="qrs" id="qrGrid"></div>
 
+    <div id="areaTeste" hidden>
     <div class="sec" style="margin-top:24px"><h2>Teste e demonstração</h2></div>
     <div class="panel">
       <div class="ps" style="margin-bottom:12px">Para mostrar o sistema funcionando para um cliente: gera um dia de movimento fictício (pedidos, contas fechadas e chamados).</div>
@@ -321,6 +322,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
         <button class="btn lime" id="demo"><span data-i="spark"></span>Gerar movimento de exemplo</button>
         <button class="btn danger" id="limpar"><span data-i="trash"></span>Apagar tudo</button>
       </div>
+    </div>
     </div>
   </section>
 </main>
@@ -866,6 +868,9 @@ function desenharLinks() {
 }
 
 // demonstração
+// teste e demonstração: no bar de verdade fica escondido (só aparece abrindo dono.html?teste=1),
+// para ninguém misturar movimento fictício no faturamento nem apagar os pedidos do dia sem querer
+document.getElementById("areaTeste").hidden = !/[?&]teste=1/.test(location.search);
 document.getElementById("demo").onclick = async () => {
   const hoje = inicioDoDia(), agora = Date.now(), alea = n => Math.floor(Math.random() * n);
   const pesos = ["e-carne", "e-carne", "e-panceta", "e-panceta", "e-frango", "e-linguica", "e-queijo", "p-torresmo", "p-mandioca-m", "p-bolinho-arroz-m", "k-feijao", "d-cerveja-600", "d-cerveja-600", "d-refri-lata"];

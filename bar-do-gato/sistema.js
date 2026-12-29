@@ -80,7 +80,7 @@ export const mini = p => p?.foto ? `<img src="${p.foto}" alt="" loading="lazy" s
 // ---------- CAMADA DO BANCO ----------
 // Interface única: on(caminho, cb) → desligar · add(caminho, obj) → id · set · patch · del
 const RAIZ = `lojas/${CONFIG.loja}`;
-const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+export const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 function bancoLocal() {
   const CHAVE = `unlock-db:${CONFIG.loja}`;
@@ -96,7 +96,7 @@ function bancoLocal() {
   return {
     modo: "local",
     on(cam, cb) { const o = { cam, cb }; ouvintes.add(o); cb(clone(pegar(ler(), cam)) ?? null); return () => ouvintes.delete(o); },
-    async add(cam, obj) { const id = novoId(); gravar(a => { const [o, k] = pai(a, `${cam}/${id}`); o[k] = obj; }); return id; },
+    async add(cam, obj, id = novoId()) { gravar(a => { const [o, k] = pai(a, `${cam}/${id}`); o[k] = obj; }); return id; },
     async set(cam, val) { gravar(a => { const [o, k] = pai(a, cam); if (val == null) delete o[k]; else o[k] = val; }); },
     async patch(cam, obj) { gravar(a => { for (const [sub, v] of Object.entries(obj)) { const [o, k] = pai(a, `${cam}/${sub}`); if (v == null) delete o[k]; else o[k] = v; } }); },
     async del(cam) { gravar(a => { const [o, k] = pai(a, cam); delete o[k]; }); },
@@ -131,27 +131,41 @@ export function clienteLeve(cfg) {
     // tempo real (Phoenix/Supabase Realtime): reconecta sozinho e avisa a cada (re)conexão
     ouvir(topico, filtro, aoMudar, aoConectar) {
       const url = cfg.url.replace(/^http/, "ws") + `/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.chave)}&vsn=1.0.0`;
-      let ws = null, ref = 0, hb = null, espera = 1000, joinRef = null;
+      let ws = null, ref = 0, hb = null, espera = 1000, joinRef = null, hbRef = null, hbEnviado = 0, prox = null;
+      // conexão: avisa a tela (barra "sem internet") quando cai e quando volta
+      const estado = on => dispatchEvent(new CustomEvent("conexao", { detail: on }));
+      const reabrir = () => { clearTimeout(prox); try { ws && ws.close(); } catch {} };
       const abrir = () => {
+        clearTimeout(prox);
         try { ws = new WebSocket(url); } catch { setTimeout(abrir, espera); return; }
         ws.onopen = () => {
           joinRef = String(++ref);
           ws.send(JSON.stringify({ topic: `realtime:${topico}`, event: "phx_join", ref: joinRef, join_ref: joinRef,
             payload: { config: { broadcast: { ack: false, self: false }, presence: { key: "" }, postgres_changes: [{ event: "*", schema: "public", table: "bg_no", filter: filtro }], private: false }, access_token: cfg.chave } }));
-          clearInterval(hb);
-          hb = setInterval(() => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++ref) })); }, 25e3);
+          clearInterval(hb); hbRef = null;
+          hb = setInterval(() => {
+            if (ws.readyState !== 1) return;
+            // a resposta do último sinal não voltou em 10 s: a conexão morreu sem avisar, abre outra
+            if (hbRef && Date.now() - hbEnviado > 10e3) { reabrir(); return; }
+            hbRef = String(++ref); hbEnviado = Date.now();
+            ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: hbRef }));
+          }, 15e3);
         };
         ws.onmessage = m => {
           let d; try { d = JSON.parse(m.data); } catch { return; }
-          if (d.event === "phx_reply" && d.ref === joinRef) { if (d.payload?.status === "ok") { espera = 1000; aoConectar?.(); } else console.warn("Tempo real recusou", d.payload); }
+          if (d.event === "phx_reply" && d.ref === hbRef) { hbRef = null; estado(true); return; }
+          if (d.event === "phx_reply" && d.ref === joinRef) { if (d.payload?.status === "ok") { espera = 1000; estado(true); aoConectar?.(); } else console.warn("Tempo real recusou", d.payload); }
           else if (d.event === "postgres_changes" && d.payload?.data) { const x = d.payload.data; aoMudar({ eventType: x.type, new: x.record, old: x.old_record }); }
         };
-        ws.onclose = () => { clearInterval(hb); setTimeout(abrir, espera); espera = Math.min(espera * 2, 15e3); };
+        ws.onclose = () => { clearInterval(hb); estado(false); clearTimeout(prox); prox = setTimeout(abrir, espera); espera = Math.min(espera * 2, 15e3); };
         ws.onerror = () => { try { ws.close(); } catch {} };
       };
       abrir();
-      // celular voltou da tela apagada: se a conexão caiu, tenta de novo na hora
-      document.addEventListener("visibilitychange", () => { if (!document.hidden && ws && ws.readyState > 1) { espera = 1000; } });
+      // celular voltou da tela apagada ou a internet voltou: se a conexão caiu, tenta de novo na hora
+      const agoraJa = () => { espera = 1000; if (!ws || ws.readyState > 1) abrir(); else if (ws.readyState === 1 && hbRef === null) { hbRef = String(++ref); hbEnviado = Date.now(); ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: hbRef })); } };
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) agoraJa(); });
+      addEventListener("online", agoraJa);
+      addEventListener("offline", () => estado(false));
     },
   };
 }
@@ -229,6 +243,15 @@ async function bancoSupabase(cfg) {
     if (!cache.has(col)) return;
     linha(col, k, row); avisar(col);
   }
+  // Só o painel do dono precisa do histórico inteiro (relatórios). Cliente, garçom e cozinha baixam
+  // o que está aberto e o das últimas 36 h, para a tela não ficar pesada com o passar dos meses.
+  const RECENTE = ["pedidos", "chamados", "solicitacoes"];
+  const tudo = /dono/.test(location.pathname);
+  const filtroDe = col => {
+    if (tudo || !RECENTE.includes(col)) return "";
+    const desde = Date.now() - 36 * 3600e3;
+    return col === "pedidos" ? `&or=(atualizado.gt.${desde},valor->>pago.eq.false)` : `&atualizado=gt.${desde}`;
+  };
   async function carregar(col) {
     if (cache.has(col)) return;
     if (carregando.has(col)) return carregando.get(col).p;
@@ -236,7 +259,7 @@ async function bancoSupabase(cfg) {
     const p = (async () => {
       const mapa = new Map();
       for (let de = 0; ; de += 1000) {
-        const { data, error } = await sb.get(`bg_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}&order=caminho&offset=${de}&limit=1000`);
+        const { data, error } = await sb.get(`bg_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}${filtroDe(col)}&order=caminho&offset=${de}&limit=1000`);
         if (error) throw error;
         data.forEach(r => mapa.set(r.caminho.slice(col.length + 1), { v: r.valor, t: r.atualizado }));
         if (data.length < 1000) break;
@@ -320,9 +343,17 @@ async function bancoSupabase(cfg) {
         .catch(e => console.warn("Não deu para ler", cam, e));
       return () => ouvintes.delete(o);
     },
-    async add(cam, obj) {
-      const id = novoId();
-      await gravar([{ c: juntar(rel(cam), id), v: obj }]);
+    // id: quem reenvia o mesmo pedido passa o mesmo id. Se a 1ª tentativa chegou no banco e só a
+    // resposta se perdeu, o reenvio é recusado, e aqui confere que já está lá (não duplica na cozinha).
+    async add(cam, obj, id = novoId()) {
+      const c = juntar(rel(cam), id);
+      try { await gravar([{ c, v: obj }]); }
+      catch (e) {
+        const { data } = await sb.get(`bg_no?select=caminho&loja=eq.${encodeURIComponent(L)}&caminho=eq.${encodeURIComponent(c)}`);
+        if (!data?.length) throw e;
+        await recarregar(c.split("/")[0]);
+        return id;
+      }
       if (AVISA.includes(rel(cam))) avisarCelulares(rel(cam), id);
       return id;
     },
@@ -366,6 +397,29 @@ if (pLocal === "0") localStorage.removeItem("unlock-modo-local");
 const forcarLocal = localStorage.getItem("unlock-modo-local") === "1";
 
 export const db = SUPABASE && !forcarLocal ? await bancoSupabase(SUPABASE).catch(e => { console.warn("Banco online falhou, usando modo local", e); return bancoLocal(); }) : bancoLocal();
+
+// ---------- SEM INTERNET ----------
+// Barra pequena no rodapé quando a internet cai (ou a conexão em tempo real fica fora mais de 5 s),
+// para ninguém achar que o sistema travou. Some sozinha quando volta.
+{
+  let fora = null, barra = null;
+  const mostrar = on => {
+    if (on) { clearTimeout(fora); fora = null; barra?.remove(); barra = null; return; }
+    if (fora || barra) return;
+    fora = setTimeout(() => {
+      fora = null; if (barra) return;
+      barra = document.createElement("div");
+      barra.setAttribute("role", "status");
+      barra.textContent = "Sem internet. Tentando reconectar…";
+      barra.style.cssText = "position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482000;background:#111;color:#fff;border:1px solid rgba(255,255,255,.18);padding:8px 14px;border-radius:999px;font:600 13px/1.3 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap";
+      document.body.appendChild(barra);
+    }, navigator.onLine ? 5000 : 800);
+  };
+  addEventListener("conexao", e => mostrar(e.detail && navigator.onLine));
+  addEventListener("offline", () => mostrar(false));
+  addEventListener("online", () => { /* espera a conexão em tempo real confirmar */ });
+  if (!navigator.onLine) mostrar(false);
+}
 
 // número de mesas: o dono escolhe em Ajustes → Mesas (config/mesas); vale para cliente, garçom e painel
 // Não espera o banco para abrir a tela: usa o último número guardado neste aparelho e atualiza

@@ -692,7 +692,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 import { sugerir } from "./sugestao.js";
 import { arrastarParaFechar } from "./gestos.js";
 import { FID, CATALOGO, MAIS_BARATO, premioPorId, pts, meuCartao, guardarCartao, criarCartao, garantirCartao, celularValido, caminhoCartao, caminhoMesa, marcarNaMesa, pedirPremio, resgatar, apagarMeusDados, pontosValendo, vencido, regraTexto, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
-import { CONFIG, MENU, ITEM, db, mini, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, esc, ic, hidratar, porArea } from "./sistema.js";
+import { CONFIG, MENU, ITEM, db, novoId, mini, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, esc, ic, hidratar, porArea } from "./sistema.js";
 import { EXEMPLO } from "./cardapio-dados.js";
 import { ouvirMidia } from "./midia.js";
 const brl = v => (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
@@ -702,6 +702,10 @@ const expor = o => Object.assign(window, o); // funções usadas pelos botões d
 /* ===================== MESA (link da plaquinha: ?mesa=5) ===================== */
 const params = new URLSearchParams(location.search);
 const MESA = (params.get("mesa") || "1").replace(/\D/g, "").slice(0, 3) || "1";
+// link sem o número da mesa (aberto fora da plaquinha): mostra o cardápio, mas não manda pedido nem chamado
+// para a mesa 1 por engano
+const SEM_MESA = !/\d/.test(params.get("mesa") || "");
+const pedirQR = () => { toast("Leia o QR code da sua mesa para pedir"); return true; };
 let quemPaga = "minha"; // quem paga: só a comanda deste celular ou a mesa toda
 $("mesaN").textContent = MESA;
 document.querySelectorAll(".mN").forEach(e => e.textContent = MESA);
@@ -848,9 +852,11 @@ function desenharFolhaSacola() {
 }
 // autoatendimento: o pedido vai direto para a cozinha, separado por área (espetos, porções, bebidas),
 // e entra na comanda deste celular (nome e celular pedidos na entrada)
+let envio = null; // { sig, id }: reenvio da mesma sacola usa o mesmo número e não duplica na cozinha
 async function enviarSacola() {
   const ids = Object.keys(sacola).filter(id => ITEM[id] && !esgotados[id]);
   if (!ids.length) return;
+  if (SEM_MESA) return pedirQR();
   const c = meuCartao();
   if (!c) { closeSheets(); mostrarGate(true); return; }
   const b = $("sacEnviar"); b.disabled = true;
@@ -858,10 +864,13 @@ async function enviarSacola() {
   const itens = ids.map(id => ({ id, nome: ITEM[id].nome, preco: ITEM[id].preco, qtd: sacola[id], ...(sacSug.has(id) ? { sug: true } : {}) }));
   try {
     const agora = Date.now();
+    const sig = JSON.stringify([MESA, c.k, obs, itens.map(i => [i.id, i.qtd])]);
+    if (!envio || envio.sig !== sig) envio = { sig, id: novoId() };
     for (const [area, its] of Object.entries(porArea(itens))) {
       if (obs) its[0] = { ...its[0], obs };
-      await db.add("pedidos", { mesa: MESA, area, comanda: c.k, cliente: c.nome, final: c.final, origem: "mesa", status: "novo", criado: agora, pago: false, itens: its });
+      await db.add("pedidos", { mesa: MESA, area, comanda: c.k, cliente: c.nome, final: c.final, origem: "mesa", status: "novo", criado: agora, pago: false, itens: its }, `${envio.id}-${area}`);
     }
+    envio = null;
     if (!fidNaMesa[c.k]) marcarNaMesa(MESA, c).catch(() => {});
     sacola = {}; sacSug = new Set(); $("sacObs").value = ""; guardarSacola(); desenharSacola();
     go("sHome"); navigator.vibrate?.([12, 40, 12]); toast("Pedido enviado! Já foi pra cozinha");
@@ -1091,11 +1100,16 @@ function resetGroup(k) {
   $(k === "g" ? "goG" : "goC").disabled = true;
 }
 async function enviarChamado(dados, msg) {
+  if (SEM_MESA) return pedirQR();
   // um chamado aberto por vez: se já existe, troca pelo novo
   const velho = meuChamado; meuChamado = null;
-  if (velho && chamados[velho] && chamados[velho].status !== "ok") await db.del(`chamados/${velho}`);
   const eu = meuCartao();
-  meuChamado = await db.add("chamados", { mesa: MESA, status: "aberto", criado: Date.now(), ...(eu ? { cliente: eu.nome, comanda: eu.k } : {}), ...dados });
+  try {
+    if (velho && chamados[velho] && chamados[velho].status !== "ok") await db.del(`chamados/${velho}`).catch(() => {});
+    meuChamado = await db.add("chamados", { mesa: MESA, status: "aberto", criado: Date.now(), ...(eu ? { cliente: eu.nome, comanda: eu.k } : {}), ...dados });
+  } catch (e) {
+    console.warn(e); toast("Sem internet agora. Tente de novo em instantes ou chame o garçom"); return;
+  }
   sessionStorage.setItem(CHAVE, meuChamado); ultimoStatus = "aberto";
   go("sHome"); navigator.vibrate?.([12, 40, 12]); toast(msg); desenharStatus();
 }
@@ -1218,7 +1232,7 @@ async function criarFid() {
     ouvirCartao(); navigator.vibrate?.([12, 40, 12]); toast("Pronto! Os pontos de hoje entram ao fechar a conta");
   } catch (e) { console.warn(e); toast(e.message || "Não deu para entrar agora. Tente de novo"); }
 }
-async function fidNaMesaAgora() { const c = meuCartao(); if (!c) return; await marcarNaMesa(MESA, c); navigator.vibrate?.(10); toast("Pronto! Os pontos entram quando fechar a conta"); }
+async function fidNaMesaAgora() { const c = meuCartao(); if (!c || (SEM_MESA && pedirQR())) return; await marcarNaMesa(MESA, c); navigator.vibrate?.(10); toast("Pronto! Os pontos entram quando fechar a conta"); }
 let trocando = false;
 async function trocarPremio(id) {
   const c = meuCartao(); if (!c) return;
@@ -1265,7 +1279,7 @@ expor({ somVideo, somReel, abrirMenu, abrirComanda, verExtrato, abrirFid, criarF
 desenharSacola();
 mostrarGate();
 // já tem comanda neste celular: marca presença nesta mesa (para o garçom ver e os pontos entrarem)
-{ const c = meuCartao(); if (c) { garantirCartao(c).catch(() => {}); marcarNaMesa(MESA, c).catch(() => {}); } }
+{ const c = meuCartao(); if (c) { garantirCartao(c).catch(() => {}); if (!SEM_MESA) marcarNaMesa(MESA, c).catch(() => {}); } }
 
 /* ===================== INÍCIO ===================== */
 hidratar();

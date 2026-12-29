@@ -120,9 +120,10 @@ entrar("cozinha", "Cozinha", () => {
     const novos = lista(pedidos).filter(p => p.status === "novo").map(p => p.id);
     if (vistos && novos.some(id => !vistos.has(id))) { apito("pedido"); aviso("Pedido novo!"); }
     vistos = new Set(novos);
-    // impressão automática: todo pedido que chegou depois de abrir esta tela sai na impressora
+    // impressão automática: todo pedido na fila que este aparelho ainda não imprimiu sai na impressora,
+    // mesmo que tenha chegado com a internet fora, o computador desligado ou o relógio dele errado
     const todos = lista(pedidos);
-    if (conhecidos) todos.filter(p => !conhecidos.has(p.id) && Date.now() - p.criado < 10 * 60e3).sort((a, b) => a.criado - b.criado).forEach(p => imprimir(p));
+    imprimirPendentes(todos);
     conhecidos = new Set(todos.map(p => p.id));
     desenhar();
   });
@@ -147,12 +148,27 @@ function barraImp() {
     <select id="impPapel" aria-label="Largura do papel"><option value="80" ${imp.papel == 80 ? "selected" : ""}>Papel 80 mm</option><option value="58" ${imp.papel == 58 ? "selected" : ""}>Papel 58 mm</option></select>
     <button class="btn sm" id="impTeste">Imprimir teste</button>
     <button class="btn sm ${imp.on ? "" : "lime"}" id="impLiga">${imp.on ? "Desligar" : "Ligar"}</button>`;
-  b.querySelector("#impLiga").onclick = () => { imp.on = !imp.on; salvarImp(); aviso(imp.on ? "Impressão automática ligada" : "Impressão automática desligada"); };
+  b.querySelector("#impLiga").onclick = () => { imp.on = !imp.on; if (imp.on) { const f = lerFeitos() || {}; lista(pedidos).forEach(p => f[p.id] ||= Date.now()); gravarFeitos(f); } salvarImp(); aviso(imp.on ? "Impressão automática ligada" : "Impressão automática desligada"); };
   b.querySelector("#impPapel").onchange = e => { imp.papel = +e.target.value; salvarImp(); };
   b.querySelector("#impTeste").onclick = () => imprimir({ mesa: "0", area: AREA, criado: Date.now(), itens: [{ qtd: 1, nome: "Teste de impressão", obs: "Se saiu, está tudo certo!" }] }, true);
 }
 barraImp();
 
+// o que este aparelho já imprimiu fica guardado nele (3 dias), para não repetir nem pular pedido
+const CH_FEITOS = `unlock-impressos:${CONFIG.loja}`;
+const lerFeitos = () => { try { return JSON.parse(localStorage.getItem(CH_FEITOS)); } catch { return null; } };
+const gravarFeitos = f => { const lim = Date.now() - 3 * 86400e3; for (const k in f) if (f[k] < lim) delete f[k]; try { localStorage.setItem(CH_FEITOS, JSON.stringify(f)); } catch {} };
+const naFila = p => !p.pago && (p.status === "novo" || p.status === "preparando");
+function imprimirPendentes(todos) {
+  if (!imp.on) return;
+  let f = lerFeitos();
+  // primeira vez ligada neste aparelho: o que já estava na tela conta como impresso (não solta pedido velho)
+  if (!f) { f = {}; todos.forEach(p => f[p.id] = Date.now()); gravarFeitos(f); return; }
+  const novos = todos.filter(p => naFila(p) && !f[p.id]).sort((a, b) => a.criado - b.criado);
+  if (!novos.length) return;
+  novos.forEach(p => { f[p.id] = Date.now(); imprimir(p); });
+  gravarFeitos(f);
+}
 const fila = []; let imprimindo = false;
 function imprimir(p, forcar = false) {
   if (!imp.on && !forcar) return;
@@ -173,6 +189,7 @@ function proximo() {
     <div class="c loja">${esc(CONFIG.nome)} · ${esc((CONFIG.areas[p.area]?.nome || "COZINHA").toUpperCase())}</div>
     <div class="c mesa">MESA ${esc(p.mesa)}</div>
     ${p.cliente ? `<div class="c" style="font-size:1.15em;font-weight:800">${esc(p.cliente)}</div>` : ""}
+    ${p.id ? `<div class="c sm">Pedido nº ${esc(String(p.id).slice(-4).toUpperCase())}</div>` : ""}
     <div class="c sm">${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</div>
     <div class="hr"></div>
     ${p.itens.map(i => `<div class="it"><span class="q">${i.qtd}x</span><span>${esc(i.nome)}</span></div>${i.obs ? `<div class="obs">&gt;&gt; ${esc(i.obs)}</div>` : ""}`).join("")}
