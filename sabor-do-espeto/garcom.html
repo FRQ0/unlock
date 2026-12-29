@@ -490,6 +490,13 @@ document.getElementById("mCorpo").addEventListener("click", e => {
   const b = e.target.closest("[data-sug]"); if (!b) return;
   abrirPedido([...sugestoesDoCliente(mesaAberta), b.dataset.sug]);
 });
+// o dono mudou o cardápio no painel: o "Novo pedido" já mostra o novo
+document.addEventListener("cardapio", () => {
+  if (!MENU.some(p => p.cat === catAtiva)) catAtiva = MENU[0]?.cat;
+  for (const id of Object.keys(carrinho)) if (!ITEM[id] || ITEM[id].oculto) delete carrinho[id];
+  if (document.getElementById("shPedido")?.classList.contains("on")) desenharPicker();
+  desenhar();
+});
 function desenharPicker() {
   const cats = [...new Set(MENU.map(p => p.cat))];
   document.getElementById("pCats").innerHTML = cats.map(c => `<button class="${c === catAtiva ? "on" : ""}" data-cat="${c}">${c}</button>`).join("");

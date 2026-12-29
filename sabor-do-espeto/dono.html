@@ -86,6 +86,15 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   .pmSel[hidden],#peFotoF[hidden],#pePinF[hidden],#peApagar[hidden]{display:none!important}
   .pmMais{width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--lime);color:#16110D;font-size:20px;border:0;box-shadow:0 6px 18px rgba(204,147,56,.35);transition:transform .15s}
   .pmMais:active{transform:scale(.92)}
+  .mi.oculto{opacity:.5}
+  .mi .tagEsc{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--bg4);color:var(--ink);font-size:11px;font-weight:700}
+  .prm{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .prm select{flex:1;min-width:0;height:44px;border-radius:12px;background:var(--bg3);color:var(--ink);border:1px solid var(--line2);padding:0 10px;font:600 14px var(--body)}
+  .prm input{width:86px;height:44px;border-radius:12px;background:var(--bg3);color:var(--ink);border:1px solid var(--line2);padding:0 10px;font:700 15px var(--body);text-align:right}
+  .prm small{color:var(--mute);font-size:12px}
+  .duas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .chk{display:flex;align-items:center;gap:10px;font-weight:600;margin:4px 0 14px}
+  .chk input{width:22px;height:22px}
   .pmGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
   .pmCard{position:relative;border-radius:20px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);text-align:left;padding:0;cursor:pointer;transition:transform .15s,border-color .2s}
   .pmCard:active{transform:scale(.97)}
@@ -226,10 +235,23 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
 
   <!-- CARDÁPIO -->
   <section class="view" id="vCardapio">
-    <div class="sec"><h2>Cardápio</h2><span class="tag" id="cEsg"></span></div>
+    <div class="sec"><h2>Cardápio</h2><span class="tag" id="cEsg"></span><button class="pmMais" id="itMais" aria-label="Novo item" style="margin-left:auto"><span data-i="add"></span></button></div>
+    <div class="note"><span data-i="pen"></span><span>Toque no <b>lápis</b> para mudar nome, preço ou descrição, ou para esconder um item que não vende mais. O <b>+</b> cria um item novo. Muda na hora para os clientes e para o garçom.</span></div>
     <div class="note"><span data-i="zap"></span><span>Acabou algum item? Desligue aqui e ele aparece como <b>esgotado</b> na hora para os clientes e para o garçom.</span></div>
     <div class="note"><span data-i="play"></span><span>Toque em <b>Foto e vídeo</b> para pôr a foto e um vídeo em pé (tipo Reels) de cada prato. O vídeo aparece no <b>Reels</b> do cardápio e quando o cliente abre o prato. Vídeo curto, até 50 MB.</span></div>
     <div class="panel" id="cLista" style="padding:4px 16px"></div>
+
+    <div class="sec" style="margin-top:24px"><h2>Prêmios do clube</h2><span class="tag" id="prTag"></span></div>
+    <div class="note"><span data-i="star"></span><span>O que o cliente troca pelos pontos. Cada R$ 1 gasto vale 1 ponto. Escolha o item e quantos pontos ele custa.</span></div>
+    <div class="panel" style="padding:4px 16px">
+      <div id="prLista"></div>
+      <div style="display:flex;gap:10px;padding:12px 0">
+        <button class="btn sm" id="prMais"><span data-i="add"></span>Adicionar prêmio</button>
+        <button class="btn lime" id="prSalvar" style="flex:1;justify-content:center">Salvar prêmios</button>
+      </div>
+      <div class="field" id="prPinF" hidden><label>Seu PIN de dono, para salvar</label>
+        <div style="display:flex;gap:8px"><input id="prPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="flex:1"><button class="btn lime" id="prLiberar">Liberar</button></div></div>
+    </div>
   </section>
 
   <!-- DIVULGAR -->
@@ -368,6 +390,31 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   </div>
 </div>
 
+<!-- editar ou criar item do cardápio -->
+<div class="sheet" id="shItem">
+  <div class="sh-top"><div class="grab"></div><div class="tag">// Item do cardápio</div><h3 id="itTit">Item</h3></div>
+  <div class="sh-body">
+    <div class="field"><label>Nome</label><input id="itNome" maxlength="60" autocomplete="off"></div>
+    <div class="duas">
+      <div class="field"><label>Preço (R$)</label><input id="itPreco" inputmode="decimal" autocomplete="off" placeholder="0,00"></div>
+      <div class="field"><label>Emoji (se não tiver foto)</label><input id="itEmoji" maxlength="8" autocomplete="off" placeholder="🍢"></div>
+    </div>
+    <div class="field"><label>Descrição (opcional)</label><textarea id="itDesc" rows="2" maxlength="200"></textarea></div>
+    <div class="duas">
+      <div class="field"><label>Categoria</label><input id="itCat" list="itCats" maxlength="40" autocomplete="off"><datalist id="itCats"></datalist></div>
+      <div class="field"><label>Quem prepara</label><select id="itArea"><option value="espetos">Espetos</option><option value="porcoes">Porções</option><option value="bebidas">Bebidas</option></select></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="itMostra"> Mostrar no cardápio</label>
+    <div class="field" id="itPinF"><label>Seu PIN de dono, para salvar</label>
+      <div style="display:flex;gap:8px"><input id="itPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="flex:1"><button class="btn lime" id="itLiberar">Liberar</button></div></div>
+    <p class="ps" id="itMsg"></p>
+  </div>
+  <div class="sh-foot" style="display:flex;gap:10px">
+    <button class="btn danger" id="itApagar"><span data-i="trash"></span>Apagar</button>
+    <button class="btn lime" style="flex:1" id="itSalvar">Salvar</button>
+  </div>
+</div>
+
 <!-- foto e vídeo de um prato -->
 <div class="sheet" id="shMidia">
   <div class="sh-top"><div class="grab"></div><div class="tag">// Foto e vídeo</div><h3 id="mdTit">Prato</h3></div>
@@ -385,7 +432,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
 </div>
 
 <script type="module">
-import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, inicioDoDia, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
+import { CONFIG, MENU, ITEM, TODOS, CARDAPIO_DONO, db, lista, totalPedido, comandaDaMesa, inicioDoDia, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
 import { entrar, topo, aviso, abas, selo, hidratar, folhas, CARGOS, salvarPessoa, tirarPessoa, ouvirEquipe, ordenarEquipe } from "./equipe.js";
 import { emitirNota, PASSOS_FISCAIS, lerFiscal, gravarFiscal, faltando } from "./fiscal.js";
 import { ouvirMidia, MIDIA, temBancoOnline, liberar, liberado, subir, apagarArquivo, gravarPrato, pinDono } from "./midia.js";
@@ -563,15 +610,104 @@ chart.addEventListener("pointerleave", () => { tip.classList.remove("on"); chart
 function desenharCardapio() {
   const n = Object.keys(esgotados).length;
   document.getElementById("cEsg").textContent = n ? `${n} esgotado${n > 1 ? "s" : ""}` : "tudo disponível";
-  document.getElementById("cLista").innerHTML = MENU.map(p => `<div class="mi"><span class="em">${mini(p)}</span><div class="nm"><b>${esc(p.nome)}</b><span>${p.cat} · ${brl(p.preco)}${esgotados[p.id] ? " · <b style='color:var(--red);display:inline'>Esgotado</b>" : ""}</span></div><button class="btn sm" data-mid="${p.id}" aria-label="Foto e vídeo de ${esc(p.nome)}">${ic(p.video ? "play" : "camera")}</button><button class="sw ${esgotados[p.id] ? "" : "on"}" data-sw="${p.id}" aria-label="Disponível"></button></div>`).join("");
+  document.getElementById("cLista").innerHTML = TODOS.map(p => `<div class="mi${p.oculto ? " oculto" : ""}"><span class="em">${mini(p)}</span><div class="nm"><b>${esc(p.nome)}${p.oculto ? '<span class="tagEsc">Escondido</span>' : ""}</b><span>${esc(p.cat)} · ${brl(p.preco)}${esgotados[p.id] ? " · <b style='color:var(--red);display:inline'>Esgotado</b>" : ""}</span></div><button class="btn sm" data-ed="${p.id}" aria-label="Editar ${esc(p.nome)}">${ic("pen")}</button><button class="btn sm" data-mid="${p.id}" aria-label="Foto e vídeo de ${esc(p.nome)}">${ic(p.video ? "play" : "camera")}</button><button class="sw ${esgotados[p.id] ? "" : "on"}" data-sw="${p.id}" aria-label="Disponível"></button></div>`).join("");
 }
 document.getElementById("cLista").addEventListener("click", async e => {
+  const ed = e.target.closest("[data-ed]"); if (ed) { abrirItem(ed.dataset.ed); return; }
   const m = e.target.closest("[data-mid]"); if (m) { abrirMidia(m.dataset.mid); return; }
   const b = e.target.closest("[data-sw]"); if (!b) return;
   const id = b.dataset.sw, off = !esgotados[id];
   await db.set(`esgotados/${id}`, off ? true : null);
   aviso(off ? `${ITEM[id].nome} marcado como esgotado` : `${ITEM[id].nome} disponível de novo`);
 });
+
+// ---------- o dono muda o cardápio: nome, preço, descrição, categoria, item novo e esconder ----------
+// Grava no servidor (sessão do dono + PIN do dono, igual fotos e promoções). Muda na hora para cliente e garçom.
+const $i = id => document.getElementById(id);
+let itemAberto = null, salvandoItem = false;
+const precoTxt = v => (Number(v) || 0).toFixed(2).replace(".", ",");
+const lerPreco = t => { const s = String(t || "").trim().replace(/\s|R\$/g, ""); const n = Number(s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+const idNovo = nome => { const base = String(nome).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28) || "item"; let id = `n-${base}`, k = 2; while (ITEM[id]) id = `n-${base}-${k++}`; return id; };
+function abrirItem(id) {
+  const p = id ? ITEM[id] : null;
+  itemAberto = id || null;
+  $i("itTit").textContent = p ? p.nome : "Item novo";
+  $i("itNome").value = p?.nome || ""; $i("itPreco").value = p ? precoTxt(p.preco) : "";
+  $i("itEmoji").value = p?.emoji || ""; $i("itDesc").value = p?.desc || "";
+  $i("itCat").value = p?.cat || ""; $i("itArea").value = p?.area || "espetos";
+  $i("itMostra").checked = !p?.oculto;
+  $i("itCats").innerHTML = [...new Set(TODOS.map(x => x.cat))].map(c => `<option value="${esc(c)}">`).join("");
+  $i("itApagar").hidden = !(p && p.novo);
+  $i("itMsg").textContent = p && !p.novo ? "Item do cardápio original: dá para mudar e esconder, mas não apagar." : "";
+  $i("itPinF").hidden = liberado() || !temBancoOnline();
+  F.abrir("shItem");
+}
+$i("itMais").onclick = () => abrirItem(null);
+$i("itLiberar").onclick = async () => {
+  const pin = $i("itPin").value.trim();
+  if (!/^\d{4}$/.test(pin)) { aviso("Digite o PIN de 4 números"); return; }
+  try { await liberar(pin); $i("itPin").value = ""; $i("itPinF").hidden = true; aviso("Liberado"); } catch (e) { aviso(e.message); }
+};
+async function gravarItem(item) {
+  if (!temBancoOnline()) throw new Error("Mudar o cardápio precisa do sistema online");
+  if (!liberado()) { $i("itPinF").hidden = false; $i("itPin").focus(); throw new Error("Digite seu PIN de dono e toque em Liberar"); }
+  const { error } = await db.sb.rpc("se_cardapio_gravar", { p_loja: CONFIG.loja, p_pin: pinDono(), p_item: item });
+  if (error) throw new Error(/function|não existe|does not exist|schema cache/i.test(error.message) ? "O banco ainda não tem a parte de editar o cardápio" : error.message);
+}
+$i("itSalvar").onclick = async () => {
+  if (salvandoItem) return;
+  const nome = $i("itNome").value.trim(), preco = lerPreco($i("itPreco").value), cat = $i("itCat").value.trim();
+  if (nome.length < 2) { aviso("Digite o nome do item"); return; }
+  if (!Number.isFinite(preco) || preco < 0 || preco > 5000) { aviso("Confira o preço"); return; }
+  if (cat.length < 2) { aviso("Escolha a categoria"); return; }
+  const id = itemAberto || idNovo(nome);
+  const item = { id, nome, preco, cat, area: $i("itArea").value, desc: $i("itDesc").value.trim(), emoji: $i("itEmoji").value.trim(), oculto: !$i("itMostra").checked };
+  salvandoItem = true; $i("itSalvar").disabled = true;
+  try { await gravarItem(item); F.fechar(); aviso(itemAberto ? `${nome} salvo` : `${nome} entrou no cardápio`); }
+  catch (e) { aviso(e.message); }
+  salvandoItem = false; $i("itSalvar").disabled = false;
+};
+$i("itApagar").onclick = async () => {
+  const p = itemAberto && ITEM[itemAberto]; if (!p || !p.novo) return;
+  if (!confirm(`Apagar ${p.nome} do cardápio?`)) return;
+  try { await gravarItem({ id: p.id, apagar: true }); F.fechar(); aviso(`${p.nome} apagado`); } catch (e) { aviso(e.message); }
+};
+
+// ---------- prêmios do clube de pontos ----------
+let premiosEd = null; // lista que o dono está mexendo (null = mostra a salva)
+function desenharPremios() {
+  const l = premiosEd || (CONFIG.fidelidade.premios || []).map(p => ({ ...p }));
+  $i("prTag").textContent = `${l.length} prêmio${l.length === 1 ? "" : "s"}`;
+  const opts = sel => MENU.map(p => `<option value="${p.id}" ${p.id === sel ? "selected" : ""}>${esc(p.nome)} · ${brl(p.preco)}</option>`).join("");
+  $i("prLista").innerHTML = l.length ? l.map((p, i) => `<div class="prm"><select data-pi="${i}">${opts(p.id)}</select><input data-pp="${i}" inputmode="numeric" value="${esc(p.pontos)}"><small>pts</small><button class="btn sm danger" data-px="${i}" aria-label="Tirar prêmio">${ic("x")}</button></div>`).join("")
+    : `<p class="ps" style="padding:12px 0">Nenhum prêmio ainda. Toque em Adicionar prêmio.</p>`;
+  $i("prSalvar").disabled = !premiosEd;
+}
+const editarPremios = () => { if (!premiosEd) premiosEd = (CONFIG.fidelidade.premios || []).map(p => ({ ...p })); };
+$i("prLista").addEventListener("change", e => {
+  const s = e.target.closest("[data-pi]"), n = e.target.closest("[data-pp]");
+  if (s) { editarPremios(); premiosEd[+s.dataset.pi].id = s.value; desenharPremios(); }
+  if (n) { editarPremios(); premiosEd[+n.dataset.pp].pontos = Math.round(Number(n.value.replace(/\D/g, "")) || 0); desenharPremios(); }
+});
+$i("prLista").addEventListener("click", e => { const x = e.target.closest("[data-px]"); if (!x) return; editarPremios(); premiosEd.splice(+x.dataset.px, 1); desenharPremios(); });
+$i("prMais").onclick = () => { editarPremios(); if (premiosEd.length >= 20) { aviso("No máximo 20 prêmios"); return; } premiosEd.push({ id: MENU[0]?.id, pontos: 100 }); desenharPremios(); };
+$i("prLiberar").onclick = async () => {
+  const pin = $i("prPin").value.trim();
+  if (!/^\d{4}$/.test(pin)) { aviso("Digite o PIN de 4 números"); return; }
+  try { await liberar(pin); $i("prPin").value = ""; $i("prPinF").hidden = true; aviso("Liberado. Toque em Salvar prêmios"); } catch (e) { aviso(e.message); }
+};
+$i("prSalvar").onclick = async () => {
+  if (!premiosEd) return;
+  if (premiosEd.some(p => !ITEM[p.id] || p.pontos < 10 || p.pontos > 100000)) { aviso("Cada prêmio precisa de um item e de 10 a 100000 pontos"); return; }
+  if (!temBancoOnline()) { aviso("Mudar os prêmios precisa do sistema online"); return; }
+  if (!liberado()) { $i("prPinF").hidden = false; $i("prPin").focus(); aviso("Digite seu PIN de dono e toque em Liberar"); return; }
+  $i("prSalvar").disabled = true;
+  const { error } = await db.sb.rpc("se_premios_gravar", { p_loja: CONFIG.loja, p_pin: pinDono(), p_lista: premiosEd.map(p => ({ id: p.id, pontos: p.pontos })) });
+  if (error) { $i("prSalvar").disabled = false; aviso(/function|não existe|does not exist|schema cache/i.test(error.message) ? "O banco ainda não tem a parte de editar os prêmios" : error.message); return; }
+  premiosEd = null; aviso("Prêmios salvos"); desenharPremios();
+};
+document.addEventListener("cardapio", () => { desenharCardapio(); if (!premiosEd) desenharPremios(); });
+desenharPremios();
 
 // ---------- foto e vídeo de cada prato ----------
 let midiaAberta = null, enviando = false;

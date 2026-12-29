@@ -118,7 +118,8 @@ let TOKEN = null;
 export const definirSessao = t => { TOKEN = t || null; };
 const COM_TOKEN = new Set(["se_gravar", "se_salvar_pessoa", "se_aviso_gravar", "se_fiscal_ler", "se_fiscal_gravar", "se_vitrine_chave",
   "se_vitrine_gravar", "se_midia_gravar", "se_ler_cartao", "se_nomes", "se_resgatar",
-  "se_estoque_baixo", "se_estoque_ler", "se_estoque_salvar", "se_estoque_mexer", "se_estoque_apagar"]);
+  "se_estoque_baixo", "se_estoque_ler", "se_estoque_salvar", "se_estoque_mexer", "se_estoque_apagar",
+  "se_cardapio_gravar", "se_premios_gravar"]);
 // cartão do clube guardado neste celular: { k, s, nome, final } (s = segredo que só este celular tem)
 export const cartaoLocal = () => { try { const c = JSON.parse(localStorage.getItem(`unlock-fid:${CONFIG.loja}`)); return c && c.k && c.s ? c : null; } catch { return null; } };
 
@@ -436,6 +437,54 @@ if (pLocal === "0") localStorage.removeItem("unlock-modo-local");
 const forcarLocal = localStorage.getItem("unlock-modo-local") === "1";
 
 export const db = SUPABASE && !forcarLocal ? await bancoSupabase(SUPABASE).catch(e => { console.warn("Banco online falhou, usando modo local", e); return bancoLocal(); }) : bancoLocal();
+
+// ---------- CARDÁPIO E PRÊMIOS QUE O DONO MUDA PELO PAINEL ----------
+// O cardápio base está em cardapio-dados.js. Por cima dele vem o que o dono mudou (vitrine/cardapio no banco):
+// nome, preço, descrição, categoria, área, emoji, item escondido e itens novos. Os prêmios do clube vêm de
+// vitrine/premios. O último que chegou fica guardado no aparelho, para a tela já abrir certa (sem esperar o banco).
+// MENU = o que aparece para cliente e garçom · TODOS = tudo, até o escondido (painel do dono) · ITEM = todos por id.
+export const TODOS = [...MENU];
+const CAMPOS = ["nome", "preco", "desc", "cat", "area", "emoji"];
+const ORIGINAL = Object.fromEntries(MENU.map(p => [p.id, Object.fromEntries(CAMPOS.map(k => [k, p[k]]))]));
+const ORDEM_BASE = MENU.map(p => p.id);
+const PREMIOS_BASE = (CONFIG.fidelidade.premios || []).map(p => ({ ...p }));
+export let CARDAPIO_DONO = {};
+export function aplicarCardapio(v) {
+  CARDAPIO_DONO = v && typeof v === "object" ? v : {};
+  for (const id of ORDEM_BASE) { const p = ITEM[id]; Object.assign(p, ORIGINAL[id]); delete p.oculto; delete p.novo; }
+  for (const [id, x] of Object.entries(CARDAPIO_DONO)) {
+    if (!x || typeof x !== "object") continue;
+    const p = ITEM[id] || (ITEM[id] = { id, novo: true });
+    for (const k of CAMPOS) if (x[k] != null && (k !== "emoji" || x[k])) p[k] = k === "preco" ? Number(x[k]) : x[k];
+    if (x.novo) p.novo = true;
+    if (x.oculto) p.oculto = true;
+  }
+  // tira da lista os novos que o dono apagou
+  for (const id of Object.keys(ITEM)) if (!ORIGINAL[id] && !CARDAPIO_DONO[id]) delete ITEM[id];
+  // ordem: a do cardápio base; item novo entra logo depois do último da mesma categoria
+  const lista = ORDEM_BASE.map(id => ITEM[id]);
+  for (const p of Object.values(ITEM)) if (p.novo) {
+    let i = -1; lista.forEach((q, j) => { if (q.cat === p.cat) i = j; });
+    lista.splice(i < 0 ? lista.length : i + 1, 0, p);
+  }
+  TODOS.length = 0; TODOS.push(...lista);
+  MENU.length = 0; MENU.push(...lista.filter(p => !p.oculto));
+}
+export function aplicarPremios(v) {
+  const l = Array.isArray(v?.lista) ? v.lista : PREMIOS_BASE;
+  CONFIG.fidelidade.premios = l.map(p => ({ id: p.id, pontos: Number(p.pontos) || 0 })).filter(p => p.id);
+}
+const CH_CARD = `unlock-cardapio:${CONFIG.loja}`;
+try { const c = JSON.parse(localStorage.getItem(CH_CARD) || "null"); if (c) { aplicarCardapio(c.c); aplicarPremios(c.p); } } catch {}
+{
+  let ult = { c: null, p: null }, t = null;
+  const avisarTelas = () => { clearTimeout(t); t = setTimeout(() => {
+    try { localStorage.setItem(CH_CARD, JSON.stringify(ult)); } catch {}
+    document.dispatchEvent(new Event("cardapio"));
+  }, 30); };
+  db.on("vitrine/cardapio", v => { ult.c = v; aplicarCardapio(v); avisarTelas(); });
+  db.on("vitrine/premios", v => { ult.p = v; aplicarPremios(v); avisarTelas(); });
+}
 
 // ---------- REGRAS DO NEGÓCIO ----------
 export const lista = obj => Object.entries(obj || {}).map(([id, v]) => ({ id, ...v }));

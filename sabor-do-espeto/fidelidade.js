@@ -13,12 +13,20 @@ const rpc = async (fn, args) => { const { data, error } = await db.sb.rpc(fn, { 
 
 export const FID = CONFIG.fidelidade;
 // catálogo pronto para a tela: só itens que existem no cardápio, do mais barato ao mais caro
-export const CATALOGO = (FID.premios || [])
-  .map(p => ITEM[p.id] && { id: p.id, pontos: Math.max(1, Math.round(p.pontos)), nome: ITEM[p.id].nome, item: ITEM[p.id] })
-  .filter(Boolean)
-  .sort((a, b) => a.pontos - b.pontos);
+// (refeito quando o dono muda os prêmios ou o cardápio pelo painel)
+export const CATALOGO = [];
+export let MAIS_BARATO = null;
+function montarCatalogo() {
+  CATALOGO.length = 0;
+  CATALOGO.push(...(CONFIG.fidelidade.premios || [])
+    .map(p => ITEM[p.id] && !ITEM[p.id].oculto && { id: p.id, pontos: Math.max(1, Math.round(p.pontos)), nome: ITEM[p.id].nome, item: ITEM[p.id] })
+    .filter(Boolean)
+    .sort((a, b) => a.pontos - b.pontos));
+  MAIS_BARATO = CATALOGO[0] || null;
+}
+montarCatalogo();
+document.addEventListener("cardapio", montarCatalogo);
 export const premioPorId = id => CATALOGO.find(p => p.id === id) || null;
-export const MAIS_BARATO = CATALOGO[0] || null;
 const LOCAL = `unlock-fid:${CONFIG.loja}`;
 
 export const caminhoCartao = k => `/cartoes/${CONFIG.loja}/${k}`;

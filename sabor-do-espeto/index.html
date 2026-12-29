@@ -722,6 +722,7 @@ let esgotados = {}, idxReel = {};
 const CH_SAC = `unlock-sacola:${CONFIG.loja}:${MESA}`;
 let sacola = {}, sacSug = new Set();
 try { const s = JSON.parse(localStorage.getItem(CH_SAC)); if (s) { sacola = s.i || {}; sacSug = new Set(s.s || []); } } catch {}
+for (const id of Object.keys(sacola)) if (!ITEM[id] || ITEM[id].oculto) delete sacola[id]; // item que saiu do cardápio
 Object.keys(sacola).forEach(id => { if (!ITEM[id] || !(sacola[id] > 0)) delete sacola[id]; });
 // "combina com": o par certo de cada prato, direto no reel
 function parDoReel(p) {
@@ -867,7 +868,7 @@ const CH_MESA_OK = k => `unlock-mesa-ok:${CONFIG.loja}:${MESA}:${k}`;
 const mesaConfirmada = k => Date.now() - (+localStorage.getItem(CH_MESA_OK(k)) || 0) < 8 * 3600e3;
 const confirmarMesa = k => { try { localStorage.setItem(CH_MESA_OK(k), String(Date.now())); } catch {} };
 async function enviarSacola() {
-  const ids = Object.keys(sacola).filter(id => ITEM[id] && !esgotados[id]);
+  const ids = Object.keys(sacola).filter(id => ITEM[id] && !ITEM[id].oculto && !esgotados[id]);
   if (!ids.length) return;
   const c = meuCartao();
   if (!c) { closeSheets(); mostrarGate(true); return; }
@@ -1029,6 +1030,10 @@ let meuChamado = sessionStorage.getItem(CHAVE), chamados = {}, pedidos = {}, ult
 db.on("esgotados", v => { esgotados = v || {}; desenharCardapio(); desenharSugestoes(); desenharSacola(); });
 // fotos e vídeos que o dono subiu no painel
 ouvirMidia(() => { desenharCardapio(); desenharSugestoes(); desenharSacola(); });
+// o dono mudou preço, item ou prêmio no painel: tira da sacola o que saiu do cardápio e redesenha
+function limparSacola() { let mudou = false; for (const id of Object.keys(sacola)) if (!ITEM[id] || ITEM[id].oculto) { delete sacola[id]; sacSug.delete(id); mudou = true; } if (mudou) guardarSacola(); }
+limparSacola();
+document.addEventListener("cardapio", () => { limparSacola(); desenharCardapio(); desenharSugestoes(); desenharSacola(); desenharComanda(); desenharFid(); });
 db.on("chamados", v => { chamados = v || {}; desenharStatus(); });
 let primeiraLeitura = true;
 db.on("pedidos", v => {
