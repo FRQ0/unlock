@@ -14,7 +14,7 @@ export const CONFIG = {
   // para nunca mexer nos pedidos e nos clientes de verdade.
   loja: /^sushi-houze-cardapio-[a-z0-9]+-ft-6b8f\.vercel\.app$/.test(location.hostname) || new URLSearchParams(location.search).get("teste") === "1" ? "sushihouse-teste" : "sushihouse",
   nome: "Sushi Höuze",
-  mesas: 12,
+  mesas: 20,             // as plaquinhas foram impressas da mesa 1 à 20
   videoFachada: "entrada.mp4",    // vídeo de fundo da tela do cliente ("" = animação 3D)
   canalWhatsApp: "https://whatsapp.com/channel/0029Vb9i1bBCnA7toCauAq1b",   // link do canal do WhatsApp do Sushi Höuze (falta o link)
   // quando a conta é paga, o cliente é convidado a avaliar no Google (abre direto a caixa de avaliação)
@@ -69,6 +69,7 @@ function bancoLocal() {
     async set(cam, val) { gravar(a => { const [o, k] = pai(a, cam); if (val == null) delete o[k]; else o[k] = val; }); },
     async patch(cam, obj) { gravar(a => { for (const [sub, v] of Object.entries(obj)) { const [o, k] = pai(a, `${cam}/${sub}`); if (v == null) delete o[k]; else o[k] = v; } }); },
     async del(cam) { gravar(a => { const [o, k] = pai(a, cam); delete o[k]; }); },
+    async lote(lista) { const ids = []; gravar(a => { for (const o of lista) { const cam = o.novo ? `${o.c}/${ids[ids.push(novoId()) - 1]}` : o.c; const [x, k] = pai(a, cam); if (o.v == null) delete x[k]; else x[k] = o.v; } }); return ids; },
   };
 }
 
@@ -77,7 +78,9 @@ function bancoLocal() {
 let TOKEN = null;                                    // sessão da equipe (fica null para o cliente na mesa)
 export const usarSessao = t => { TOKEN = t || null; };
 export async function servidor(f, dados = {}) {
-  const r = await fetch("api/salao", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ f, loja: CONFIG.loja, ...(TOKEN ? { token: TOKEN } : {}), ...dados }) });
+  let r;
+  try { r = await fetch("api/salao", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ f, loja: CONFIG.loja, ...(TOKEN ? { token: TOKEN } : {}), ...dados }) }); }
+  catch { const e = new Error("Sem internet agora. Confira a conexão e tente de novo"); e.status = 0; throw e; }
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.ok === false) {
     const e = new Error(j.erro || "Não deu agora. Tente de novo"); e.status = r.status;
@@ -135,10 +138,10 @@ function clienteLeve(cfg) {
         };
         ws.onmessage = m => {
           let d; try { d = JSON.parse(m.data); } catch { return; }
-          if (d.event === "phx_reply" && d.ref === joinRef) { if (d.payload?.status === "ok") { espera = 1000; aoConectar?.(); } else console.warn("Tempo real recusou", d.payload); }
+          if (d.event === "phx_reply" && d.ref === joinRef) { if (d.payload?.status === "ok") { espera = 1000; conexao(true); aoConectar?.(); } else console.warn("Tempo real recusou", d.payload); }
           else if (d.event === "postgres_changes" && d.payload?.data) { const x = d.payload.data; aoMudar({ tipo: x.type, novo: x.record, velho: x.old_record }); }
         };
-        ws.onclose = () => { clearInterval(hb); setTimeout(abrir, espera); espera = Math.min(espera * 2, 15e3); };
+        ws.onclose = () => { clearInterval(hb); conexao(false); setTimeout(abrir, espera); espera = Math.min(espera * 2, 15e3); };
         ws.onerror = () => { try { ws.close(); } catch {} };
       };
       abrir();
@@ -156,6 +159,17 @@ const jset = (obj, path, val) => {
   if (Object.keys(f).length) o[k] = f; else delete o[k];
   return o;
 };
+
+// as telas só precisam do que está aberto e dos últimos dias (o painel mostra o dia de hoje). Sem isto, cada celular
+// baixaria todos os pedidos desde o primeiro dia e ficaria mais lento a cada semana. O histórico continua no banco.
+const DIAS_NA_TELA = 2;
+function recorte(col) {
+  const desde = Date.now() - DIAS_NA_TELA * 864e5;
+  if (col === "pedidos") return `&or=(valor->>pago.is.null,valor->>pago.eq.false,atualizado.gte.${desde})`;
+  if (col === "chamados" || col === "solicitacoes") return `&or=(valor->>status.eq.aberto,valor->>status.eq.indo,atualizado.gte.${desde})`;
+  if (col === "contas") return `&atualizado=gte.${desde}`;
+  return "";
+}
 
 async function bancoSupabase(cfg) {
   const sb = clienteLeve(cfg);
@@ -193,7 +207,7 @@ async function bancoSupabase(cfg) {
     const p = (async () => {
       const mapa = new Map();
       for (let de = 0; ; de += 1000) {
-        const data = await sb.get(`sh_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}&order=caminho&offset=${de}&limit=1000`);
+        const data = await sb.get(`sh_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}${recorte(col)}&order=caminho&offset=${de}&limit=1000`);
         data.forEach(r => mapa.set(r.caminho.slice(col.length + 1), { v: r.valor, t: r.atualizado }));
         if (data.length < 1000) break;
       }
@@ -261,6 +275,16 @@ async function bancoSupabase(cfg) {
       const m = /^pedidos\/([^/]+)$/.exec(cam); if (m && obj.status === "pronto") avisarCelulares("pronto", m[1]);
     },
     async del(cam) { fora(cam); await ops([{ c: cam, v: null, ...(donos()[cam] ? { dono: donos()[cam] } : {}) }]); },
+    // várias mudanças de uma vez: ou grava tudo, ou nada (ex.: fechar a conta marca os pedidos e registra a conta juntos)
+    async lote(lista) {
+      lista.forEach(o => fora(o.c));
+      if (lista.length > 150) throw new Error("mudanças demais de uma vez");
+      const criados = await ops(lista.map(o => ({ c: o.c, v: o.v ?? null, ...(o.novo ? { novo: true } : {}) })));
+      let n = 0;
+      lista.forEach(o => { if (o.novo) { const c = criados[n++]; if (c && AVISA.includes(o.c)) avisarCelulares(o.c, c.id); } });
+      lista.forEach(o => { const m = /^pedidos\/([^/]+)\/status$/.exec(o.c); if (m && o.v === "pronto") avisarCelulares("pronto", m[1]); });
+      return criados.map(c => c.id);
+    },
   };
 }
 // chamado, pedido para aprovar, pedido para a cozinha e pedido pronto: avisa os celulares da equipe
@@ -270,6 +294,37 @@ function avisarCelulares(tipo, id) {
   fetch("api/avisar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ loja: CONFIG.loja, tipo, id }), keepalive: true }).catch(() => {});
 }
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+
+// ---------- AVISO DE CONEXÃO ----------
+// Se a internet cai, a tela não muda sozinha e ninguém percebe. Esta faixa aparece no topo de todas as telas
+// (cliente, garçom, cozinha, dono) depois de alguns segundos sem conexão, e some quando volta.
+let conectado = true, faixaTimer = null;
+function faixa(txt, cor) {
+  let f = document.getElementById("faixaConexao");
+  if (!txt) { f?.remove(); return; }
+  if (!f) {
+    f = document.createElement("div"); f.id = "faixaConexao"; f.setAttribute("role", "status");
+    f.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:99999;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;font:600 14px/1.3 Inter,system-ui,sans-serif;text-align:center;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4)";
+    (document.body || document.documentElement).appendChild(f);
+  }
+  f.style.background = cor; f.textContent = txt;
+}
+function conexao(ok) {
+  if (ok === conectado) return;
+  conectado = ok; clearTimeout(faixaTimer);
+  if (ok) { faixa(""); return; }
+  faixaTimer = setTimeout(() => { if (!conectado) faixa("Sem conexão com o sistema. Confira a internet: o que aparece aqui pode estar atrasado.", "#b3261e"); }, 5000);
+}
+addEventListener("offline", () => conexao(false));
+addEventListener("online", () => { if (navigator.onLine) setTimeout(() => conectado || faixa("Voltando a conexão…", "#8a5a00"), 300); });
+// quando algo não salva e a tela não mostrou nada, avisa em vez de ficar parado
+addEventListener("unhandledrejection", e => {
+  // só erros do servidor (os que trazem status); erros de outras coisas da página não aparecem para a equipe
+  if (!e.reason || typeof e.reason !== "object" || !("status" in e.reason)) return;
+  const m = String(e.reason.message || "");
+  faixa(`Não deu para salvar: ${m || "tente de novo"}`, "#b3261e");
+  clearTimeout(faixaTimer); faixaTimer = setTimeout(() => conectado && faixa(""), 6000);
+});
 
 // ?local=1 no endereço liga o modo local neste navegador (para testar sem mexer no banco real); ?local=0 desliga
 const pLocal = new URLSearchParams(location.search).get("local");

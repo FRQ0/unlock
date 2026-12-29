@@ -147,13 +147,13 @@ function sessaoCaiu(error) {
   return true;
 }
 
-// contas fechadas do salão: só leitura no banco do sistema das mesas (sh_no, a mesma leitura pública que as telas usam)
+// contas fechadas do salão (dos últimos 30 dias, para não baixar o histórico inteiro a cada 15 s): só leitura no banco do sistema das mesas (sh_no, a mesma leitura pública que as telas usam)
 async function lerPedidos() {
   const cab = { apikey: SUPA.chave, Authorization: `Bearer ${SUPA.chave}` };
   const ler = async () => {
     const mapa = {};
     for (let de = 0; ; de += 1000) {
-      const u = `${SUPA.url}/rest/v1/sh_no?select=caminho,valor&loja=eq.${SALAO}&colecao=eq.pedidos&valor->>pago=eq.true&order=caminho&offset=${de}&limit=1000`;
+      const u = `${SUPA.url}/rest/v1/sh_no?select=caminho,valor&loja=eq.${SALAO}&colecao=eq.pedidos&valor->>pago=eq.true&atualizado=gte.${Date.now() - 30 * 864e5}&order=caminho&offset=${de}&limit=1000`;
       const r = await Promise.race([fetch(u, { headers: cab }), tempo(9000)]);
       if (!r.ok) throw new Error("leitura " + r.status);
       const linhas = await r.json();

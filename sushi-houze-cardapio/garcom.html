@@ -331,8 +331,11 @@ async function aprovar(id, b) {
   if (!itens.length) { aviso("Tudo desse pedido está esgotado. Fale com a mesa"); return; }
   b.disabled = true;
   try {
-    await mandarPraCozinha(s.mesa, itens);
-    await db.patch(`solicitacoes/${id}`, { status: "ok", tOk: Date.now() });
+    // pedido para a cozinha e "aprovado" juntos: se a internet cair no meio, não sai pedido repetido
+    const ped = { mesa: String(s.mesa), itens, status: "novo", criado: Date.now(), pago: false };
+    const marcar = [{ c: `solicitacoes/${id}/status`, v: "ok" }, { c: `solicitacoes/${id}/tOk`, v: Date.now() }];
+    try { await db.lote([{ c: "pedidos", v: ped, novo: true }, ...marcar]); }
+    catch (err) { if (!itens.some(i => i.sug) || err.status === 0) throw err; await db.lote([{ c: "pedidos", v: { ...ped, itens: itens.map(({ sug, ...i }) => i) }, novo: true }, ...marcar]); }
     aviso(`Mesa ${s.mesa}: pedido enviado para a cozinha`);
   } catch (e) { console.warn(e); b.disabled = false; aviso("Não deu para enviar. Tente de novo"); }
 }
@@ -467,7 +470,14 @@ document.getElementById("shPedido").addEventListener("click", e => {
   else return;
   navigator.vibrate?.(6); desenharPicker();
 });
-document.getElementById("pEnviar").onclick = async () => {
+document.getElementById("pEnviar").onclick = async e => {
+  const bt = e.currentTarget; if (bt.dataset.enviando) return;   // toque duplo não manda o pedido duas vezes
+  bt.dataset.enviando = "1"; bt.disabled = true;
+  try { await enviarPedidoDaMesa(); }
+  catch (err) { console.warn(err); aviso(err.status === 0 ? "Sem internet. O pedido NÃO foi para a cozinha. Tente de novo" : "Não deu para enviar. Tente de novo"); }
+  finally { delete bt.dataset.enviando; bt.disabled = false; }
+};
+async function enviarPedidoDaMesa() {
   const obs = document.getElementById("pObs").value.trim();
   const itens = Object.entries(carrinho).map(([id, qtd], i) => ({ id, nome: ITEM[id].nome, preco: ITEM[id].preco, qtd, ...(obs && i === 0 ? { obs } : {}), ...(sugIds.has(id) ? { sug: true } : {}) }));
   // "sug" marca o que foi vendido pela sugestão; se o banco ainda não aceita esse campo, envia sem ele
@@ -480,7 +490,7 @@ document.getElementById("pEnviar").onclick = async () => {
   await Promise.all(lista(chamados).filter(c => String(c.mesa) === String(mesaAberta) && c.tipo === "garcom" && c.status !== "ok").map(c => db.patch(`chamados/${c.id}`, { status: "ok", tOk: Date.now() })));
   aviso("Pedido enviado para a cozinha");
   F.abrir("shMesa");
-};
+}
 
 // ---------- fechar conta (com divisão por pessoa) ----------
 let fForm = [], fTot = 0;
@@ -518,16 +528,20 @@ document.getElementById("fPartes").addEventListener("click", e => {
 });
 document.getElementById("fMais").onclick = () => { if (fForm.length < 20) { fForm.push(null); desenharPartesG(); } };
 document.getElementById("fMenos").onclick = () => { if (fForm.length > 1) { fForm.pop(); desenharPartesG(); } };
-document.getElementById("fOk").onclick = async () => {
+document.getElementById("fOk").onclick = async e => {
+  const bt = e.currentTarget; if (bt.dataset.enviando) return;   // toque duplo não registra a conta duas vezes
   const agora = Date.now(), com = comandaDaMesa(pedidos, mesaAberta), vals = dividir(fTot, fForm.length);
+  if (!com.length) { aviso("Essa mesa já está fechada"); F.fechar(); return; }
   const resumo = fForm.length > 1 ? "Dividido" : fForm[0];
-  const patch = {};
-  com.forEach(p => { patch[`${p.id}/pago`] = true; patch[`${p.id}/pagoEm`] = agora; patch[`${p.id}/pagamento`] = resumo; if (p.status !== "entregue") patch[`${p.id}/status`] = "entregue"; });
-  await db.patch("pedidos", patch);
-  // registro da conta, com quanto foi pago em cada forma (é daqui que saem as porcentagens do dono)
-  try { await db.add("contas", { mesa: String(mesaAberta), total: fTot, pagoEm: agora, partes: fForm.map((f, i) => ({ forma: f, valor: vals[i] })) }); }
-  catch (e) { console.warn("Não gravou o registro da conta", e); }
-  await Promise.all(lista(chamados).filter(c => String(c.mesa) === String(mesaAberta) && c.status !== "ok").map(c => db.patch(`chamados/${c.id}`, { status: "ok", tOk: agora })));
+  // tudo junto, numa gravação só: pedidos pagos + registro da conta + chamados resolvidos (ou tudo, ou nada)
+  const lista1 = [];
+  com.forEach(p => { lista1.push({ c: `pedidos/${p.id}/pago`, v: true }, { c: `pedidos/${p.id}/pagoEm`, v: agora }, { c: `pedidos/${p.id}/pagamento`, v: resumo }); if (p.status !== "entregue") lista1.push({ c: `pedidos/${p.id}/status`, v: "entregue" }); });
+  lista1.push({ c: "contas", novo: true, v: { mesa: String(mesaAberta), total: fTot, pagoEm: agora, partes: fForm.map((f, i) => ({ forma: f, valor: vals[i] })) } });
+  lista(chamados).filter(c => String(c.mesa) === String(mesaAberta) && c.status !== "ok").forEach(c => lista1.push({ c: `chamados/${c.id}/status`, v: "ok" }, { c: `chamados/${c.id}/tOk`, v: agora }));
+  bt.dataset.enviando = "1"; bt.disabled = true;
+  try { await db.lote(lista1); }
+  catch (err) { console.warn(err); aviso(err.status === 0 ? "Sem internet. A conta NÃO foi fechada. Tente de novo" : `Não deu para fechar a conta: ${err.message}`); return; }
+  finally { delete bt.dataset.enviando; bt.disabled = false; }
   const mesaFechada = mesaAberta;
   F.fechar(); aviso(`Mesa ${mesaFechada} fechada · ${resumoFormas(fForm)}`);
   // clube de pontos: pontos da visita para quem marcou presença na mesa

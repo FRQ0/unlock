@@ -9,6 +9,7 @@
 //  - Clube de pontos: o cartão é achado por um código feito com um segredo do servidor (HMAC), então não dá
 //    para descobrir o celular pelo código. Ninguém de fora lê os cartões. Pontos só mudam aqui, pelas regras.
 import crypto from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { ler, gravarVarios, novoId, temCredencial, lerAntigo, pinAntigoConfere, apagarAntigo, sessaoDoEstoque, medirBanco } from "./_banco.js";
 import MENU from "../cardapio-dados.js";
 import { FID } from "../clube-regras.js";
@@ -23,6 +24,11 @@ const PREMIO = Object.fromEntries((FID.premios || []).filter(p => ITEM[p.id]).ma
 const PODE = { garcom: ["garcom", "gerente", "dono"], cozinha: ["cozinha", "gerente", "dono"], dono: ["dono", "gerente"] };
 const VALIDADE = { dono: 12 * 3600e3, garcom: 30 * 864e5, cozinha: 30 * 864e5 };
 const COLECOES = ["pedidos", "chamados", "contas", "solicitacoes", "esgotados", "fidmesa"];
+
+// endereço de quem chamou (para limitar tentativas por aparelho/rede, e não travar a pessoa para todo mundo)
+const PEDIDO = new AsyncLocalStorage();     // cada chamada guarda o seu endereço (várias podem rodar juntas)
+const ipAtual = () => PEDIDO.getStore()?.ip || "";
+const ipDe = req => String(req.headers?.["x-real-ip"] || String(req.headers?.["x-forwarded-for"] || "").split(",")[0] || "").trim().slice(0, 64);
 
 class Erro extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 
@@ -66,20 +72,28 @@ async function dentroDoLimite(loja, chave, max, janelaMs) {
   await gravarVarios({ [cam]: { j, n: n + 1 } });
   return true;
 }
+// trava em dois níveis: 5 erros seguidos na MESMA rede travam só aquela rede (assim alguém de fora não
+// tranca o dono para todo mundo); 30 erros somando todas as redes travam a pessoa (contra quem tenta de vários lugares)
+const rede = () => sha("ip:" + ipAtual()).slice(0, 12);
+const camTrava = (loja, uid, total) => `privado/${loja}/travas/${total ? uid : `${uid}-${rede()}`}`;
 async function travado(loja, uid) {
-  const t = await ler(`privado/${loja}/travas/${uid}`);
-  return t && t.ate > Date.now() ? t.ate : 0;
+  const [a, b] = await Promise.all([ler(camTrava(loja, uid, false)), ler(camTrava(loja, uid, true))]);
+  return Math.max(a && a.ate > Date.now() ? a.ate : 0, b && b.ate > Date.now() ? b.ate : 0);
 }
 async function errou(loja, uid) {
-  const cam = `privado/${loja}/travas/${uid}`, t = (await ler(cam)) || { falhas: 0, rodada: 0 };
+  await errouEm(loja, uid, camTrava(loja, uid, false), 5);
+  await errouEm(loja, uid, camTrava(loja, uid, true), 30);
+}
+async function errouEm(loja, uid, cam, max) {
+  const t = (await ler(cam)) || { falhas: 0, rodada: 0 };
   const falhas = (t.falhas || 0) + 1, rodada = t.rodada || 0;
-  if (falhas >= 5) {
+  if (falhas >= max) {
     const ms = Math.min(24 * 3600e3, 15 * 60e3 * 2 ** rodada);
     await gravarVarios({ [cam]: { falhas: 0, rodada: rodada + 1, ate: Date.now() + ms } });
     await registro(loja, uid, "pin travado", `${Math.round(ms / 60e3)} min`);
   } else await gravarVarios({ [cam]: { ...t, falhas } });
 }
-const acertou = (loja, uid) => gravarVarios({ [`privado/${loja}/travas/${uid}`]: null });
+const acertou = (loja, uid) => gravarVarios({ [camTrava(loja, uid, false)]: null, [camTrava(loja, uid, true)]: null });
 const linhaRegistro = (quem, acao, det = "") => ({ t: Date.now(), quem: String(quem || "").slice(0, 40), acao, det: String(det).slice(0, 200) });
 const registro = (loja, quem, acao, det = "") => gravarVarios({ [`privado/${loja}/registro/${novoId()}`]: linhaRegistro(quem, acao, det) }).catch(() => {});
 
@@ -122,6 +136,8 @@ async function novoDoCliente(loja, col, v) {
   if (!v || typeof v !== "object") throw new Erro("valor inválido");
   const mesa = mesaOk(v.mesa), criado = Date.now();
   if (!(await dentroDoLimite(loja, `mesa:${mesa}`, 40, 10 * 60e3))) throw new Erro("muitos envios nesta mesa, chame o garçom", 429);
+  // a mesa vem do link e pode ser trocada: limita também por rede, para ninguém de fora encher o garçom de chamados falsos
+  if (ipAtual() && !(await dentroDoLimite(loja, `rede:${rede()}`, 60, 10 * 60e3))) throw new Erro("muitos envios, chame o garçom", 429);
   if (col === "solicitacoes") {
     const obs = limpo(v.obs, 140);
     return { mesa, status: "aberto", criado, itens: await itensOk(loja, v.itens), ...(obs ? { obs } : {}) };
@@ -180,6 +196,10 @@ async function gravar(loja, b) {
       if (v !== null && typeof v !== "number" && !["novo", "preparando", "pronto", "entregue"].includes(v)) throw new Erro("valor inválido");
     } else exigir(s, ehSalao(s) || s.tela === "dono");
     if (col === "fidmesa" && v !== null) throw new Erro("sem permissão", 403);   // presença na mesa só pelo clube
+    // ninguém troca uma coleção inteira de uma vez (isso apagaria tudo)
+    if (seg.length === 1 && !op.novo) throw new Erro("sem permissão", 403);
+    // pedidos e contas são o caixa do restaurante: no sistema de verdade não se apaga, só se marca
+    if (!PREVIA && v === null && seg.length === 2 && (col === "pedidos" || col === "contas")) throw new Erro("pedido e conta não se apagam", 403);
     if (op.novo) {
       if (seg.length !== 1) throw new Erro("caminho inválido");
       const id = novoId();
@@ -200,11 +220,11 @@ async function entrar(loja, b) {
   if (!PODE[tela]) throw new Erro("tela inválida");
   // tudo o que precisa ler vai numa leva só (cada ida ao banco custa tempo)
   const camLim = `privado/${loja}/limite/${sha("entrar").slice(0, 32)}`, janela = Math.floor(Date.now() / (10 * 60e3));
-  let [trava, lim, migrado, seg, pub] = await Promise.all([ler(`privado/${loja}/travas/${uid}`), ler(camLim), ler(`privado/${loja}/sistema/migrado`), ler(`segredos/${loja}/${uid}`), ler(`lojas/${loja}/equipe/${uid}`)]);
-  const ate = trava && trava.ate > Date.now() ? trava.ate : 0;
+  let [trava, travaTotal, lim, migrado, seg, pub] = await Promise.all([ler(camTrava(loja, uid, false)), ler(camTrava(loja, uid, true)), ler(camLim), ler(`privado/${loja}/sistema/migrado`), ler(`segredos/${loja}/${uid}`), ler(`lojas/${loja}/equipe/${uid}`)]);
+  const ate = Math.max(trava && trava.ate > Date.now() ? trava.ate : 0, travaTotal && travaTotal.ate > Date.now() ? travaTotal.ate : 0);
   if (ate) throw new Erro(`Muitas tentativas erradas. Tente de novo às ${new Date(ate).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}`, 429);
   const n = lim && lim.j === janela ? lim.n : 0;
-  if (n >= 120) throw new Erro("muitas tentativas, espere uns minutos", 429);
+  if (n >= 300) throw new Erro("muitas tentativas, espere uns minutos", 429);
   // primeira entrada depois da mudança: traz do Firebase a equipe, os esgotados, os pedidos e as contas (uma vez só)
   if (!migrado) { await migrar(loja); [seg, pub] = await Promise.all([ler(`segredos/${loja}/${uid}`), ler(`lojas/${loja}/equipe/${uid}`)]); }
   const mapa = { [camLim]: { j: janela, n: n + 1 } };
@@ -219,7 +239,8 @@ async function entrar(loja, b) {
     await errou(loja, uid); await registro(loja, uid, "pin errado", tela);
     throw new Erro("PIN errado", 403);
   }
-  if (trava) mapa[`privado/${loja}/travas/${uid}`] = null;
+  if (trava) mapa[camTrava(loja, uid, false)] = null;
+  if (travaTotal) mapa[camTrava(loja, uid, true)] = null;
   if (typeof seg.pin === "string" && !mapa[`segredos/${loja}/${uid}`]) mapa[`segredos/${loja}/${uid}`] = { ...seg, pin: undefined, prova: undefined, pinHash: embaralhar(seg.pin) };
   mapa[`privado/${loja}/registro/${novoId()}`] = linhaRegistro(uid, "entrou", tela);
   await gravarVarios(JSON.parse(JSON.stringify(mapa)));
@@ -482,10 +503,13 @@ export default async function handler(req, res) {
   res.setHeader("X-Content-Type-Options", "nosniff");
   // versão de teste: GET ?medir=1 mostra quanto tempo leva cada ida ao banco (nada é lido de ninguém)
   if (req.method === "GET" && PREVIA && req.query?.medir) { try { return res.status(200).json({ ok: true, regiao: process.env.VERCEL_REGION || "", idas: await medirBanco(4) }); } catch (e) { return res.status(500).json({ ok: false }); } }
-  if (req.method !== "POST") return res.status(405).json({ ok: false, v: "2026-12-25" });
+  if (req.method !== "POST") return res.status(405).json({ ok: false, v: "2026-12-29" });
   const t0 = Date.now();
   let b = req.body; if (typeof b === "string") { try { b = JSON.parse(b); } catch { b = null; } }
   if (!b || typeof b !== "object") return res.status(400).json({ ok: false, erro: "pedido inválido" });
+  return PEDIDO.run({ ip: ipDe(req) }, () => atender(req, res, b, t0));
+}
+async function atender(req, res, b, t0) {
   try {
     if (!temCredencial() || !(process.env.SEGREDO_SALAO || PREVIA)) throw new Erro("O servidor ainda não tem a chave do banco. Fale com a Queiroz Gestão", 503);
     const loja = String(b.loja || "");
