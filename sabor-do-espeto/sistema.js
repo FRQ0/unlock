@@ -264,6 +264,8 @@ async function bancoSupabase(cfg) {
       const pre = await globalThis.SE_PRE?.[col]; if (globalThis.SE_PRE) delete globalThis.SE_PRE[col];
       for (let de = 0; ; de += 1000) {
         const { data, error } = de === 0 && Array.isArray(pre) ? { data: pre, error: null } : await sb.get(`se_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}${recorte(col)}&order=caminho&offset=${de}&limit=1000`);
+        // se o banco não entender o recorte, carrega do jeito antigo (tudo) em vez de deixar a tela vazia
+        if (error && recorte(col) && !semRecorte.has(col)) { console.warn("Recorte recusado, carregando tudo", error); semRecorte.add(col); mapa.clear(); de = -1000; continue; }
         if (error) throw error;
         data.forEach(r => mapa.set(r.caminho.slice(col.length + 1), { v: r.valor, t: r.atualizado }));
         if (data.length < 1000) break;
@@ -282,7 +284,9 @@ async function bancoSupabase(cfg) {
   // O que cada tela precisa: pedidos abertos e os das últimas 36 h, chamados e solicitações das últimas 36 h,
   // contas dos últimos 8 dias (o painel do dono mostra a semana). Sem isso, todo celular baixava o histórico inteiro
   // a cada vez que abria, e o sistema ia ficando lento (e gastando o limite do banco) com o passar dos meses.
+  const semRecorte = new Set();
   function recorte(col) {
+    if (semRecorte.has(col)) return "";
     const h = ms => Date.now() - ms;
     if (col === "pedidos") return `&or=(atualizado.gte.${h(36 * 3600e3)},valor->>pago.eq.false)`;
     if (col === "chamados" || col === "solicitacoes") return `&atualizado=gte.${h(36 * 3600e3)}`;
