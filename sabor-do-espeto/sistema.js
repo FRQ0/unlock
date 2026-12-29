@@ -17,6 +17,9 @@ export const CONFIG = {
   googleAvaliar: "https://search.google.com/local/writereview?placeid=ChIJu_YfnbWxvJQRv43voJap0mk", // Sabor do Espeto, Av. Campos Sales, 484 (place_id conferido no Google Maps)
   // autoatendimento: o pedido do cliente vai direto para a cozinha, sem o garçom aprovar
   autoatendimento: true,
+  // contra pedido de trote: o primeiro pedido de cada comanda passa pelo garçom (ele vê se tem gente na mesa
+  // e aprova com um toque). Os pedidos seguintes da mesma comanda vão direto. false = tudo direto, como antes.
+  primeiroPedidoComGarcom: true,
   // as três áreas de preparo. Cada área tem a sua impressora térmica.
   areas: {
     espetos: { nome: "Espetos", emoji: "🍢" },
@@ -127,36 +130,53 @@ export function clienteLeve(cfg) {
     const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch { d = t; }
     return r.ok ? { data: d, error: null } : { data: null, error: { message: (d && (d.message || d.error || d.msg)) || r.statusText || "erro" } };
   };
-  const falha = e => ({ data: null, error: { message: e?.message || "sem conexão" } });
+  const falha = e => ({ data: null, error: { message: e?.name === "TimeoutError" || e?.name === "AbortError" ? "internet lenta, tente de novo" : (e?.message || "sem conexão") } });
+  // internet ruim: desiste em 15 s em vez de deixar a tela esperando para sempre
+  const prazo = () => (typeof AbortSignal !== "undefined" && AbortSignal.timeout ? { signal: AbortSignal.timeout(15e3) } : {});
   return {
     url: cfg.url, H,
     rpc: (fn, args) => fetch(`${cfg.url}/rest/v1/rpc/${fn}`, { method: "POST", headers: { ...H, "Content-Type": "application/json" },
-      body: JSON.stringify({ ...(args || {}), ...(TOKEN && COM_TOKEN.has(fn) ? { p_token: TOKEN } : {}) }) }).then(resposta, falha),
-    get: caminho => fetch(`${cfg.url}/rest/v1/${caminho}`, { headers: H }).then(resposta, falha),
+      body: JSON.stringify({ ...(args || {}), ...(TOKEN && COM_TOKEN.has(fn) ? { p_token: TOKEN } : {}) }), ...prazo() }).then(resposta, falha),
+    get: caminho => fetch(`${cfg.url}/rest/v1/${caminho}`, { headers: H, ...prazo() }).then(resposta, falha),
     // tempo real (Phoenix/Supabase Realtime): reconecta sozinho e avisa a cada (re)conexão
     ouvir(topico, filtro, aoMudar, aoConectar) {
       const url = cfg.url.replace(/^http/, "ws") + `/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.chave)}&vsn=1.0.0`;
-      let ws = null, ref = 0, hb = null, espera = 1000, joinRef = null;
+      let ws = null, ref = 0, hb = null, espera = 1000, joinRef = null, ultimaMsg = 0, proxima = null;
+      const agendar = ms => { clearTimeout(proxima); proxima = setTimeout(abrir, ms); };
+      // conexão que parou de responder: larga ela (sem esperar o navegador perceber) e abre outra na hora
+      const matar = () => { const velho = ws; clearInterval(hb); if (velho) { velho.onclose = velho.onerror = velho.onmessage = null; try { velho.close(); } catch {} }
+        conexao(false); espera = 1000; agendar(500); };
       const abrir = () => {
-        try { ws = new WebSocket(url); } catch { setTimeout(abrir, espera); return; }
+        clearTimeout(proxima); proxima = null;
+        try { ws = new WebSocket(url); } catch { agendar(espera); return; }
+        ultimaMsg = Date.now();
         ws.onopen = () => {
           joinRef = String(++ref);
           ws.send(JSON.stringify({ topic: `realtime:${topico}`, event: "phx_join", ref: joinRef, join_ref: joinRef,
             payload: { config: { broadcast: { ack: false, self: false }, presence: { key: "" }, postgres_changes: [{ event: "*", schema: "public", table: "se_no", filter: filtro }], private: false }, access_token: cfg.chave } }));
           clearInterval(hb);
-          hb = setInterval(() => { if (ws.readyState === 1) ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++ref) })); }, 25e3);
+          hb = setInterval(() => {
+            // o servidor responde cada batida: 60 s sem nada = conexão morta (Wi-Fi caiu sem avisar). Fecha e abre de novo.
+            if (Date.now() - ultimaMsg > 60e3) { matar(); return; }
+            if (ws.readyState === 1) ws.send(JSON.stringify({ topic: "phoenix", event: "heartbeat", payload: {}, ref: String(++ref) }));
+          }, 20e3);
         };
         ws.onmessage = m => {
+          ultimaMsg = Date.now();
           let d; try { d = JSON.parse(m.data); } catch { return; }
-          if (d.event === "phx_reply" && d.ref === joinRef) { if (d.payload?.status === "ok") { espera = 1000; aoConectar?.(); } else console.warn("Tempo real recusou", d.payload); }
+          if (d.event === "phx_reply" && d.ref === joinRef) { if (d.payload?.status === "ok") { espera = 1000; conexao(true); aoConectar?.(); } else console.warn("Tempo real recusou", d.payload); }
           else if (d.event === "postgres_changes" && d.payload?.data) { const x = d.payload.data; aoMudar({ eventType: x.type, new: x.record, old: x.old_record }); }
         };
-        ws.onclose = () => { clearInterval(hb); setTimeout(abrir, espera); espera = Math.min(espera * 2, 15e3); };
+        const fechou = ws;
+        ws.onclose = () => { clearInterval(hb); if (ws !== fechou) return; conexao(false); agendar(espera); espera = Math.min(espera * 2, 15e3); };
         ws.onerror = () => { try { ws.close(); } catch {} };
       };
       abrir();
       // celular voltou da tela apagada: se a conexão caiu, tenta de novo na hora
-      document.addEventListener("visibilitychange", () => { if (!document.hidden && ws && ws.readyState > 1) { espera = 1000; } });
+      const reabrirJa = () => { if (ws && ws.readyState > 1) { espera = 1000; abrir(); } else if (ws && Date.now() - ultimaMsg > 45e3) matar(); };
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) reabrirJa(); });
+      addEventListener("online", reabrirJa);
+      addEventListener("offline", () => conexao(false));
     },
   };
 }
@@ -243,7 +263,7 @@ async function bancoSupabase(cfg) {
       // a página pode já ter pedido esta coleção no começo do carregamento (SE_PRE, no <head>): aproveita a resposta
       const pre = await globalThis.SE_PRE?.[col]; if (globalThis.SE_PRE) delete globalThis.SE_PRE[col];
       for (let de = 0; ; de += 1000) {
-        const { data, error } = de === 0 && Array.isArray(pre) ? { data: pre, error: null } : await sb.get(`se_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}&order=caminho&offset=${de}&limit=1000`);
+        const { data, error } = de === 0 && Array.isArray(pre) ? { data: pre, error: null } : await sb.get(`se_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}${recorte(col)}&order=caminho&offset=${de}&limit=1000`);
         if (error) throw error;
         data.forEach(r => mapa.set(r.caminho.slice(col.length + 1), { v: r.valor, t: r.atualizado }));
         if (data.length < 1000) break;
@@ -258,6 +278,16 @@ async function bancoSupabase(cfg) {
     })();
     carregando.set(col, { p, fila });
     try { await p; } catch (e) { carregando.delete(col); throw e; }
+  }
+  // O que cada tela precisa: pedidos abertos e os das últimas 36 h, chamados e solicitações das últimas 36 h,
+  // contas dos últimos 8 dias (o painel do dono mostra a semana). Sem isso, todo celular baixava o histórico inteiro
+  // a cada vez que abria, e o sistema ia ficando lento (e gastando o limite do banco) com o passar dos meses.
+  function recorte(col) {
+    const h = ms => Date.now() - ms;
+    if (col === "pedidos") return `&or=(atualizado.gte.${h(36 * 3600e3)},valor->>pago.eq.false)`;
+    if (col === "chamados" || col === "solicitacoes") return `&atualizado=gte.${h(36 * 3600e3)}`;
+    if (col === "contas") return `&atualizado=gte.${h(8 * 864e5)}`;
+    return "";
   }
   // recarrega uma coleção (depois de um erro de gravação, para desfazer o que foi mostrado antes da hora)
   const recarregar = async col => { cache.delete(col); await carregar(col).catch(() => {}); avisar(col); };
@@ -327,6 +357,12 @@ async function bancoSupabase(cfg) {
         .catch(e => console.warn("Não deu para ler", cam, e));
       return () => ouvintes.delete(o);
     },
+    // grava várias de uma vez, numa operação só no banco: ou vai tudo, ou nada (sem pedido pela metade)
+    async lote(lista) {
+      await gravar(lista.map(({ c, v }) => ({ c: rel(c), v: v ?? null })));
+      lista.forEach(({ c, v }) => { const r = rel(c), i = r.indexOf("/"), col = r.slice(0, i), id = r.slice(i + 1);
+        if (v && AVISA.includes(col) && !id.includes("/")) avisarCelulares(col, id); });
+    },
     async add(cam, obj) {
       const id = novoId();
       await gravar([{ c: juntar(rel(cam), id), v: obj }]);
@@ -365,6 +401,29 @@ export function avisarCelulares(tipo, id) {
   fetch("api/avisar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ loja: CONFIG.loja, tipo, id }), keepalive: true }).catch(() => {});
 }
 const clone = v => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+export { novoId };
+
+// ---------- AVISO DE SEM INTERNET ----------
+// Aparece depois de 6 s sem conexão (para não piscar à toa) e some sozinho quando volta.
+// Na equipe avisa que os pedidos novos não estão chegando; no cliente, que o pedido só vai quando voltar.
+let conectado = true, tFaixa = null;
+export const estaConectado = () => conectado && navigator.onLine !== false;
+function conexao(ok) {
+  if (ok === conectado) return;
+  conectado = ok;
+  clearTimeout(tFaixa);
+  if (ok) { document.getElementById("semNet")?.remove(); document.dispatchEvent(new Event("conexao")); return; }
+  tFaixa = setTimeout(() => {
+    if (conectado || document.getElementById("semNet")) return;
+    const equipe = /garcom|cozinha|dono|equipe/.test(location.pathname);
+    const d = document.createElement("div");
+    d.id = "semNet"; d.setAttribute("role", "alert");
+    d.textContent = equipe ? "Sem internet neste aparelho. Pedidos e chamados novos não estão chegando aqui." : "Sem internet. Seu pedido só vai quando a conexão voltar.";
+    d.style.cssText = "position:fixed;left:0;right:0;top:0;z-index:2147483001;background:#C62828;color:#fff;font:700 14px/1.3 Figtree,system-ui,sans-serif;text-align:center;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px";
+    document.body.appendChild(d);
+    document.dispatchEvent(new Event("conexao"));
+  }, 6000);
+}
 
 // ?local=1 no endereço liga o modo local neste navegador (para testar sem mexer no banco real); ?local=0 desliga
 const pLocal = new URLSearchParams(location.search).get("local");

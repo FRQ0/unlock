@@ -308,6 +308,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
     <div class="note"><span data-i="qr"></span><span>Cada mesa tem o seu link. Imprima o QR Code e grave o mesmo link na etiqueta NFC com o app gratuito <b>NFC Tools</b> (Escrever → Adicionar registro → URL).</span></div>
     <div class="qrs" id="qrGrid"></div>
 
+    <div id="secDemo" hidden>
     <div class="sec" style="margin-top:24px"><h2>Teste e demonstração</h2></div>
     <div class="panel">
       <div class="ps" style="margin-bottom:12px">Para mostrar o sistema funcionando para um cliente: gera um dia de movimento fictício (pedidos, contas fechadas e chamados).</div>
@@ -315,6 +316,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
         <button class="btn lime" id="demo"><span data-i="spark"></span>Gerar movimento de exemplo</button>
         <button class="btn danger" id="limpar"><span data-i="trash"></span>Apagar tudo</button>
       </div>
+    </div>
     </div>
   </section>
 </main>
@@ -845,7 +847,9 @@ function desenharLinks() {
     [["espetos", "Espetos"], ["porcoes", "Porções"], ["bebidas", "Bebidas"]].map(([a, n]) => `<a href="cozinha-${a}.bat" download>${ic("print")}<span>Só ${n} (um computador por área)<small>Para o computador ligado só à impressora de ${n.toLowerCase()}, definida como padrão.</small></span>${ic("down")}</a>`).join(""));
 }
 
-// demonstração
+// demonstração: só aparece no modo de teste (?local=1) ou abrindo o painel com ?demo=1.
+// No dia a dia do cliente fica escondida, para ninguém gerar pedido de mentira nem apagar o movimento sem querer.
+document.getElementById("secDemo").hidden = !(db.modo === "local" || new URLSearchParams(location.search).get("demo") === "1");
 document.getElementById("demo").onclick = async () => {
   const hoje = inicioDoDia(), agora = Date.now(), alea = n => Math.floor(Math.random() * n);
   const pesos = ["c39", "c39", "c40", "c07", "c09", "c06", "c27", "c43", "c5", "c29-2", "c01", "c107", "c107", "c109", "c334"];
@@ -881,6 +885,7 @@ document.getElementById("demo").onclick = async () => {
 };
 document.getElementById("limpar").onclick = async () => {
   if (!confirm("Apagar todos os pedidos, contas e chamados? Isso não pode ser desfeito.")) return;
+  if (db.modo !== "local" && prompt('Isso apaga o movimento de verdade do restaurante. Para confirmar, digite APAGAR') !== "APAGAR") return;
   // apaga item por item (as regras do banco não deixam apagar a lista inteira de uma vez)
   const nulos = obj => Object.fromEntries(Object.keys(obj || {}).map(k => [k, null]));
   if (Object.keys(pedidos).length) await db.patch("pedidos", nulos(pedidos));

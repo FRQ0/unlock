@@ -195,7 +195,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
 
 <script type="module">
 import { avisoEstoque } from "./estoque-aviso.js";
-import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, comandasDaMesa, porArea, areaDe, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
+import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, comandasDaMesa, porArea, areaDe, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic, novoId } from "./sistema.js";
 import { sugerir } from "./sugestao.js";
 import { FID, CATALOGO, premioPorId, pts, caminhoMesa, caminhoCartao, lerUmaVez, pontosValendo, pontosDaVisita, darPontosComandas, resgatar, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
 import { entrar, topo, aviso, folhas, selo, hidratar } from "./equipe.js";
@@ -214,6 +214,8 @@ entrar("garcom", "Garçom", () => {
   db.on("chamados", v => { chamados = v || {}; alertaChamados(); desenhar(); });
   db.on("pedidos", v => { pedidos = v || {}; alertaProntos(); desenhar(); });
   db.on("esgotados", v => { esgotados = v || {}; });
+  // primeiro pedido de cada comanda feito pelo cardápio: o garçom confere a mesa e aprova (contra pedido de trote)
+  db.on("solicitacoes", v => { solic = v || {}; alertaSolic(); desenhar(); });
   // cartões do clube de pontos marcados nas mesas (e os pontos de cada um)
   let querVisto = null;
   db.on("fidmesa", async v => {
@@ -232,7 +234,7 @@ entrar("garcom", "Garçom", () => {
   // enquanto tiver cliente esperando ou prato pronto parado, o som volta a tocar
   setInterval(() => {
     const agora = Date.now();
-    if (lista(chamados).some(c => c.status === "aberto" && agora - c.criado > 30e3)) apito("chamado");
+    if (lista(chamados).some(c => c.status === "aberto" && agora - c.criado > 30e3) || lista(solic).some(s => s.status === "aberto" && agora - s.criado > 30e3)) apito("chamado");
     else if (lista(pedidos).some(p => p.status === "pronto" && agora - (p.tPronto || p.criado) > 60e3)) apito("pronto");
   }, 30e3);
 });
@@ -241,6 +243,11 @@ function alertaChamados() {
   const abertos = lista(chamados).filter(c => c.status === "aberto").map(c => c.id);
   if (vistos && abertos.some(id => !vistos.has(id))) { apito("chamado"); aviso("Novo chamado!"); }
   vistos = new Set(abertos);
+}
+function alertaSolic() {
+  const abertas = lista(solic).filter(s => s.status === "aberto");
+  if (solVistas) abertas.filter(s => !solVistas.has(s.id)).forEach(s => { apito("chamado"); aviso(`Mesa ${s.mesa}: primeiro pedido${s.cliente ? ` de ${s.cliente}` : ""}. Confira e aprove`); });
+  solVistas = new Set(abertas.map(s => s.id));
 }
 function alertaProntos() {
   const p = lista(pedidos).filter(x => x.status === "pronto").map(x => x.id);
@@ -269,9 +276,10 @@ function desenhar() {
 
   // ---- chamados ----
   const ativos = lista(chamados).filter(c => c.status !== "ok").sort((a, b) => a.criado - b.criado);
-  const nAtivos = ativos.length;
+  const sols = lista(solic).filter(s => s.status === "aberto" && Array.isArray(s.itens)).sort((a, b) => a.criado - b.criado);
+  const nAtivos = ativos.length + sols.length;
   document.getElementById("cCount").textContent = nAtivos ? `${nAtivos} ativo${nAtivos > 1 ? "s" : ""}` : "";
-  document.getElementById("listaChamados").innerHTML = nAtivos ? ativos.map(c => {
+  document.getElementById("listaChamados").innerHTML = nAtivos ? sols.map(cartaoSolicitacao).join("") + ativos.map(c => {
     const conta = c.tipo === "conta", min = (Date.now() - c.criado) / 60000;
     const daMesa = c.quem === "mesa" || !c.comanda;
     const valor = comandaDaMesa(pedidos, c.mesa).filter(p => daMesa || p.comanda === c.comanda).reduce((s, p) => s + totalPedido(p), 0);
@@ -317,8 +325,8 @@ function cartaoSolicitacao(s) {
   return `<div class="chamado pedcli ${min < 0.5 ? "novo" : ""}">
     <span class="t ${min > 5 ? "late" : min > 2 ? "warn" : ""}">${haQuanto(s.criado)}</span>
     <div class="mesaN"><small>MESA</small>${esc(s.mesa)}</div>
-    <div class="what">${ic("bag")}Pedido pelo cardápio</div>
-    <div class="det">${n} ${n > 1 ? "itens" : "item"} · confira e mande pra cozinha</div>
+    <div class="what">${ic("bag")}Primeiro pedido${s.cliente ? ` · ${esc(s.cliente)}` : ""}</div>
+    <div class="det">${n} ${n > 1 ? "itens" : "item"} · veja se tem gente na mesa e aprove</div>
     <div class="its">${s.itens.map(i => `<div class="li"><span class="${esgotados[i.id] ? "esg" : ""}"><b>${i.qtd}×</b>${esc(ITEM[i.id]?.nome || i.nome)}</span><span>${esgotados[i.id] ? "esgotado" : brl((ITEM[i.id]?.preco ?? i.preco) * i.qtd)}</span></div>`).join("")}
       ${s.obs ? `<div class="ob">Obs.: ${esc(s.obs)}</div>` : ""}<div class="tt"><span>Total</span><b>${brl(tot)}</b></div></div>
     <div class="acts">
@@ -335,16 +343,16 @@ function itensDaSolicitacao(s) {
   }));
 }
 // cada área (espetos, porções, bebidas) recebe o seu pedido; entra na comanda escolhida
-async function mandarPraCozinha(mesa, itens, alvo = "mesa") {
+// tudo numa gravação só: ou vão todas as áreas, ou nenhuma (sem pedido pela metade). "extra" grava junto (ex.: aprovar a solicitação)
+async function mandarPraCozinha(mesa, itens, alvo = "mesa", nome = "", extra = []) {
   const agora = Date.now();
   let cli = {};
   if (alvo && alvo !== "mesa") {
     const c = comandasDaMesa(pedidos, mesa).find(x => x.k === alvo), f = (fidMesas[mesa] || {})[alvo];
-    cli = { comanda: alvo, cliente: c?.nome || f?.nome || "", final: c?.final || f?.final || "" };
+    cli = { comanda: alvo, cliente: c?.nome || f?.nome || nome || "", final: c?.final || f?.final || "" };
   }
-  for (const [area, its] of Object.entries(porArea(itens))) {
-    await db.add("pedidos", { mesa: String(mesa), area, ...cli, origem: "garcom", itens: its, status: "novo", criado: agora, pago: false });
-  }
+  await db.lote([...Object.entries(porArea(itens)).map(([area, its]) => ({ c: `pedidos/${novoId()}`,
+    v: { mesa: String(mesa), area, ...cli, origem: "garcom", itens: its, status: "novo", criado: agora, pago: false } })), ...extra]);
 }
 async function aprovar(id, b) {
   const s = solic[id]; if (!s || s.status !== "aberto") return;
@@ -352,14 +360,13 @@ async function aprovar(id, b) {
   if (!itens.length) { aviso("Tudo desse pedido está esgotado. Fale com a mesa"); return; }
   b.disabled = true;
   try {
-    await mandarPraCozinha(s.mesa, itens);
-    await db.patch(`solicitacoes/${id}`, { status: "ok", tOk: Date.now() });
+    await mandarPraCozinha(s.mesa, itens, s.comanda || "mesa", s.cliente, [{ c: `solicitacoes/${id}/status`, v: "ok" }, { c: `solicitacoes/${id}/tOk`, v: Date.now() }]);
     aviso(`Mesa ${s.mesa}: pedido enviado para a cozinha`);
   } catch (e) { console.warn(e); b.disabled = false; aviso("Não deu para enviar. Tente de novo"); }
 }
 function editar(id) {
   const s = solic[id]; if (!s) return;
-  mesaAberta = String(s.mesa); solEditando = id;
+  mesaAberta = String(s.mesa); solEditando = id; pAlvo = s.comanda || "mesa";
   carrinho = {}; sugIds = new Set();
   itensDaSolicitacao(s).forEach(i => { carrinho[i.id] = i.qtd; if (i.sug) sugIds.add(i.id); });
   document.getElementById("pObs").value = s.obs || "";
@@ -514,9 +521,12 @@ document.getElementById("pEnviar").onclick = async () => {
   const obs = document.getElementById("pObs").value.trim();
   const itens = Object.entries(carrinho).map(([id, qtd], i) => ({ id, nome: ITEM[id].nome, preco: ITEM[id].preco, qtd, ...(obs && i === 0 ? { obs } : {}), ...(sugIds.has(id) ? { sug: true } : {}) }));
   // "sug" marca o que foi vendido pela sugestão; se o banco ainda não aceita esse campo, envia sem ele
-  await mandarPraCozinha(mesaAberta, itens, pAlvo);
-  // era o pedido do cliente, editado pelo garçom: fica como aprovado
-  if (solEditando && solic[solEditando]?.status === "aberto") await db.patch(`solicitacoes/${solEditando}`, { status: "ok", tOk: Date.now() }).catch(() => {});
+  // era o pedido do cliente, editado pelo garçom: vai junto, marcado como aprovado
+  const solOk = solEditando && solic[solEditando]?.status === "aberto" ? [{ c: `solicitacoes/${solEditando}/status`, v: "ok" }, { c: `solicitacoes/${solEditando}/tOk`, v: Date.now() }] : [];
+  const bEnv = document.getElementById("pEnviar"); bEnv.disabled = true;
+  try { await mandarPraCozinha(mesaAberta, itens, pAlvo, solEditando ? solic[solEditando]?.cliente : "", solOk); }
+  catch (e) { console.warn(e); aviso("Não deu para enviar. Confira a internet e tente de novo"); return; }
+  finally { bEnv.disabled = false; }
   const editado = !!solEditando; solEditando = null;
   if (editado) { aviso("Pedido do cliente enviado para a cozinha"); F.fechar(); return; }
   // se o cliente tinha chamado para pedir, o chamado está resolvido
@@ -574,13 +584,13 @@ document.getElementById("fOk").onclick = async () => {
   const resumo = fForm.length > 1 ? "Dividido" : fForm[0];
   const patch = {};
   com.forEach(p => { patch[`${p.id}/pago`] = true; patch[`${p.id}/pagoEm`] = agora; patch[`${p.id}/pagamento`] = resumo; if (p.status !== "entregue") patch[`${p.id}/status`] = "entregue"; });
-  await db.patch("pedidos", patch);
   // registro da conta, com quanto foi pago em cada forma (é daqui que saem as porcentagens do dono)
   const cmd = fAlvo && com.find(p => p.comanda === fAlvo);
   const conta = { mesa: String(mesaAberta), total: fTot, pagoEm: agora, partes: fForm.map((f, i) => ({ forma: f, valor: vals[i] })), itens: com.flatMap(p => p.itens || []).map(i => ({ id: i.id, nome: i.nome, qtd: i.qtd, preco: i.preco })), ...(cmd ? { comanda: fAlvo, cliente: cmd.cliente || "" } : {}) };
-  let idConta = null;
-  try { idConta = await db.add("contas", conta); }
-  catch (e) { console.warn("Não gravou o registro da conta", e); }
+  // comanda paga e registro da conta vão juntos: se a internet cair, não fica paga sem aparecer no caixa
+  const idConta = novoId();
+  try { await db.lote([...Object.entries(patch).map(([k, v]) => ({ c: `pedidos/${k}`, v })), { c: `contas/${idConta}`, v: conta }]); }
+  catch (e) { console.warn(e); b.disabled = false; aviso("Não deu para fechar: confira a internet e toque em confirmar de novo. Nada foi cobrado no sistema."); return; }
   // NOTA FISCAL (NFC-e): o ponto de emissão é aqui, logo depois de confirmar o pagamento
   emitirNota({ ...conta, id: idConta, itens: com.flatMap(p => p.itens) }).then(r => { if (r?.aviso) setTimeout(() => aviso(r.aviso), 2600); });
   // chamados resolvidos: o da comanda (ou todos da mesa, se fechou a mesa toda)

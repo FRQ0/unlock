@@ -44,7 +44,16 @@ function MarcarFeito($id) {
   Add-Content -Path $ARQ_FEITOS -Value $id -Encoding UTF8
   if ($script:feitos.Count -gt 3000) { ($script:feitos | Select-Object -Last 1000) | Set-Content $ARQ_FEITOS -Encoding UTF8 }
 }
-$script:inicio = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - 10 * 60 * 1000  # pedidos de até 10 min antes de abrir
+# De onde começar: pedidos de até 10 min antes de abrir. Se o computador desligou ou reiniciou no meio do
+# movimento (há menos de 2 h), continua de onde parou, para não perder os pedidos que chegaram nesse meio-tempo.
+$ARQ_ULTIMO = Join-Path $PASTA 'ultimo-ok.txt'
+$agoraMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+$script:inicio = $agoraMs - 10 * 60 * 1000
+if (Test-Path $ARQ_ULTIMO) { try { $u = [int64]((Get-Content $ARQ_ULTIMO -Raw).Trim()); if ($u -gt ($agoraMs - 2 * 3600 * 1000) -and $u -lt $script:inicio) { $script:inicio = $u - 60 * 1000 } } catch {} }
+$script:ultimoOk = $script:inicio     # última vez que conseguiu falar com o banco
+$script:redeOk = $agoraMs                # só para mostrar há quanto tempo está sem internet
+$script:gravadoEm = 0
+$script:falhas = @{}                  # área -> mensagem do problema na impressora
 
 # ---------- impressão (cupom de texto, do tamanho do papel) ----------
 function Cupom($p) {
@@ -53,6 +62,7 @@ function Cupom($p) {
   $d = [DateTimeOffset]::FromUnixTimeMilliseconds([int64]$p.criado).ToLocalTime()
   [void]$l.Add(@{ t = "$NOME · $($area.ToUpper())"; tam = 10; b = $true; c = $true })
   [void]$l.Add(@{ t = "MESA $($p.mesa)"; tam = 26; b = $true; c = $true })
+  if ($p.numero) { [void]$l.Add(@{ t = "Pedido $($p.numero)"; tam = 11; b = $true; c = $true }) }
   if ($p.cliente) { [void]$l.Add(@{ t = [string]$p.cliente; tam = 13; b = $true; c = $true }) }
   [void]$l.Add(@{ t = $d.ToString('dd/MM/yyyy') + ' às ' + $d.ToString('HH:mm'); tam = 9; b = $false; c = $true })
   [void]$l.Add(@{ linha = $true })
@@ -163,24 +173,49 @@ $salvar.add_Click({
 # ---------- busca dos pedidos ----------
 $cab = @{ apikey = $CHAVE; Authorization = "Bearer $CHAVE" }
 function Ciclo {
-  $desde = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - 20 * 60 * 1000
+  # busca tudo que mudou desde a última conversa com o banco (com folga de 5 min, no máximo 3 h para trás).
+  # Assim, se a internet cair por muito tempo, os pedidos feitos nesse meio-tempo saem quando ela voltar.
+  $agora = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+  $desde = [Math]::Max($agora - 3 * 3600 * 1000, [Math]::Min($script:ultimoOk, $agora) - 5 * 60 * 1000)
   $u = "$URL/rest/v1/se_no?select=caminho,valor&loja=eq.$LOJA&colecao=eq.pedidos&atualizado=gte.$desde"
   $rows = Invoke-RestMethod -Uri $u -Headers $cab -TimeoutSec 8
+  $script:ultimoOk = $agora; $script:redeOk = $agora
+  if ($agora - $script:gravadoEm -gt 30000) { try { Set-Content -Path $ARQ_ULTIMO -Value $agora -Encoding ASCII; $script:gravadoEm = $agora } catch {} }
   $novos = @($rows | Where-Object { $_.valor -and [int64]$_.valor.criado -ge $script:inicio -and -not $script:feitos.Contains([string]$_.caminho) } | Sort-Object { [int64]$_.valor.criado })
+  $comProblema = @{}
   foreach ($r in $novos) {
     $p = $r.valor; $a = [string]$p.area; if (-not $AREAS.Contains($a)) { $a = 'porcoes' }
+    if ($comProblema.ContainsKey($a)) { continue }   # impressora desta área com problema: tenta de novo daqui a pouco, sem travar as outras
     $imp = [string]$script:cfg.$a
     if (-not $imp) { MarcarFeito $r.caminho; continue }   # área sem impressora: não imprime
+    $id = ([string]$r.caminho).Split('/')[-1]
+    $p | Add-Member -NotePropertyName numero -NotePropertyValue ('#' + $id.Substring([Math]::Max(0, $id.Length - 4)).ToUpper()) -Force
     try { Imprimir $imp $p; MarcarFeito $r.caminho; Registrar "Mesa $($p.mesa) · $($AREAS[$a]) → $imp" }
-    catch { Registrar "ERRO mesa $($p.mesa) ($($AREAS[$a])): $($_.Exception.Message)"; break }
+    catch {
+      $msg = $_.Exception.Message; $comProblema[$a] = $msg
+      if ($script:falhas[$a] -ne $msg) { Registrar "ERRO na impressora de $($AREAS[$a]) (mesa $($p.mesa)): $msg"; [System.Media.SystemSounds]::Exclamation.Play() }
+    }
   }
+  # área que voltou a imprimir sai da lista de problemas
+  foreach ($k in @($script:falhas.Keys)) { if (-not $comProblema.ContainsKey($k)) { Registrar "Impressora de $($AREAS[$k]) voltou a imprimir" } }
+  $script:falhas = $comProblema
 }
 $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 3000
 $timer.add_Tick({
   $timer.Stop()
-  try { Ciclo; $status.Text = 'Ligado. Conferido às ' + (Get-Date).ToString('HH:mm:ss') + '. Deixe esta janela aberta (pode minimizar).'; $status.ForeColor = [System.Drawing.Color]::DarkGreen }
-  catch { $status.Text = 'Sem conexão. Tentando de novo… (' + (Get-Date).ToString('HH:mm:ss') + ')'; $status.ForeColor = [System.Drawing.Color]::DarkRed }
-  $timer.Start()
+  try {
+    Ciclo
+    if ($script:falhas.Count) { $status.Text = 'PROBLEMA na impressora de ' + (($script:falhas.Keys | ForEach-Object { $AREAS[$_] }) -join ' e ') + '. Confira papel, cabo e se está ligada. As outras áreas continuam.'; $status.ForeColor = [System.Drawing.Color]::DarkRed }
+    else { $status.Text = 'Ligado. Conferido às ' + (Get-Date).ToString('HH:mm:ss') + '. Deixe esta janela aberta (pode minimizar).'; $status.ForeColor = [System.Drawing.Color]::DarkGreen }
+  }
+  catch {
+    $min = [int](([DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() - $script:redeOk) / 60000)
+    $status.Text = 'SEM INTERNET' + $(if ($min -ge 1) { " há $min min" } else { '' }) + '. Os pedidos saem sozinhos quando voltar. (' + (Get-Date).ToString('HH:mm:ss') + ')'; $status.ForeColor = [System.Drawing.Color]::DarkRed
+    if ($min -eq 1 -and -not $script:avisouRede) { [System.Media.SystemSounds]::Exclamation.Play(); $script:avisouRede = $true }
+    return
+  }
+  finally { $timer.Start() }
+  $script:avisouRede = $false
 })
 $form.add_Shown({ $timer.Start() })
 $form.add_FormClosing({

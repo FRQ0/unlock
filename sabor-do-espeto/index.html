@@ -701,7 +701,7 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 import { sugerir } from "./sugestao.js";
 import { arrastarParaFechar } from "./gestos.js";
 import { FID, CATALOGO, MAIS_BARATO, premioPorId, pts, meuCartao, guardarCartao, criarCartao, garantirCartao, celularValido, caminhoCartao, caminhoMesa, marcarNaMesa, pedirPremio, resgatar, apagarMeusDados, pontosValendo, vencido, regraTexto, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
-import { CONFIG, MENU, ITEM, db, mini, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, esc, ic, hidratar, porArea } from "./sistema.js";
+import { CONFIG, MENU, ITEM, db, mini, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, esc, ic, hidratar, porArea, novoId, estaConectado } from "./sistema.js";
 import { EXEMPLO } from "./cardapio-dados.js";
 import { ouvirMidia } from "./midia.js";
 const brl = v => (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
@@ -856,30 +856,74 @@ function desenharFolhaSacola() {
   $("sacEnviar").innerHTML = `Enviar pra cozinha · ${n} ${n > 1 ? "itens" : "item"} ${ic("arrow")}`;
 }
 // autoatendimento: o pedido vai direto para a cozinha, separado por área (espetos, porções, bebidas),
-// e entra na comanda deste celular (nome e celular pedidos na entrada)
+// e entra na comanda deste celular (nome e celular pedidos na entrada).
+// Contra pedido de trote (alguém de fora do salão mexendo no link da mesa): o PRIMEIRO pedido de cada comanda
+// passa pelo garçom, que confere a mesa e manda pra cozinha com um toque. Os seguintes vão direto.
+// (CONFIG.primeiroPedidoComGarcom = false desliga isso.)
+// As áreas vão juntas numa gravação só (ou vai tudo, ou nada) e com os mesmos ids se o cliente tentar de novo,
+// então a internet piscando no meio não duplica pedido.
+let envioPendente = null; // { assin, ids }
+const CH_MESA_OK = k => `unlock-mesa-ok:${CONFIG.loja}:${MESA}:${k}`;
+const mesaConfirmada = k => Date.now() - (+localStorage.getItem(CH_MESA_OK(k)) || 0) < 8 * 3600e3;
+const confirmarMesa = k => { try { localStorage.setItem(CH_MESA_OK(k), String(Date.now())); } catch {} };
 async function enviarSacola() {
   const ids = Object.keys(sacola).filter(id => ITEM[id] && !esgotados[id]);
   if (!ids.length) return;
   const c = meuCartao();
   if (!c) { closeSheets(); mostrarGate(true); return; }
+  if (!estaConectado()) { toast("Sem internet agora. Seu pedido continua aqui, envie quando a conexão voltar"); return; }
   const b = $("sacEnviar"); b.disabled = true;
   const obs = $("sacObs").value.trim().slice(0, 140);
   const itens = ids.map(id => ({ id, nome: ITEM[id].nome, preco: ITEM[id].preco, qtd: sacola[id], ...(sacSug.has(id) ? { sug: true } : {}) }));
-  try {
-    const agora = Date.now();
-    for (const [area, its] of Object.entries(porArea(itens))) {
-      if (obs) its[0] = { ...its[0], obs };
-      await db.add("pedidos", { mesa: MESA, area, comanda: c.k, cliente: c.nome, final: c.final, origem: "mesa", status: "novo", criado: agora, pago: false, itens: its });
-    }
+  const assin = JSON.stringify([MESA, c.k, itens, obs]);
+  if (!envioPendente || envioPendente.assin !== assin) envioPendente = { assin, ids: {} };
+  const IDS = envioPendente.ids;
+  const viaGarcom = CONFIG.primeiroPedidoComGarcom !== false && !minhaCom().length && !mesaConfirmada(c.k);
+  const agora = Date.now();
+  const ops = viaGarcom
+    ? [{ c: `solicitacoes/${IDS.sol ||= novoId()}`, v: { mesa: MESA, comanda: c.k, cliente: c.nome, itens, ...(obs ? { obs } : {}), status: "aberto", criado: agora } }]
+    : Object.entries(porArea(itens)).map(([area, its]) => {
+        if (obs) its[0] = { ...its[0], obs };
+        return { c: `pedidos/${IDS[area] ||= novoId()}`, v: { mesa: MESA, area, comanda: c.k, cliente: c.nome, final: c.final, origem: "mesa", status: "novo", criado: agora, pago: false, itens: its } };
+      });
+  const deuCerto = () => {
+    envioPendente = null;
     if (!fidNaMesa[c.k]) marcarNaMesa(MESA, c).catch(() => {});
     sacola = {}; sacSug = new Set(); $("sacObs").value = ""; guardarSacola(); desenharSacola();
-    go("sHome"); navigator.vibrate?.([12, 40, 12]); toast("Pedido enviado! Já foi pra cozinha");
+    go("sHome"); navigator.vibrate?.([12, 40, 12]);
+    toast(viaGarcom ? "Pedido enviado! O garçom confere e manda pra cozinha" : "Pedido enviado! Já foi pra cozinha");
+    desenharComanda();
+  };
+  try {
+    await db.lote(ops);
+    deuCerto();
   } catch (e) {
-    // se o banco recusar, chama o garçom para anotar (a sacola continua guardada)
     console.warn(e); b.disabled = false;
+    // a resposta pode ter se perdido com o pedido já gravado: confere antes de reclamar
+    await new Promise(r => setTimeout(r, 1500));
+    const ja = viaGarcom ? !!solicit[IDS.sol] : ops.every(o => pedidos[o.c.split("/")[1]]);
+    if (ja) { deuCerto(); return; }
+    const msg = String(e?.message || "");
+    if (/esgotado|fora do card/.test(msg)) { toast(msg.charAt(0).toUpperCase() + msg.slice(1) + ". Tire da sacola e envie de novo"); return; }
+    if (!estaConectado() || /internet|conex|fetch|network/i.test(msg)) { toast("A internet falhou. Seu pedido continua aqui, toque em enviar de novo"); return; }
+    // o banco recusou por outro motivo: chama o garçom para anotar (a sacola continua guardada)
     await enviarChamado({ tipo: "garcom", motivo: "Fazer pedido" }, "Não deu para enviar. Chamamos o garçom para anotar");
   }
 }
+// pedidos que ainda esperam o garçom confirmar (o primeiro da comanda)
+let solicit = {}, solVistas = null;
+const minhasSol = () => { const c = meuCartao(); return c ? lista(solicit).filter(s => s.comanda === c.k && String(s.mesa) === String(MESA)) : []; };
+db.on("solicitacoes", v => {
+  solicit = v || {};
+  const c = meuCartao(), mias = minhasSol();
+  if (solVistas) mias.forEach(s => {
+    const antes = solVistas.get(s.id);
+    if (antes === "aberto" && s.status === "ok") { if (c) confirmarMesa(c.k); toast("O garçom confirmou. Seu pedido já foi pra cozinha!"); navigator.vibrate?.([20, 60, 20]); }
+    if (antes === "aberto" && s.status === "recusado") toast("O garçom vai até a sua mesa falar com você");
+  });
+  solVistas = new Map(mias.map(s => [s.id, s.status]));
+  desenharComanda();
+});
 
 function like(b) { b.classList.toggle("liked"); navigator.vibrate?.(10); }
 
@@ -1029,8 +1073,10 @@ function desenharComanda() {
   const mesaToda = comandaDaMesa(pedidos, MESA), totMesa = mesaToda.reduce((s, p) => s + totalPedido(p), 0);
   const tot = com.reduce((s, p) => s + totalPedido(p), 0), n = com.reduce((s, p) => s + p.itens.reduce((a, i) => a + i.qtd, 0), 0);
   const prontos = com.filter(p => p.status === "pronto").length, cozinha = com.filter(p => p.status === "novo" || p.status === "preparando").length;
+  const esperando = minhasSol().filter(x => x.status === "aberto");
   const chip = $("comanda");
-  chip.hidden = !com.length;
+  chip.hidden = !com.length && !esperando.length;
+  if (!com.length && esperando.length) { $("cmTot").textContent = "Enviado"; $("cmSub").textContent = "o garçom está conferindo"; }
   if (com.length) {
     $("cmTot").textContent = `R$ ${brl(tot)}`;
     $("cmSub").textContent = `${n} ${n > 1 ? "itens" : "item"}${prontos ? " · pronto, chegando!" : cozinha ? " · na cozinha" : ""}`;
@@ -1039,7 +1085,8 @@ function desenharComanda() {
   const linhaItem = (i, st) => `
     <div class="cm-it"><span class="q">${i.qtd}×</span><span class="nm">${esc(i.nome)}${i.obs ? `<small>${esc(i.obs)}</small>` : ""}</span>
       ${st}<b>R$ ${brl(i.preco * i.qtd)}</b></div>`;
-  $("cmCorpo").innerHTML = com.map(p => p.itens.map(i => linhaItem(i, `<span class="st" style="color:${STATUS_PEDIDO[p.status].cor}"><i></i>${STATUS_PEDIDO[p.status].txt}</span>`)).join("")).join("")
+  $("cmCorpo").innerHTML = (esperando.map(x => (x.itens || []).map(i => linhaItem(i, `<span class="st" style="color:var(--cyan)"><i></i>Garçom confirmando</span>`)).join("")).join("")
+    + com.map(p => p.itens.map(i => linhaItem(i, `<span class="st" style="color:${STATUS_PEDIDO[p.status].cor}"><i></i>${STATUS_PEDIDO[p.status].txt}</span>`)).join("")).join(""))
     || `<p class="sub">Nenhum pedido ainda.</p>`;
   $("cmTotal").textContent = `R$ ${brl(tot)}`;
   $("cmMesa").innerHTML = totMesa > tot ? `<span>Mesa ${MESA} toda (todas as comandas)</span><span>R$ ${brl(totMesa)}</span>` : "";

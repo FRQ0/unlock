@@ -124,7 +124,8 @@ entrar("cozinha", "Cozinha", () => {
     vistos = new Set(novos);
     // impressão automática: todo pedido que chegou depois de abrir esta tela sai na impressora
     const todos = lista(pedidos);
-    if (conhecidos) todos.filter(p => !conhecidos.has(p.id) && Date.now() - p.criado < 10 * 60e3).sort((a, b) => a.criado - b.criado).forEach(p => imprimir(p));
+    // (ainda na fila e de até 3 h atrás: se a internet caiu e voltou, os pedidos que chegaram no meio-tempo também saem)
+    if (conhecidos) todos.filter(p => !conhecidos.has(p.id) && (p.status === "novo" || Date.now() - p.criado < 10 * 60e3) && Date.now() - p.criado < 3 * 3600e3).sort((a, b) => a.criado - b.criado).forEach(p => imprimir(p));
     conhecidos = new Set(todos.map(p => p.id));
     desenhar();
   });
@@ -174,6 +175,7 @@ function proximo() {
   </style></head><body>
     <div class="c loja">${esc(CONFIG.nome)} · ${esc((CONFIG.areas[p.area]?.nome || "COZINHA").toUpperCase())}</div>
     <div class="c mesa">MESA ${esc(p.mesa)}</div>
+    ${p.id ? `<div class="c" style="font-weight:800">Pedido #${esc(String(p.id).slice(-4).toUpperCase())}</div>` : ""}
     ${p.cliente ? `<div class="c" style="font-size:1.15em;font-weight:800">${esc(p.cliente)}</div>` : ""}
     <div class="c sm">${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</div>
     <div class="hr"></div>
@@ -207,7 +209,7 @@ function cartao(p, etapa) {
     <div class="hd"><div class="mesaN"><small>MESA</small>${esc(p.mesa)}</div>
       <div class="clk ${cls}" data-base="${base || p.criado}" data-criado="${p.criado}" data-et="${etapa}"><small>${etapa === "pronto" ? "PRONTO HÁ" : "ESPERANDO"}</small><span>${relogio(base || p.criado)}</span></div></div>
     ${!AREA && CONFIG.areas[p.area] ? `<div class="ar">${CONFIG.areas[p.area].emoji} ${esc(CONFIG.areas[p.area].nome)}</div>` : ""}
-    ${p.cliente ? `<div class="cli">${esc(p.cliente)}</div>` : ""}
+    <div class="cli" style="opacity:.7">Pedido #${esc(String(p.id).slice(-4).toUpperCase())}${p.cliente ? ` · ${esc(p.cliente)}` : ""}</div>
     ${p.itens.map(i => `<div class="it"><span class="q">${i.qtd}×</span><span>${esc(i.nome)}</span></div>`).join("")}
     ${obs.map(o => `<div class="obs">⚠ ${esc(o)}</div>`).join("")}
     ${imp.on ? `<button class="btn ghost sm" data-reimp="${p.id}" style="height:40px">${ic("print")} Imprimir de novo</button>` : ""}
