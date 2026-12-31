@@ -734,6 +734,8 @@ function verPar(id) {
   if (n != null && reels.children[n]) { reels.scrollTo({ top: reels.children[n].offsetTop }); navigator.vibrate?.(8); }
   else pedirSugestao(id);
 }
+// Reels: todos tocam o vídeo dos espetinhos (30/12, pedido do Flávio); se o dono subir um vídeo do prato, vale o dele
+const VIDEO_REELS = "fotos/espetinhos-reels.mp4", POSTER_REELS = "fotos/espetinhos-reels.jpg";
 function desenharCardapio() {
   const comFoto = MENU.map((p, i) => [p, i]).filter(([p]) => p.foto || p.video);
   idxReel = Object.fromEntries(comFoto.map(([p], n) => [p.id, n]));
@@ -741,8 +743,7 @@ function desenharCardapio() {
     const off = esgotados[p.id];
     return `
   <article class="reel ${off ? "esg" : ""}">
-    ${p.video ? `<video class="rfoto rvid" data-src="${esc(p.video)}" ${p.foto ? `poster="${p.foto}"` : ""} muted loop playsinline preload="none"></video><button class="somR" onclick="somReel(this)">🔇 Ligar o som</button>`
-              : `<img class="rfoto" src="${p.foto}" alt="" loading="${n < 2 ? "eager" : "lazy"}" decoding="async">`}
+    <video class="rfoto rvid" data-src="${esc(p.video || VIDEO_REELS)}" poster="${p.video ? (p.foto || POSTER_REELS) : POSTER_REELS}" muted loop playsinline preload="none"></video><button class="somR" onclick="somReel(this)">🔇 Ligar o som</button>
     <div class="shade2"></div>
     <div class="info">
       <div class="tag">// ${esc(p.cat)}${p.cod ? ` · nº ${p.cod}` : ""}</div>
