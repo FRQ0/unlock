@@ -1,0 +1,171 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "node testes/casas.mjs && node montar.mjs",
+  "outputDirectory": "saida",
+  "installCommand": "npm install --omit=dev",
+  "regions": [
+    "gru1"
+  ],
+  "rewrites": [
+    {
+      "source": "/:casa(bar-do-gato|sabor-do-espeto|sushi-houze)/api/:fn",
+      "destination": "/api/:fn"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/bar-do-gato/garcom",
+      "destination": "/bar-do-gato/garcom.html",
+      "permanent": false
+    },
+    {
+      "source": "/bar-do-gato/cozinha",
+      "destination": "/bar-do-gato/cozinha.html",
+      "permanent": false
+    },
+    {
+      "source": "/bar-do-gato/dono",
+      "destination": "/bar-do-gato/dono.html",
+      "permanent": false
+    },
+    {
+      "source": "/bar-do-gato/equipe",
+      "destination": "/bar-do-gato/equipe.html",
+      "permanent": false
+    },
+    {
+      "source": "/sabor-do-espeto/garcom",
+      "destination": "/sabor-do-espeto/garcom.html",
+      "permanent": false
+    },
+    {
+      "source": "/sabor-do-espeto/cozinha",
+      "destination": "/sabor-do-espeto/cozinha.html",
+      "permanent": false
+    },
+    {
+      "source": "/sabor-do-espeto/dono",
+      "destination": "/sabor-do-espeto/dono.html",
+      "permanent": false
+    },
+    {
+      "source": "/sabor-do-espeto/equipe",
+      "destination": "/sabor-do-espeto/equipe.html",
+      "permanent": false
+    },
+    {
+      "source": "/sushi-houze/garcom",
+      "destination": "/sushi-houze/garcom.html",
+      "permanent": false
+    },
+    {
+      "source": "/sushi-houze/cozinha",
+      "destination": "/sushi-houze/cozinha.html",
+      "permanent": false
+    },
+    {
+      "source": "/sushi-houze/dono",
+      "destination": "/sushi-houze/dono.html",
+      "permanent": false
+    },
+    {
+      "source": "/sushi-houze/equipe",
+      "destination": "/sushi-houze/equipe.html",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=63072000; includeSubDomains"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), xr-spatial-tracking=(self), microphone=(), geolocation=(), payment=(), usb=()"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        }
+      ]
+    },
+    {
+      "source": "/((?!sushi-houze/).*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://qpeczcshneodlxqfqtso.supabase.co; media-src 'self' blob: https://qpeczcshneodlxqfqtso.supabase.co; connect-src 'self' https://qpeczcshneodlxqfqtso.supabase.co wss://qpeczcshneodlxqfqtso.supabase.co; frame-src 'self' about: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/sushi-houze/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://qpeczcshneodlxqfqtso.supabase.co https://sushi-houze-cardapio.vercel.app; media-src 'self' blob: https://qpeczcshneodlxqfqtso.supabase.co https://sushi-houze-cardapio.vercel.app; connect-src 'self' https://qpeczcshneodlxqfqtso.supabase.co wss://qpeczcshneodlxqfqtso.supabase.co; frame-src 'self' about: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+        }
+      ]
+    },
+    {
+      "source": "/:casa/(fotos|img)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=86400"
+        }
+      ]
+    },
+    {
+      "source": "/:casa/fontes/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/:casa/vendor/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.(js|html|css|json)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ]
+}
