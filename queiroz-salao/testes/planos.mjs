@@ -10,8 +10,8 @@ import { sqlDoPlano } from "../supabase/gerar-plano.mjs";
 let ok = 0, falhas = 0;
 const t = (nome, cond) => { if (cond) ok++; else { falhas++; console.log("FALHOU:", nome); } };
 const arquivos = dir => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? arquivos(p) : [p]; });
-const sintaxe = (arq, cod) => { const f = join(tmpdir(), "qz-sintaxe-" + Math.random().toString(36).slice(2) + ".js"); writeFileSync(f, cod);
-  try { execFileSync(process.execPath, ["--experimental-default-type=module", "--check", f], { stdio: "pipe" }); return true; }
+const sintaxe = (arq, cod) => { const f = join(tmpdir(), "qz-sintaxe-" + Math.random().toString(36).slice(2) + ".mjs"); writeFileSync(f, cod);
+  try { execFileSync(process.execPath, ["--check", f], { stdio: "pipe" }); return true; }
   catch (e) { console.log(arq, String(e.stderr).split("\n").slice(0, 4).join("\n")); return false; } finally { rmSync(f, { force: true }); } };
 
 for (const [plano, P] of Object.entries(PLANOS)) {
