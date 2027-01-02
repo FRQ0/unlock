@@ -184,7 +184,7 @@ function proximo() {
     <div class="hr"></div>
     ${p.itens.map(i => `<div class="it"><span class="q">${i.qtd}x</span><span>${esc(i.nome)}</span></div>${i.obs ? `<div class="obs">&gt;&gt; ${esc(i.obs)}</div>` : ""}`).join("")}
     <div class="hr"></div>
-    <div class="c sm">${p.itens.reduce((s, i) => s + i.qtd, 0)} itens</div>
+    <div class="c sm">${((n) => n === 1 ? "1 item" : n + " itens")(p.itens.reduce((s, i) => s + i.qtd, 0))}</div>
   </body></html>`;
   const fr = document.getElementById("frameImp");
   fr.onload = () => {

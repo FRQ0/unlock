@@ -449,9 +449,12 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
   .sacola{background:var(--fogo);color:#fff;box-shadow:0 14px 40px color-mix(in srgb,var(--p-fogo) 35%,transparent),0 8px 24px rgba(0,0,0,.55)}
   .sacola .si{background:var(--p-fundo);color:var(--lime)}
   .addb{background:var(--fogo);color:#fff}
-  .brand{flex-direction:column;align-items:flex-start;gap:6px}
-  .brand img.logo{width:230px;height:auto;border-radius:0;box-shadow:none;filter:drop-shadow(0 4px 22px rgba(0,0,0,.6))}
-  .brand h1{font-size:0;height:0;overflow:hidden}
+  .brand{flex-direction:row;align-items:center;gap:14px}
+  .brand img.logo{width:auto;height:auto;max-width:96px;max-height:96px;object-fit:contain;border-radius:20px;box-shadow:none;filter:drop-shadow(0 4px 22px rgba(0,0,0,.6))}
+  /* logo que já tem o nome escrito (ex.: logo em faixa): mostra só o logo, maior */
+  .logoNome .brand{flex-direction:column;align-items:flex-start;gap:6px}
+  .logoNome .brand img.logo{max-width:230px;max-height:120px;border-radius:0}
+  .logoNome .brand h1{font-size:0;height:0;overflow:hidden}
   .welcome{font-family:var(--display);font-weight:800;letter-spacing:-.015em}
   .welcome em{color:var(--lime)}
   .exemplo{margin:6px 14px 0;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--p-fogo) 12%,transparent);border:1px solid color-mix(in srgb,var(--p-fogo) 40%,transparent);color:var(--palha);font-size:12.5px;line-height:1.35}
@@ -510,7 +513,7 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
 
     <div class="home">
       <div class="topbar">
-        <div class="chip rise" style="--d:0"><span data-i="mesa"></span> Mesa <b id="mesaN">5</b></div>
+        <div class="chip rise" style="--d:0"><span data-i="mesa"></span> Mesa <b id="mesaN"></b></div>
         <div class="chip rise" style="--d:1"><span class="live"></span> Aberto agora</div>
       </div>
 
@@ -598,7 +601,7 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
   <div class="sheet" id="sheetGarcom">
     <div class="grab"></div>
     <div class="sh"><span class="ico"><span data-i="bell"></span></span><h2>Chamar<br>garçom</h2></div>
-    <p class="sub">Ele vai direto até a <b>mesa <span class="mN">5</span></b>. É para quê?</p>
+    <p class="sub">Ele vai direto até a <b>mesa <span class="mN"></span></b>. É para quê?</p>
     <div class="opts" data-group="g">
       <button class="opt" data-v="Fazer pedido"><span class="oi"><span data-i="pen"></span></span><span>Fazer um pedido<small>Já sei o que quero</small></span><span class="rad"></span></button>
       <button class="opt" data-v="Tirar dúvida"><span class="oi"><span data-i="help"></span></span><span>Tirar uma dúvida<small>Sobre um prato ou ingrediente</small></span><span class="rad"></span></button>
@@ -641,7 +644,7 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
   <div class="sheet" id="sheetSacola">
     <div class="grab"></div>
     <div class="sh"><span class="ico"><span data-i="bag"></span></span><h2>Seu<br>pedido</h2></div>
-    <p class="sub">Confira e envie. O pedido vai <b>direto pra cozinha</b> e entra na sua comanda da <b>mesa <span class="mN">5</span></b>.</p>
+    <p class="sub">Confira e envie. O pedido vai <b>direto pra cozinha</b> e entra na sua comanda da <b>mesa <span class="mN"></span></b>.</p>
     <div id="sacCorpo"></div>
     <div class="sug" id="sacSug" hidden></div>
     <textarea id="sacObs" class="obsin" rows="2" maxlength="140" placeholder="Alguma observação? Ex.: sem cebolinha, molho à parte"></textarea>
@@ -655,7 +658,7 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
     <div class="av-top">
       <img data-casa-img="icone" alt="" width="48" height="48" style="border-radius:0;box-shadow:none;object-fit:contain">
       <h2>Obrigado pela visita!</h2>
-      <p class="sub">Conta pra todo mundo como foi. Sua avaliação no Google ajuda muito o <span data-casa="nome"></span> e leva só 10 segundos.</p>
+      <p class="sub">Conta pra todo mundo como foi. Sua avaliação no Google ajuda muito a casa e leva só 10 segundos.</p>
       <div class="av-stars" id="avStars"></div>
     </div>
     <button class="big av-g" onclick="avaliarGoogle()"><span class="gl">G</span>Avaliar no Google</button>
@@ -690,7 +693,7 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
   <div class="gate" id="gate" hidden>
     <div class="gbox">
       <img data-casa-img="logo" alt="">
-      <h2>Bem-vindo à <em>mesa <span class="mN">5</span></em></h2>
+      <h2>Bem-vindo à <em>mesa <span class="mN"></span></em></h2>
       <p id="gTexto">Diga seu nome e celular para abrir a <b>sua comanda</b>. Assim cada um da mesa pede pelo próprio celular e junta pontos no clube.</p>
       <input id="gNome" placeholder="Seu nome" maxlength="30" autocomplete="given-name">
       <input id="gTel" placeholder="Seu celular" inputmode="tel" maxlength="20" autocomplete="tel">
@@ -701,7 +704,15 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
     </div>
   </div>
   <script>/* celular sem comanda: mostra a entrada já na primeira pintura (o sistema confere de novo ao carregar) */
-  try { const c = JSON.parse(localStorage.getItem("unlock-fid:" + (location.pathname.split("/")[1] || ""))); if (!(c && c.k && c.s)) document.getElementById("gate").hidden = false; } catch { document.getElementById("gate").hidden = false; }</script>
+  try { const c = JSON.parse(localStorage.getItem("unlock-fid:" + (location.pathname.split("/")[1] || ""))); if (!(c && c.k && c.s)) document.getElementById("gate").hidden = false; } catch { document.getElementById("gate").hidden = false; }
+  { const m = (new URLSearchParams(location.search).get("mesa") || "").replace(/\D/g, "").slice(0, 3); if (m) { document.getElementById("mesaN").textContent = m; document.querySelectorAll(".mN").forEach(e => e.textContent = m); }
+    else { /* link sem mesa (ex.: alguém digitou o endereço): pergunta a mesa em vez de mandar tudo para a mesa 1 */
+      const d = document.createElement("div"); d.id = "qualMesa";
+      d.style.cssText = "position:fixed;inset:0;z-index:9999;background:var(--p-fundo,#0E1116);color:var(--p-tinta,#F4EFE6);display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif";
+      d.innerHTML = '<form style="width:100%;max-width:360px;text-align:center"><h2 style="font-size:24px;margin:0 0 8px">Qual é a sua mesa?</h2><p style="opacity:.75;margin:0 0 18px;line-height:1.4">O número está na plaquinha da mesa.</p><input name="m" inputmode="numeric" pattern="[0-9]*" maxlength="3" required placeholder="Ex.: 5" style="width:100%;height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:inherit;font-size:22px;text-align:center"><button style="margin-top:14px;width:100%;height:56px;border:0;border-radius:16px;background:var(--p-fogo,#FF6A3D);color:#fff;font-size:17px;font-weight:800">Continuar</button></form>';
+      d.querySelector("form").onsubmit = e => { e.preventDefault(); const n = String(e.target.m.value).replace(/\D/g, ""); if (n && +n > 0) { const u = new URL(location.href); u.searchParams.set("mesa", n); location.replace(u); } };
+      document.body.appendChild(d);
+    } }</script>
 
   <div class="toast" id="toast"><span class="tk"><span data-i="check"></span></span><span id="toastTxt"></span></div>
 </div>
@@ -775,7 +786,7 @@ function desenharCardapio() {
   const cats = [...new Set(MENU.map(p => p.cat))];
   const ativa = list.querySelector(".cats .on")?.dataset.c || cats[0];
   list.innerHTML = `<div class="cats">${cats.map(c => `<button class="${c === ativa ? "on" : ""}" data-c="${c}">${c}</button>`).join("")}</div>` +
-    cats.map(c => `<div class="sec" id="cat-${c}"><h3>${c}</h3><span class="tag">${MENU.filter(p => p.cat === c).length} itens</span></div>` +
+    cats.map(c => `<div class="sec" id="cat-${c}"><h3>${c}</h3><span class="tag">${((n) => n === 1 ? "1 item" : n + " itens")(MENU.filter(p => p.cat === c).length)}</span></div>` +
       MENU.map((p, i) => p.cat !== c ? "" : `
     <div class="item ${esgotados[p.id] ? "esg" : ""} ${sacola[p.id] ? "nasac" : ""}" data-it="${p.id}">
       <div class="th">${p.foto ? `<img src="${p.foto}" alt="" loading="lazy" decoding="async">` : p.emoji}${p.video ? `<span class="vbad">${ic("play")}</span>` : ""}</div>
@@ -1343,6 +1354,7 @@ mostrarGate();
 
 /* ===================== INÍCIO ===================== */
 hidratar();
+if (CONFIG.logoComNome) document.body.classList.add("logoNome");
 // plano sem clube de pontos: some tudo que fala de pontos (a comanda por celular continua)
 if (!RECURSO.fidelidade) {
   document.body.classList.add("semFid");

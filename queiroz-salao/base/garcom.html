@@ -589,7 +589,12 @@ document.getElementById("fMais").onclick = () => { if (fForm.length < 20) { fFor
 document.getElementById("fMenos").onclick = () => { if (fForm.length > 1) { fForm.pop(); desenharPartesG(); } };
 document.getElementById("fOk").onclick = async () => {
   const b = document.getElementById("fOk"); b.disabled = true;
-  const agora = Date.now(), com = pedidosDoAlvo(), vals = dividir(fTot, fForm.length);
+  const agora = Date.now(), com = pedidosDoAlvo();
+  // chegou pedido novo (ou alguém já fechou) enquanto a tela de pagamento estava aberta: confere de novo antes de cobrar
+  const totAgora = com.reduce((s, p) => s + totalPedido(p), 0);
+  if (!com.length) { b.disabled = false; F.fechar(); aviso("Esta conta já foi fechada por outro aparelho"); return; }
+  if (Math.abs(totAgora - fTot) > 0.004) { fTot = totAgora; document.getElementById("fTotal").textContent = brl(fTot); desenharPartesG(); aviso(`O total mudou para ${brl(fTot)} (chegou pedido novo). Confira e confirme de novo`); return; }
+  const vals = dividir(fTot, fForm.length);
   const resumo = fForm.length > 1 ? "Dividido" : fForm[0];
   const patch = {};
   com.forEach(p => { patch[`${p.id}/pago`] = true; patch[`${p.id}/pagoEm`] = agora; patch[`${p.id}/pagamento`] = resumo; if (p.status !== "entregue") patch[`${p.id}/status`] = "entregue"; });

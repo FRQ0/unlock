@@ -4,8 +4,8 @@ Um programa só (`base/`) que vira três sites, um por plano. Cada site atende v
 
 | Plano | Site na Vercel | Tabelas | O que tem |
 |---|---|---|---|
-| Mesa (R$ 397) | queiroz-mesa | `qm_` | cardápio QR/NFC, chamar garçom, comanda no celular, cozinha, painel do dono, nota fiscal |
-| Completo (R$ 497) | queiroz-completo | `qc_` | tudo do Mesa + estoque, clube de pontos, promoções |
+| Básico (R$ 397) | queiroz-basico | `qm_` | cardápio QR/NFC, chamar garçom, comanda no celular, cozinha, painel do dono, nota fiscal |
+| Completo (R$ 497) | queiroz-completo | `qc_` | tudo do Básico + estoque, clube de pontos, promoções |
 | Premium (R$ 697) | queiroz-premium | `qp_` | tudo do Completo + delivery próprio (mesmo cardápio, com os Reels) |
 
 - **Equipe** (garçom, cozinha, dono): igual para todo mundo, com a marca da Queiroz Gestão.
@@ -25,7 +25,7 @@ Um programa só (`base/`) que vira três sites, um por plano. Cada site atende v
 | Pasta | O que tem |
 |---|---|
 | `base/` | O programa (veio do Sabor do Espeto). `qs_` no código vira `qm_`, `qc_` ou `qp_` na montagem |
-| `montar.mjs` | `QS_PLANO=mesa node montar.mjs` monta `saida/`; `--vercel` regrava `vercel.json` |
+| `montar.mjs` | `QS_PLANO=basico node montar.mjs` monta `saida/`; `--vercel` regrava `vercel.json` |
 | `testes/planos.mjs` | Testes dos três planos; a publicação só acontece se todos passarem |
 | `supabase/gerar-plano.mjs` | Gera `supabase/planos/{qm,qc,qp}.sql` (estrutura copiada das funções `se_*` no ar + extras) |
 | `supabase/casas-exemplo.mjs` | SQL da casa padrão da Queiroz Gestão (casa de exemplo), PINs de teste 1234/1111/2222 |

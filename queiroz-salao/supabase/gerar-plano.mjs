@@ -2,7 +2,7 @@
 //   node supabase/gerar-plano.mjs          gera supabase/planos/{qm,qc,qp}.sql e os desfazer
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const D = new URL(".", import.meta.url).pathname;
-export const PLANOS = { mesa: "qm", completo: "qc", premium: "qp" };
+export const PLANOS = { basico: "qm", completo: "qc", premium: "qp" };
 const ler = f => readFileSync(D + f, "utf8");
 export function sqlDoPlano(plano) {
   const p = PLANOS[plano];

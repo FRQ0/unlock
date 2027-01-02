@@ -8,7 +8,7 @@
 //  Nome, logo, cores, áreas e cardápio de cada casa ficam no banco (o dono muda pelo painel).
 //  Consertou algo em base/? Vale para todas as casas dos três planos na próxima publicação.
 //
-//  QS_PLANO=mesa node montar.mjs      monta saida/ do plano (mesa, completo ou premium)
+//  QS_PLANO=basico node montar.mjs    monta saida/ do plano (basico, completo ou premium)
 //  node montar.mjs --vercel           também regrava vercel.json (endereços e cabeçalhos, iguais nos três)
 // =====================================================================
 import { cpSync, rmSync, mkdirSync, readdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
@@ -20,7 +20,7 @@ const BASE = join(RAIZ, "base"), CASAS = join(RAIZ, "casas");
 const versao = (process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || process.env.VERCEL_URL || String(Date.now())).slice(0, 64);
 
 export const PLANOS = {
-  mesa:     { nome: "Mesa",     prefixo: "qm", preco: 397, recursos: { notaFiscal: true, fidelidade: false, estoque: false, promocoes: false, delivery: false } },
+  basico:   { nome: "Básico",   prefixo: "qm", preco: 397, recursos: { notaFiscal: true, fidelidade: false, estoque: false, promocoes: false, delivery: false } },
   completo: { nome: "Completo", prefixo: "qc", preco: 497, recursos: { notaFiscal: true, fidelidade: true,  estoque: true,  promocoes: true,  delivery: false } },
   premium:  { nome: "Premium",  prefixo: "qp", preco: 697, recursos: { notaFiscal: true, fidelidade: true,  estoque: true,  promocoes: true,  delivery: true } },
 };
@@ -31,8 +31,9 @@ const arquivos = dir => readdirSync(dir).flatMap(f => { const p = join(dir, f); 
 export const doPlano = (texto, p) => texto.replace(/\bqs_/g, `${p}_`).replace(/\bqs-vitrine\b/g, `${p}-vitrine`).replaceAll("__VERSAO__", versao);
 
 export function montar(plano, saida = join(RAIZ, "saida")) {
+  if (plano === "mesa") plano = "basico"; // nome antigo do plano Básico
   const P = PLANOS[plano];
-  if (!P) throw new Error(`Plano desconhecido: ${plano} (use mesa, completo ou premium)`);
+  if (!P) throw new Error(`Plano desconhecido: ${plano} (use basico, completo ou premium)`);
   rmSync(saida, { recursive: true, force: true });
   mkdirSync(saida, { recursive: true });
   cpSync(BASE, saida, { recursive: true });

@@ -344,7 +344,8 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
       <div class="field"><label>Logo</label><div class="cxLogo"><img id="cxLogoImg" alt="">
         <input id="cxPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="PIN de dono" style="width:130px">
         <label class="btn sm"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" id="cxLogoIn" hidden><span data-i="image"></span>Trocar logo</label></div>
-        <p class="ps" style="margin-top:6px">Use o logo em PNG com fundo transparente, claro para aparecer no fundo escuro.</p></div>
+        <p class="ps" style="margin-top:6px">Use o logo em PNG com fundo transparente, claro para aparecer no fundo escuro.</p>
+        <label class="ps" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="cxLogoNome"> O logo já tem o nome escrito (mostra só o logo, maior)</label></div>
       <div class="field"><label>Tela de abertura (atrás do nome, quando o cliente abre)</label>
         <div class="cxAbre"><div class="cxAbreVer" id="cxAbreVer"></div>
           <div class="cxAbreBts"><label class="btn sm"><input type="file" accept="image/jpeg,image/png,image/webp" id="cxAbreFoto" hidden><span data-i="image"></span>Usar foto</label>
@@ -1023,7 +1024,7 @@ $c("ciApagar").onclick = async () => {
 document.getElementById("cLista").addEventListener("click", e => { const b = e.target.closest("[data-ed]"); if (b) abrirItem(b.dataset.ed); });
 
 // ---------- cara da casa ----------
-const CAMPOS_CASA = ["nome", "subtitulo", "cidade", "mesas", "frase", "areas", "cores", "logo", "logoClaro", "icone", "canalWhatsApp", "instagram", "googleAvaliar",
+const CAMPOS_CASA = ["nome", "subtitulo", "cidade", "mesas", "frase", "areas", "cores", "logo", "logoClaro", "icone", "logoComNome", "canalWhatsApp", "instagram", "googleAvaliar",
   "autoatendimento", "primeiroPedidoComGarcom", "fiscal", "fidelidade", "videoFachada", "fachada", "videoReels", "responsavel", "whatsapp"];
 const casaSalva = () => Object.fromEntries(CAMPOS_CASA.filter(k => CONFIG[k] !== undefined && CONFIG[k] !== "").map(k => [k, CONFIG[k]]));
 async function gravarCasa(mudar) {
@@ -1046,6 +1047,7 @@ function desenharCasa() {
   $c("cxFundo").value = p.fundo.toLowerCase(); $c("cxAcento").value = p.acento.toLowerCase(); $c("cxTinta").value = p.tinta.toLowerCase(); $c("cxBotao").value = p.fogo.toLowerCase();
   $c("cxCanal").value = CONFIG.canalWhatsApp || ""; $c("cxInsta").value = CONFIG.instagram || ""; $c("cxGoogle").value = CONFIG.googleAvaliar || "";
   $c("cxLogoImg").src = CONFIG.logo || "img/qz-96.png";
+  $c("cxLogoNome").checked = !!CONFIG.logoComNome;
   previa(); desenharAbertura();
 }
 ["cxNome", "cxSub", "cxFundo", "cxAcento", "cxTinta", "cxBotao"].forEach(id => $c(id).addEventListener("input", previa));
@@ -1062,7 +1064,7 @@ $c("cxSalvar").onclick = async () => {
   const b = $c("cxSalvar"); b.disabled = true;
   try {
     await gravarCasa({ nome, subtitulo: $c("cxSub").value.trim(), cidade: $c("cxCidade").value.trim(), mesas, frase: fraseHtml($c("cxFrase").value || "Peça direto da mesa, sem esperar."),
-      cores: mudou ? coresDaTela() : CONFIG.cores, canalWhatsApp: canal, instagram: insta, googleAvaliar: google });
+      cores: mudou ? coresDaTela() : CONFIG.cores, canalWhatsApp: canal, instagram: insta, googleAvaliar: google, logoComNome: $c("cxLogoNome").checked });
     qrFeito = false; if (document.getElementById("vAjustes").classList.contains("on")) desenharQR();
     aviso("Cara da casa salva. O cliente já vê a nova");
   } catch (e) { aviso(/permiss/.test(e.message) ? "Só o dono muda a cara da casa" : "Não deu para salvar: " + e.message); }

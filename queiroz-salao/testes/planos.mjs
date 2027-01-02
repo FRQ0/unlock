@@ -33,7 +33,7 @@ for (const [plano, P] of Object.entries(PLANOS)) {
   t(`${plano}: erro em inglês vira português`, ler("sistema.js").includes("export function emPortugues") && !/e\?\.message \|\| "sem conexão"/.test(ler("sistema.js")));
   t(`${plano}: cliente vê a foto da abertura`, ler("index.html").includes("CONFIG.fachada") && ler("index.html").includes('id="bgFoto"'));
   t(`${plano}: sem casa de cliente dentro do programa`, !existsSync(join(d, "_casas")) || readdirSync(join(d, "_casas")).every(c => c === "queiroz-gestao"));
-  t(`${plano}: estoque e pontos só do Completo para cima`, plano_js.includes(`"estoque": ${plano !== "mesa"}`) && plano_js.includes(`"fidelidade": ${plano !== "mesa"}`));
+  t(`${plano}: estoque e pontos só do Completo para cima`, plano_js.includes(`"estoque": ${plano !== "basico"}`) && plano_js.includes(`"fidelidade": ${plano !== "basico"}`));
   for (const f of arquivos(d).filter(f => /\.(html|js|txt|json)$/.test(f) && !f.includes("/vendor/"))) {
     const s = readFileSync(f, "utf8"), rel = f.slice(d.length + 1);
     t(`${plano}: ${rel} sem tabela do modelo (qs_)`, !/\bqs_|qs-vitrine|\bse_no\b|se-vitrine/.test(s));

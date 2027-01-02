@@ -1,9 +1,9 @@
--- GERADO por supabase/gerar-plano.mjs: plano mesa (prefixo qm_). Não editar aqui.
+-- GERADO por supabase/gerar-plano.mjs: plano basico (prefixo qm_). Não editar aqui.
 -- =====================================================================
---  QUEIROZ GESTÃO · BANCO DO plano mesa NO SUPABASE DE VERDADE (prefixo qm_)
+--  QUEIROZ GESTÃO · BANCO DO plano basico NO SUPABASE DE VERDADE (prefixo qm_)
 --  Cria, ao lado das tabelas em uso, as tabelas qm_* e o esquema qm_priv.
 --  As funções qm_* são COPIADAS das funções se_* do Sabor do Espeto que estão no ar
---  (mesmo código, só com o nome trocado), para o plano mesa sair igual ao que já roda.
+--  (mesmo código, só com o nome trocado), para o plano basico sair igual ao que já roda.
 --  Não toca na padaria nem nas tabelas se_* (Sabor), bg_* (Bar do Gato), sh_* (Sushi).
 --  Desfazer: planos/desfazer-qm.sql
 --  Gerado a partir do banco de teste (01-estrutura.sql) por pg_dump das tabelas qm_*.

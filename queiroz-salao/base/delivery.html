@@ -225,7 +225,7 @@ $("enviar").onclick = async () => {
   catch (e) { b.disabled = false; b.textContent = "Fazer pedido"; return err(/esgotado/.test(e.message) ? "Um item acabou agora. Confira a sacola" : /celular|endereço|nome|pagar|muitos/.test(e.message) ? e.message[0].toUpperCase() + e.message.slice(1) : "Não deu para enviar. Confira a internet e tente de novo"); }
   acomp = { gid: envio.gid, ids: Object.values(envio.ids), nome: nome.split(" ")[0], total: total() };
   try { sessionStorage.setItem(CH + ":acomp", JSON.stringify(acomp)); } catch {}
-  envio = null; sacola = {}; guardar(); fechar(); atualizar(); mostrarAcomp();
+  envio = null; sacola = {}; guardar(); fechar(); atualizar(); mostrarAcomp(); lerMeus();
 };
 // depois de pedir: acompanha pela tela (na cozinha, pronto, saiu para entrega)
 let pedidosVivos = {};
@@ -245,8 +245,16 @@ db.on("esgotados", v => { esgotados = v || {}; if (!acomp) { desenharLista(); de
 let visto = false;
 db.on("cardapio", v => { if (!visto) { visto = true; return; } trocarCardapio(v); if (!acomp) { desenharLista(); desenharReels(); } atualizar(); });
 ouvirMidia(() => { if (!acomp) { desenharLista(); desenharReels(); } });
-db.on("pedidos", v => { pedidosVivos = v || {}; if (acomp) mostrarAcomp(); });
-if (acomp) mostrarAcomp(); else { desenharLista(); desenharReels(); }
+// acompanha só os pedidos deste celular (não baixa os pedidos da casa inteira)
+async function lerMeus() {
+  if (!acomp || !db.sb) return;
+  const cams = encodeURIComponent(acomp.ids.map(id => `"pedidos/${id}"`).join(","));
+  const { data } = await db.sb.get(`qs_no?select=caminho,valor&loja=eq.${encodeURIComponent(CONFIG.loja)}&caminho=in.(${cams})`);
+  if (Array.isArray(data)) { pedidosVivos = Object.fromEntries(data.map(r => [r.caminho.slice(8), r.valor])); mostrarAcomp(); }
+}
+setInterval(() => { if (acomp && !document.hidden) lerMeus(); }, 15e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) lerMeus(); });
+if (acomp) { mostrarAcomp(); lerMeus(); } else { desenharLista(); desenharReels(); }
 atualizar();
 </script>
 <script src="atualizar.js" data-versao="__VERSAO__" defer></script>
