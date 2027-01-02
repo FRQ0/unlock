@@ -348,11 +348,19 @@ drop trigger if exists qm_cardapio_sinc on public.qm_no;
 create trigger qm_cardapio_sinc after insert or update or delete on public.qm_no for each row execute function qm_priv.cardapio_sinc();
 
 -- ---------- 3. casa nova (só o administrador do banco chama; ninguém de fora) ----------
+-- código já usado neste plano: recusa, para uma casa nova nunca apagar o cardápio e os ajustes de outra.
+-- Para atualizar de propósito uma casa que já existe, passe p_atualizar => true.
+drop function if exists qm_priv.nova_casa(text, jsonb, jsonb, text, text, text);
 create or replace function qm_priv.nova_casa(p_loja text, p_config jsonb, p_cardapio jsonb,
-  p_pin_dono text, p_pin_garcom text, p_pin_cozinha text) returns void language plpgsql as $$
+  p_pin_dono text, p_pin_garcom text, p_pin_cozinha text, p_atualizar boolean default false) returns void language plpgsql as $$
 declare k text; x jsonb;
 begin
   if p_loja !~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$' or p_loja in ('api', 'img', 'fotos', 'fontes', 'vendor', '_casas') then raise exception 'nome de casa inválido'; end if;
+  perform pg_advisory_xact_lock(hashtext('qm-nova-casa:' || p_loja));
+  if not coalesce(p_atualizar, false) and (exists (select 1 from public.qm_loja where loja = p_loja)
+     or exists (select 1 from public.qm_no where loja = p_loja)) then
+    raise exception 'já existe uma casa com o código "%" neste plano: escolha outro código (ou passe p_atualizar => true para atualizar essa casa)', p_loja;
+  end if;
   insert into public.qm_loja (loja, mesas) values (p_loja, coalesce((p_config ->> 'mesas')::int, 12)) on conflict (loja) do nothing;
   insert into public.qm_pimenta (loja) values (p_loja) on conflict do nothing;
   insert into public.qm_segredo (loja, uid, pin_hash, papel, t, padrao) values
@@ -372,7 +380,7 @@ begin
     on conflict (loja, caminho) do update set valor = excluded.valor, atualizado = qm_priv.agora();
   end loop;
 end $$;
-revoke all on function qm_priv.nova_casa(text, jsonb, jsonb, text, text, text) from public, anon, authenticated;
+revoke all on function qm_priv.nova_casa(text, jsonb, jsonb, text, text, text, boolean) from public, anon, authenticated;
 revoke all on function qm_priv.cardapio_sinc() from public, anon, authenticated;
 
 -- =====================================================================
@@ -639,7 +647,7 @@ begin
     if ses.uid is null then
       if cardinality(segs) = 2 and segs[1] in ('pedidos', 'chamados', 'solicitacoes') and v is not null then
         if exists (select 1 from qm_no where loja = p_loja and caminho = c) then raise exception 'sem permissão'; end if;
-        if jsonb_typeof(v) = 'object' and op ? 'mt' then v := v || jsonb_build_object('mt', op ->> 'mt'); end if;
+        if jsonb_typeof(v) = 'object' then v := v || jsonb_strip_nulls(jsonb_build_object('mt', op ->> 'mt', 'rc', coalesce(v ->> 'rc', op ->> 'rc'))); end if;
         insert into qm_no (loja, caminho, valor) values (p_loja, c, qm_priv.novo_do_cliente(p_loja, segs[1], v));
       elsif cardinality(segs) = 2 and segs[1] = 'chamados' and v is null then
         -- cancelar o chamado: só o celular que chamou (recibo) ou quem está na mesa (código da plaquinha)

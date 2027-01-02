@@ -58,11 +58,19 @@ drop trigger if exists __P___cardapio_sinc on public.__P___no;
 create trigger __P___cardapio_sinc after insert or update or delete on public.__P___no for each row execute function __P___priv.cardapio_sinc();
 
 -- ---------- 3. casa nova (só o administrador do banco chama; ninguém de fora) ----------
+-- código já usado neste plano: recusa, para uma casa nova nunca apagar o cardápio e os ajustes de outra.
+-- Para atualizar de propósito uma casa que já existe, passe p_atualizar => true.
+drop function if exists __P___priv.nova_casa(text, jsonb, jsonb, text, text, text);
 create or replace function __P___priv.nova_casa(p_loja text, p_config jsonb, p_cardapio jsonb,
-  p_pin_dono text, p_pin_garcom text, p_pin_cozinha text) returns void language plpgsql as $$
+  p_pin_dono text, p_pin_garcom text, p_pin_cozinha text, p_atualizar boolean default false) returns void language plpgsql as $$
 declare k text; x jsonb;
 begin
   if p_loja !~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$' or p_loja in ('api', 'img', 'fotos', 'fontes', 'vendor', '_casas') then raise exception 'nome de casa inválido'; end if;
+  perform pg_advisory_xact_lock(hashtext('__P__-nova-casa:' || p_loja));
+  if not coalesce(p_atualizar, false) and (exists (select 1 from public.__P___loja where loja = p_loja)
+     or exists (select 1 from public.__P___no where loja = p_loja)) then
+    raise exception 'já existe uma casa com o código "%" neste plano: escolha outro código (ou passe p_atualizar => true para atualizar essa casa)', p_loja;
+  end if;
   insert into public.__P___loja (loja, mesas) values (p_loja, coalesce((p_config ->> 'mesas')::int, 12)) on conflict (loja) do nothing;
   insert into public.__P___pimenta (loja) values (p_loja) on conflict do nothing;
   insert into public.__P___segredo (loja, uid, pin_hash, papel, t, padrao) values
@@ -82,5 +90,5 @@ begin
     on conflict (loja, caminho) do update set valor = excluded.valor, atualizado = __P___priv.agora();
   end loop;
 end $$;
-revoke all on function __P___priv.nova_casa(text, jsonb, jsonb, text, text, text) from public, anon, authenticated;
+revoke all on function __P___priv.nova_casa(text, jsonb, jsonb, text, text, text, boolean) from public, anon, authenticated;
 revoke all on function __P___priv.cardapio_sinc() from public, anon, authenticated;

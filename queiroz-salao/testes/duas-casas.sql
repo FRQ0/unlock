@@ -110,5 +110,10 @@ select :"priv".limpar('casa-a');
 select 'd33_sair_de_b_com_token_a', pg_temp.passa(format('select %I(%L, %L)', :'sair', 'casa-b', :'tda')) and :"ler"('casa-a', 'pedidos', :'tda') is not null;
 select 'd34_casa_b_intacta', pg_temp.foto(:'p', 'casa-b') = :'antes_b';
 select 'd35_equipe_b_segue_entrando', (:"ler"('casa-b', 'pedidos', :'tgb') ->> 0) is not null;
+-- 7. criar casa com código já usado é recusado, e a casa que existia fica igual
+select pg_temp.foto(:'p', 'casa-b') as antes_b2 \gset
+select 'd36_codigo_repetido_recusado', pg_temp.barra(format('select %s.nova_casa(%L, %L::jsonb, %L::jsonb, %L, %L, %L)', :'priv', 'casa-b', '{"nome":"Outra"}', '{"x1":{"nome":"Troca","preco":1}}', '1357', '2468', '3579'));
+select 'd37_casa_b_nao_mudou', pg_temp.foto(:'p', 'casa-b') = :'antes_b2';
+select 'd38_atualizar_de_proposito', pg_temp.passa(format('select %s.nova_casa(%L, %L::jsonb, %L::jsonb, %L, %L, %L, p_atualizar => true)', :'priv', 'casa-b', '{"nome":"Casa B","mesas":8}', '{}', '1357', '2468', '3579'));
 select 'd99_fim', true;
 rollback;

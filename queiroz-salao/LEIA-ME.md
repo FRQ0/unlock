@@ -34,7 +34,7 @@ Um programa só (`base/`) que vira três sites, um por plano. Cada site atende v
 
 ## Casa nova
 
-No banco (SQL Editor do Supabase): `select qc_priv.nova_casa('nome-da-casa', '{"nome":"Nome","mesas":12}', '{}', 'PIN dono', 'PIN garçom', 'PIN cozinha');`
+No banco (SQL Editor do Supabase): `select qc_priv.nova_casa('nome-da-casa', '{"nome":"Nome","mesas":12}', '{}', 'PIN dono', 'PIN garçom', 'PIN cozinha');` Se o código já existir no plano, o banco recusa (assim uma casa nova nunca apaga outra). Para atualizar de propósito uma casa que já existe, acrescente `, p_atualizar => true`.
 (troque `qc` pelo prefixo do plano). O dono entra em `/<casa>/dono.html` e monta o cardápio e a cara da casa.
 
 ## Nada no ar muda

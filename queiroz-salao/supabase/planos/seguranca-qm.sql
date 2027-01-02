@@ -133,7 +133,7 @@ begin
     if ses.uid is null then
       if cardinality(segs) = 2 and segs[1] in ('pedidos', 'chamados', 'solicitacoes') and v is not null then
         if exists (select 1 from qm_no where loja = p_loja and caminho = c) then raise exception 'sem permissão'; end if;
-        if jsonb_typeof(v) = 'object' and op ? 'mt' then v := v || jsonb_build_object('mt', op ->> 'mt'); end if;
+        if jsonb_typeof(v) = 'object' then v := v || jsonb_strip_nulls(jsonb_build_object('mt', op ->> 'mt', 'rc', coalesce(v ->> 'rc', op ->> 'rc'))); end if;
         insert into qm_no (loja, caminho, valor) values (p_loja, c, qm_priv.novo_do_cliente(p_loja, segs[1], v));
       elsif cardinality(segs) = 2 and segs[1] = 'chamados' and v is null then
         -- cancelar o chamado: só o celular que chamou (recibo) ou quem está na mesa (código da plaquinha)
