@@ -114,10 +114,10 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
   <div class="campo"><label>Observação (opcional)</label><textarea id="fObs" maxlength="140" placeholder="Ex.: sem cebola, interfone quebrado"></textarea></div>
   <p class="erro" id="erro" role="alert"></p>
   <button class="big" id="enviar">Fazer pedido</button>
-  <p class="fino">Usamos seu nome, celular e endereço só para entregar este pedido. A casa apaga depois de 30 dias.</p>
+  <p class="fino">Usamos seu nome, celular e endereço só para entregar este pedido. A casa apaga depois de 30 dias. Eles também ficam salvos neste celular, para o próximo pedido. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
 </div>
 <script type="module">
-import { CONFIG, RECURSO, MENU, ITEM, aoTrocarCasa, db, porArea, novoId, esc, trocarCardapio, estaConectado } from "./sistema.js";
+import { CONFIG, RECURSO, MENU, ITEM, aoTrocarCasa, db, porArea, novoId, esc, trocarCardapio, estaConectado, RECIBO } from "./sistema.js";
 import { ouvirMidia } from "./midia.js";
 const $ = id => document.getElementById(id);
 const brl = v => "R$ " + (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
@@ -256,7 +256,7 @@ aoTrocarCasa.add(() => { if (!acomp) { desenharLista(); desenharReels(); } atual
 // acompanha só os pedidos deste celular (não baixa os pedidos da casa inteira)
 async function lerMeus() {
   if (!acomp || !db.sb) return;
-  const { data } = await db.sb.rpc("qs_ler", { p_loja: CONFIG.loja, p_col: "pedidos", p_caminhos: acomp.ids.map(id => `pedidos/${id}`) });
+  const { data } = await db.sb.rpc("qs_ler", { p_loja: CONFIG.loja, p_col: "pedidos", p_caminhos: acomp.ids.map(id => `pedidos/${id}`), p_rc: RECIBO });
   if (Array.isArray(data)) { pedidosVivos = Object.fromEntries(data.map(r => [r.caminho.slice(8), r.valor])); mostrarAcomp(); }
 }
 setInterval(() => { if (acomp && !document.hidden) lerMeus(); }, 15e3);

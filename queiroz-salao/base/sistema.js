@@ -115,11 +115,16 @@ if (!cfgBanco) {
   await new Promise(() => {}); // as telas não carregam sem casa
 }
 
+// texto do dono que aceita só <b>, <i>, <strong>, <em> e <br> (o resto aparece como texto, nunca roda como código)
+export function htmlSimples(t) {
+  return String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]))
+    .replace(/&lt;(\/?)(b|i|strong|em)&gt;/gi, "<$1$2>").replace(/&lt;br\s*\/?&gt;/gi, "<br>");
+}
 // nome e logo da casa nas páginas: <span data-casa="nome"></span>, <img data-casa-img="logo">
 export function aplicarMarca(raiz = document) {
   raiz.querySelectorAll("[data-casa]").forEach(e => { e.textContent = CONFIG[e.dataset.casa] || ""; });
   raiz.querySelectorAll("[data-casa-img]").forEach(e => { const u = CONFIG[e.dataset.casaImg]; if (u) e.src = u; else e.hidden = true; });
-  raiz.querySelectorAll("[data-casa-html]").forEach(e => { e.innerHTML = CONFIG[e.dataset.casaHtml] || ""; });
+  raiz.querySelectorAll("[data-casa-html]").forEach(e => { e.innerHTML = htmlSimples(CONFIG[e.dataset.casaHtml]); });
   document.title = document.title.replace("__NOME__", CONFIG.nome);
   if (!EQUIPE && CONFIG.icone) {
     document.documentElement.style.setProperty("--icone-casa", `url("${CONFIG.icone.replace(/"/g, "")}")`);
@@ -229,12 +234,34 @@ function bancoLocal() {
 let TOKEN = null, aoTrocarSessao = null;
 // trocou a sessão (entrou ou saiu): as telas buscam de novo o que só a equipe pode ler
 export const definirSessao = t => { const antes = TOKEN; TOKEN = t || null; if (antes !== TOKEN) aoTrocarSessao?.(); };
-// o cliente na mesa lê só o que é da mesa dele (número que veio no link, ex.: ?mesa=5)
-const MESA_DO_LINK = (() => { try { return (new URLSearchParams(location.search).get("mesa") || "").replace(/\D/g, "").slice(0, 3) || null; } catch { return null; } })();
+// o cliente na mesa lê só o que é da mesa dele (número que veio no link, ex.: ?mesa=5&t=código)
+const MESA_DO_LINK = (() => { try { const m = (new URLSearchParams(location.search).get("mesa") || "").replace(/\D/g, "").slice(0, 3); return m && +m > 0 ? String(+m) : null; } catch { return null; } })();
+// código da plaquinha (t): prova que o celular leu o QR/NFC da mesa. Fica guardado para a mesma mesa nesta casa.
+export const MESA_T = (() => {
+  if (!MESA_DO_LINK || EQUIPE) return null;
+  const ch = `qz-mt:${LOJA}:${MESA_DO_LINK}`;
+  try {
+    const t = (new URLSearchParams(location.search).get("t") || "").toLowerCase();
+    if (/^[a-f0-9]{16}$/.test(t)) { localStorage.setItem(ch, t); return t; }
+    const g = localStorage.getItem(ch); return /^[a-f0-9]{16}$/.test(g || "") ? g : null;
+  } catch { return null; }
+})();
+// recibo deste celular: um código aleatório que vai junto de cada pedido e chamado. O banco guarda só o embaralhado
+// e, sem o código da plaquinha, o celular só enxerga o que ele mesmo mandou.
+export const RECIBO = (() => {
+  const ch = `qz-rc:${LOJA}`;
+  try {
+    let r = localStorage.getItem(ch);
+    if (!/^[a-f0-9]{32}$/.test(r || "")) { r = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem(ch, r); }
+    return r;
+  } catch { return [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join(""); }
+})();
+// o que vai junto nas leituras protegidas quando não é a equipe
+const DE_FORA = () => (TOKEN ? {} : { ...(MESA_DO_LINK ? { p_mesa: MESA_DO_LINK } : {}), ...(MESA_T ? { p_mt: MESA_T } : {}), p_rc: RECIBO });
 const COM_TOKEN = new Set(["qs_gravar", "qs_salvar_pessoa", "qs_aviso_gravar", "qs_fiscal_ler", "qs_fiscal_gravar", "qs_vitrine_chave",
   "qs_vitrine_gravar", "qs_midia_gravar", "qs_ler_cartao", "qs_nomes", "qs_resgatar",
   "qs_estoque_baixo", "qs_estoque_ler", "qs_estoque_salvar", "qs_estoque_mexer", "qs_estoque_apagar", "qs_entregas",
-  "qs_ler", "qs_trocar_meu_pin", "qs_impressora_chave"]);
+  "qs_ler", "qs_trocar_meu_pin", "qs_impressora_chave", "qs_mesas_links", "qs_vitrine_pedir", "qs_cartao_apagar"]);
 // cartão do clube guardado neste celular: { k, s, nome, final } (s = segredo que só este celular tem)
 export const cartaoLocal = () => { try { const c = JSON.parse(localStorage.getItem(`unlock-fid:${CONFIG.loja}`)); return c && c.k && c.s ? c : null; } catch { return null; } };
 
@@ -381,28 +408,32 @@ async function bancoSupabase(cfg) {
   // Pedidos, chamados, solicitações, contas e quem está na mesa não vêm pelo tempo real: chega só o aviso
   // "mudou tal caminho" (tabela qs_sinal) e a tela busca de novo pela qs_ler, que confere quem pode ver.
   const PROTEGIDAS = new Set(["pedidos", "chamados", "solicitacoes", "fidmesa", "contas"]);
-  const pendentes = new Map(); let tBusca = 0;
+  let tBusca = 0;
+  // o aviso agora diz só a coleção e a mesa ("pedidos/5", "pedidos/Delivery", "contas/_"), sem o número do pedido:
+  // a tela relê a coleção inteira pela qs_ler (que confere quem pode ver cada linha)
+  const releituras = new Set();
   function avisoDeMudanca(caminho) {
-    const col = caminho.split("/")[0];
+    const [col, grupo] = caminho.split("/");
     if (!PROTEGIDAS.has(col) || (!cache.has(col) && !carregando.has(col))) return;
-    if (!pendentes.has(col)) pendentes.set(col, new Set());
-    pendentes.get(col).add(caminho);
-    clearTimeout(tBusca); tBusca = setTimeout(buscarPendentes, 120);
+    if (!TOKEN && grupo !== "_" && grupo !== MESA_DO_LINK && grupo !== "Delivery") return; // mesa dos outros: nada a buscar
+    releituras.add(col);
+    clearTimeout(tBusca); tBusca = setTimeout(reler, 150);
   }
-  async function buscarPendentes() {
-    const lotes = [...pendentes.entries()]; pendentes.clear();
-    for (const [col, cams] of lotes) {
+  async function reler() {
+    const cols = [...releituras]; releituras.clear();
+    for (const col of cols) {
       if (carregando.has(col)) await carregando.get(col).p.catch(() => {});
       if (!cache.has(col)) continue;
-      const lista = [...cams];
-      for (let i = 0; i < lista.length; i += 300) {
-        const parte = lista.slice(i, i + 300);
-        const { data, error } = await sb.rpc("qs_ler", { p_loja: L, p_col: col, p_caminhos: parte, ...(MESA_DO_LINK ? { p_mesa: MESA_DO_LINK } : {}) });
-        if (error || !Array.isArray(data)) continue;
-        const veio = new Map(data.map(r => [r.caminho, r]));
-        for (const cam of parte) linha(col, cam.slice(col.length + 1), veio.get(cam) || null);
-      }
-      avisar(col);
+      const mapa = new Map();
+      try {
+        for (let de = 0; ; de += 1000) {
+          const { data, error } = await sb.rpc("qs_ler", { p_loja: L, p_col: col, p_offset: de, ...(desde(col) ? { p_desde: desde(col) } : {}), ...DE_FORA() });
+          if (error || !Array.isArray(data)) throw error || new Error("leitura");
+          data.forEach(r => mapa.set(r.caminho.slice(col.length + 1), { v: r.valor, t: r.atualizado }));
+          if (data.length < 1000) break;
+        }
+      } catch { continue; }
+      cache.set(col, mapa); avisar(col);
     }
   }
   function aoMudar(ev) {
@@ -424,7 +455,7 @@ async function bancoSupabase(cfg) {
       const pre = await globalThis.SE_PRE?.[col]; if (globalThis.SE_PRE) delete globalThis.SE_PRE[col];
       for (let de = 0; ; de += 1000) {
         const { data, error } = de === 0 && Array.isArray(pre) ? { data: pre, error: null }
-          : PROTEGIDAS.has(col) ? await sb.rpc("qs_ler", { p_loja: L, p_col: col, p_offset: de, ...(desde(col) ? { p_desde: desde(col) } : {}), ...(MESA_DO_LINK ? { p_mesa: MESA_DO_LINK } : {}) })
+          : PROTEGIDAS.has(col) ? await sb.rpc("qs_ler", { p_loja: L, p_col: col, p_offset: de, ...(desde(col) ? { p_desde: desde(col) } : {}), ...DE_FORA() })
           : await sb.get(`qs_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}${recorte(col)}&order=caminho&offset=${de}&limit=1000`);
         // se o banco não entender o recorte, carrega do jeito antigo (tudo) em vez de deixar a tela vazia
         if (error && !PROTEGIDAS.has(col) && recorte(col) && !semRecorte.has(col)) { console.warn("Recorte recusado, carregando tudo", error); semRecorte.add(col); mapa.clear(); de = -1000; continue; }
@@ -499,7 +530,8 @@ async function bancoSupabase(cfg) {
   async function gravar(ops) {
     // pedido/chamado do cliente na própria comanda: vai junto o segredo deste celular (o servidor confere e não guarda)
     const meu = !TOKEN && cartaoLocal();
-    ops = ops.map(o => ({ c: o.c, v: o.v == null ? null : limpar(meu && o.v.comanda === meu.k ? { ...o.v, s: meu.s } : o.v) }));
+    ops = ops.map(o => ({ c: o.c, v: o.v == null ? null : limpar(meu && o.v.comanda === meu.k ? { ...o.v, s: meu.s } : o.v),
+      ...(TOKEN ? {} : { rc: RECIBO, ...(MESA_T ? { mt: MESA_T } : {}) }) }));
     const mexeu = local(ops.map(o => ({ c: o.c, v: o.v && o.v.s ? (({ s, ...r }) => r)(o.v) : o.v })));
     const { error } = await sb.rpc("qs_gravar", { p_loja: L, p_ops: ops });
     if (error) { mexeu.forEach(recarregar); throw new Error(error.message); }

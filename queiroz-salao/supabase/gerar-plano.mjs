@@ -14,7 +14,14 @@ export function sqlDoPlano(plano) {
   let sql = `-- GERADO por supabase/gerar-plano.mjs: plano ${plano} (prefixo ${p}_). Não editar aqui.\n` + base + "\n" + ler("20-extras-planos.sql").replaceAll("__P__", p);
   if (plano === "premium") sql += "\n" + ler("30-delivery.sql").replaceAll("__P__", p);
   sql += "\n" + ler("40-leitura.sql").replaceAll("__P__", p);
+  sql += "\n" + seguranca(plano);
   return sql;
+}
+// reforço de segurança e LGPD (50-seguranca.sql): linhas "--@premium", "--@basico" ou "--@clube" só valem no plano certo
+export function seguranca(plano) {
+  const p = PLANOS[plano], vale = { premium: plano === "premium", basico: plano === "basico", clube: plano !== "basico" };
+  return ler("50-seguranca.sql").split("\n").flatMap(l => { const m = /^--@(premium|basico|clube) ?(.*)$/.exec(l); return m ? (vale[m[1]] ? [m[2]] : []) : [l]; })
+    .join("\n").replaceAll("__P__", p);
 }
 export function desfazerDoPlano(plano) {
   const p = PLANOS[plano];
@@ -26,6 +33,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const plano of Object.keys(PLANOS)) {
     writeFileSync(D + `planos/${PLANOS[plano]}.sql`, sqlDoPlano(plano));
     writeFileSync(D + `planos/desfazer-${PLANOS[plano]}.sql`, desfazerDoPlano(plano));
+    // para o banco que já está no ar: só o reforço (roda por cima do que existe)
+    writeFileSync(D + `planos/seguranca-${PLANOS[plano]}.sql`, `-- GERADO por supabase/gerar-plano.mjs: reforço de segurança do plano ${plano} (prefixo ${PLANOS[plano]}_), para o banco que já está no ar.\nbegin;\n` + seguranca(plano) + "\ncommit;\n");
   }
   console.log("ok");
 }

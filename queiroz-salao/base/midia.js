@@ -27,9 +27,9 @@ export const temBancoOnline = () => !!db.sb;
 // confere o PIN do dono e pega a chave da pasta de envio (o PIN fica só na memória desta aba)
 export async function liberar(pin) {
   if (!db.sb) throw new Error("Sem banco online");
-  const { data, error } = await db.sb.rpc("qs_vitrine_chave", { p_loja: CONFIG.loja, p_pin: String(pin) });
+  const { error } = await db.sb.rpc("qs_vitrine_pedir", { p_loja: CONFIG.loja, p_pin: String(pin), p_tipo: "testar" });
   if (error) throw new Error(/PIN/.test(error.message) ? "PIN do dono errado" : error.message);
-  pinGuardado = String(pin); chave = data;
+  pinGuardado = String(pin); chave = true;
   return true;
 }
 export const liberado = () => !!chave;
@@ -41,7 +41,9 @@ const ext = f => (f.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9
 export async function subir(arquivo, aoProgredir) {
   if (!chave) throw new Error("Confirme o PIN primeiro");
   if (arquivo.size > 50 * 1024 * 1024) throw new Error("Arquivo maior que 50 MB. Diminua o vídeo e tente de novo");
-  const nome = `${CONFIG.loja}/${chave}/${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.${ext(arquivo)}`;
+  // o servidor dá o nome do arquivo e uma licença de 10 minutos para subir só ele (ninguém de fora sobe nada)
+  const { data: nome, error } = await db.sb.rpc("qs_vitrine_pedir", { p_loja: CONFIG.loja, p_pin: pinGuardado, p_tipo: "subir", p_ext: ext(arquivo) });
+  if (error || !nome) throw new Error(error?.message || "Não deu para enviar agora");
   aoProgredir?.(0);
   const caminho = nome.split("/").map(encodeURIComponent).join("/");
   const r = await fetch(`${db.sb.url}/storage/v1/object/${BALDE}/${caminho}`, {
@@ -58,7 +60,10 @@ export async function apagarArquivo(url) {
   if (!chave || !url) return;
   const i = url.indexOf(`/${BALDE}/`); if (i < 0) return;
   const nome = decodeURIComponent(url.slice(i + BALDE.length + 2));
-  if (!nome.startsWith(`${CONFIG.loja}/${chave}/`)) return;
+  if (!nome.startsWith(`${CONFIG.loja}/`)) return;
+  // licença de 10 minutos para apagar só este arquivo
+  const { error } = await db.sb.rpc("qs_vitrine_pedir", { p_loja: CONFIG.loja, p_pin: pinGuardado, p_tipo: "apagar", p_nome: nome });
+  if (error) return;
   await fetch(`${db.sb.url}/storage/v1/object/${BALDE}`, { method: "DELETE", headers: { ...db.sb.H, "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [nome] }) }).catch(() => {});
 }
 

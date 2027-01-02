@@ -336,6 +336,8 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
       <div class="duo"><div class="field"><label>Cidade</label><input id="cxCidade" maxlength="40" placeholder="Frutal · MG"></div>
         <div class="field"><label>Quantas mesas</label><input id="cxMesas" inputmode="numeric" maxlength="3"></div></div>
       <div class="field"><label>Chamada grande da tela inicial</label><input id="cxFrase" maxlength="80" placeholder="Ex.: Peça direto da mesa, sem esperar."></div>
+      <div class="field"><label>Responsável pelos dados dos clientes (LGPD)</label><input id="cxResp" maxlength="80" placeholder="Razão social e CNPJ, ex.: Sabor LTDA, CNPJ 00.000.000/0001-00"></div>
+      <div class="field"><label>Contato para o cliente pedir os dados dele</label><input id="cxPriv" maxlength="80" placeholder="WhatsApp ou e-mail, ex.: (34) 99999-0000"></div>
       <div class="field"><label>Cores</label><div class="cxCores">
         <label class="cxCor"><input type="color" id="cxFundo">Fundo</label>
         <label class="cxCor"><input type="color" id="cxAcento">Destaque</label>
@@ -926,10 +928,18 @@ const carregarQR = () => window.QRCode ? Promise.resolve() : new Promise((ok, er
 async function desenharQR() {
   if (qrFeito) return; qrFeito = true;
   const g = document.getElementById("qrGrid");
-  g.innerHTML = Array.from({ length: CONFIG.mesas }, (_, i) => `<div class="qr"><div class="code" id="qr${i + 1}"></div><b>Mesa ${i + 1}</b><span>${base}?mesa=${i + 1}</span><button class="btn sm" data-copy="${base}?mesa=${i + 1}">${ic("copy")} Copiar link</button></div>`).join("");
+  // cada plaquinha leva o código da mesa (t): sem ele, ninguém de fora lê os pedidos e chamados da mesa
+  let cod = {};
+  if (db.sb) {
+    const { data, error } = await db.sb.rpc("qs_mesas_links", { p_loja: CONFIG.loja });
+    if (error || !data) { qrFeito = false; g.innerHTML = `<p class="note">Não deu para gerar as plaquinhas: entre de novo no painel e tente outra vez.</p>`; return; }
+    cod = data;
+  }
+  const link = i => `${base}?mesa=${i}${cod[i] ? `&t=${cod[i]}` : ""}`;
+  g.innerHTML = Array.from({ length: CONFIG.mesas }, (_, i) => `<div class="qr"><div class="code" id="qr${i + 1}"></div><b>Mesa ${i + 1}</b><span>${esc(link(i + 1))}</span><button class="btn sm" data-copy="${esc(link(i + 1))}">${ic("copy")} Copiar link</button></div>`).join("");
   await carregarQR().catch(() => {});
   for (let i = 1; i <= CONFIG.mesas; i++) {
-    if (window.QRCode) new QRCode(document.getElementById("qr" + i), { text: `${base}?mesa=${i}`, width: 220, height: 220, colorDark: "#0E1116", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+    if (window.QRCode) new QRCode(document.getElementById("qr" + i), { text: link(i), width: 220, height: 220, colorDark: "#0E1116", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
   }
 }
 document.addEventListener("click", async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); aviso("Link copiado"); } catch { aviso(b.dataset.copy); } });
@@ -1099,6 +1109,7 @@ function desenharCasa() {
   const p = paleta(CONFIG.cores);
   $c("cxNome").value = CONFIG.nome || ""; $c("cxSub").value = CONFIG.subtitulo || ""; $c("cxCidade").value = CONFIG.cidade || "";
   $c("cxMesas").value = CONFIG.mesas || ""; $c("cxFrase").value = frasePlana(CONFIG.frase);
+  $c("cxResp").value = CONFIG.responsavel || ""; $c("cxPriv").value = CONFIG.contatoPrivacidade || "";
   $c("cxFundo").value = p.fundo.toLowerCase(); $c("cxAcento").value = p.acento.toLowerCase(); $c("cxTinta").value = p.tinta.toLowerCase(); $c("cxBotao").value = p.fogo.toLowerCase();
   $c("cxCanal").value = CONFIG.canalWhatsApp || ""; $c("cxInsta").value = CONFIG.instagram || ""; $c("cxGoogle").value = CONFIG.googleAvaliar || "";
   $c("cxLogoImg").src = CONFIG.logo || "img/qz-96.png";
@@ -1119,7 +1130,8 @@ $c("cxSalvar").onclick = async () => {
   const b = $c("cxSalvar"); b.disabled = true;
   try {
     await gravarCasa({ nome, subtitulo: $c("cxSub").value.trim(), cidade: $c("cxCidade").value.trim(), mesas, frase: fraseHtml($c("cxFrase").value || "Peça direto da mesa, sem esperar."),
-      cores: mudou ? coresDaTela() : CONFIG.cores, canalWhatsApp: canal, instagram: insta, googleAvaliar: google, logoComNome: $c("cxLogoNome").checked });
+      cores: mudou ? coresDaTela() : CONFIG.cores, canalWhatsApp: canal, instagram: insta, googleAvaliar: google, logoComNome: $c("cxLogoNome").checked,
+      responsavel: $c("cxResp").value.trim().slice(0, 80), contatoPrivacidade: $c("cxPriv").value.trim().slice(0, 80) });
     qrFeito = false; if (document.getElementById("vAjustes").classList.contains("on")) desenharQR();
     aviso("Cara da casa salva. O cliente já vê a nova");
   } catch (e) { aviso(/permiss/.test(e.message) ? "Só o dono muda a cara da casa" : "Não deu para salvar: " + e.message); }

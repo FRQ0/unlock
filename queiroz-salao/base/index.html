@@ -1314,14 +1314,20 @@ async function trocarPremio(id) {
     const ok = await resgatar(MESA, c.k, id);
     if (ok) { navigator.vibrate?.([12, 40, 12]); closeSheets(); toast(`${p.nome} pedido! Já foi pra cozinha`); }
     else toast("Ainda faltam pontos para este prêmio");
-  } catch (e) { console.warn(e); toast("Não deu agora. Tente de novo"); }
+  } catch (e) {
+    console.warn(e); const m = String(e?.message || "");
+    // celular que não criou o cartão (ou sem o QR da mesa): a troca vai para o garçom confirmar
+    if (/garçom/.test(m)) { try { await pedirPremio(MESA, c, id); } catch {} closeSheets(); toast("Pedimos ao garçom para confirmar a troca"); }
+    else if (/QR/.test(m)) toast("Leia o QR da mesa de novo para trocar os pontos");
+    else toast("Não deu agora. Tente de novo");
+  }
   trocando = false;
 }
 // LGPD: apagar o cartão, os pontos e o nome nos pedidos (o que já foi pago continua nas contas do restaurante, sem nome)
 async function apagarDados() {
   if (!confirm("Apagar seu cartão, seus pontos e seu nome dos pedidos? Isso não tem volta.")) return;
   try { await apagarMeusDados(); ouvirCartao(); desenharComanda(); closeSheets(); toast("Pronto, seus dados foram apagados"); mostrarGate(true); }
-  catch (e) { console.warn(e); toast("Não deu para apagar agora. Tente de novo ou peça ao garçom"); }
+  catch (e) { console.warn(e); toast(/caixa/.test(e?.message || "") ? e.message : "Não deu para apagar agora. Tente de novo ou peça ao garçom"); }
 }
 function sairFid() { guardarCartao(null); ouvirCartao(); desenharComanda(); closeSheets(); mostrarGate(true); }
 // entrada: nome e celular abrem a comanda deste celular (e já entram no clube de pontos)

@@ -2,13 +2,15 @@
 \set ON_ERROR_STOP 1
 \set nova :p'_priv.nova_casa'
 select :'p' || '_gravar' as gravar, :'p' || '_entrar' as entrar, :'p' || '_preco' as preco, :'p' || '_loja' as loja,
-       :'p' || '_premio' as premio, :'p' || '_no' as no, :'p' || '_priv' as priv, :'p' || '_entregas' as entregas \gset
+       :'p' || '_premio' as premio, :'p' || '_no' as no, :'p' || '_priv' as priv, :'p' || '_entregas' as entregas, :'p' || '_segredo' as segredo \gset
 begin;
 create function pg_temp.barrado(q text) returns text language plpgsql as $f$ begin execute q; return 'FALHOU: passou'; exception when others then return 'barrado: ' || sqlerrm; end $f$;
 select :"priv".nova_casa('teste-casa',
   '{"nome":"Casa Teste","mesas":8,"areas":{"bebidas":{"nome":"Bebidas","emoji":"🍺"},"cozinha":{"nome":"Cozinha","emoji":"🍳"}},"fidelidade":{"premios":[{"id":"x1","pontos":50}]}}',
   '{"x1":{"nome":"Espeto","preco":10,"cat":"Espetos","area":"cozinha"},"x2":{"nome":"Cerveja","preco":12.5,"cat":"Bebidas","area":"bebidas"}}',
   '1234','1111','2222');
+-- (teste) tira o "PIN de fábrica" para a sessão valer; no ar cada pessoa troca o PIN na primeira entrada
+update :"segredo" set padrao = false where loja = 'teste-casa';
 select count(*) = 2 as ok1_precos from :"preco" where loja = 'teste-casa';
 select mesas = 8 as ok2_mesas from :"loja" where loja = 'teste-casa';
 select pontos = 50 as ok3_premio from :"premio" where loja = 'teste-casa' and id = 'x1';

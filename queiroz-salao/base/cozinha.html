@@ -92,7 +92,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
 <iframe id="frameImp" title="impressão" aria-hidden="true"></iframe>
 
 <script type="module">
-import { CONFIG, AREAS, aoTrocarCasa, db, lista as listaTudo, relogio, esc, apito, ic } from "./sistema.js";
+import { CONFIG, RECURSO, AREAS, aoTrocarCasa, db, lista as listaTudo, relogio, esc, apito, ic } from "./sistema.js";
 import { entrar, topo, aviso, hidratar } from "./equipe.js";
 import { avisoEstoque } from "./estoque-aviso.js";
 let pedidos = {}, vistos = null, conhecidos = null;
@@ -121,7 +121,7 @@ aoTrocarCasa.add(() => { barraAreas(); desenhar(); });
 barraAreas();
 
 entrar("cozinha", "Cozinha", () => {
-  avisoEstoque("#seg", aviso);
+  if (RECURSO.estoque) avisoEstoque("#seg", aviso);
   db.on("pedidos", v => {
     // delivery esperando o garçom aprovar (ou recusado) não aparece nem imprime aqui
     pedidos = Object.fromEntries(Object.entries(v || {}).filter(([, p]) => p && p.status !== "aguardando" && p.status !== "recusado"));

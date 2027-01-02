@@ -64,8 +64,21 @@ for (const [plano, P] of Object.entries(PLANOS)) {
   t(`${plano}: SQL não deixa qualquer um ler pedidos e contas`, /CREATE POLICY \w+_no_ler[^\n]*/.exec(sql.slice(sql.lastIndexOf("CREATE POLICY " + P.prefixo + "_no_ler")))?.[0].includes("'pedidos'") === false);
   t(`${plano}: SQL tem a leitura protegida, a chave da impressora e a troca do PIN`, [`${P.prefixo}_ler(`, `${P.prefixo}_impressora_chave(`, `${P.prefixo}_trocar_meu_pin(`, `${P.prefixo}_sinal`].every(x => sql.includes(x)));
   t(`${plano}: SQL deixa o cliente ler cardápio e cara da casa`, sql.includes(`'casa'::text, 'cardapio'::text`));
+  // reforço de segurança e LGPD (2/1/2027)
+  t(`${plano}: SQL com o reforço de segurança`, [`${P.prefixo}_vitrine_pedir(`, `${P.prefixo}_mesas_links(`, `${P.prefixo}_acesso`, `${P.prefixo}-limpeza-diaria`, `${P.prefixo}_priv.dono_forte(`].every(x => sql.includes(x)) && !sql.includes("__P__") && !/^--@/m.test(sql));
+  t(`${plano}: Básico fecha troca de pontos e estoque no banco`, sql.includes(`revoke execute on function public.${P.prefixo}_resgatar(`) === (plano === "basico"));
+  t(`${plano}: fotos sobem só com licença do servidor`, ler("midia.js").includes(`${P.prefixo}_vitrine_pedir`) && !ler("midia.js").includes(`${P.prefixo}_vitrine_chave`));
+  t(`${plano}: plaquinha com o código da mesa`, ler("dono.html").includes(`${P.prefixo}_mesas_links`) && ler("sistema.js").includes("export const MESA_T") && ler("fidelidade.js").includes("p_mt"));
+  t(`${plano}: celular manda o recibo e lê só o que é dele`, ler("sistema.js").includes("export const RECIBO") && ler("sistema.js").includes("...DE_FORA()") && ler("delivery.html").includes("p_rc: RECIBO"));
+  t(`${plano}: tempo real sem o número do pedido`, ler("sistema.js").includes("grupo !== MESA_DO_LINK") && !ler("sistema.js").includes("buscarPendentes"));
+  t(`${plano}: frase da casa não roda código`, ler("sistema.js").includes("htmlSimples(CONFIG[e.dataset.casaHtml])"));
+  t(`${plano}: privacidade sem contato de outra casa e com o contato da casa`, !/sabor\.do\.espeto/i.test(ler("privacidade.html")) && ler("privacidade.html").includes('data-casa="contatoPrivacidade"') && ler("dono.html").includes("contatoPrivacidade:"));
+  t(`${plano}: delivery com link de privacidade`, ler("delivery.html").includes('href="privacidade.html"'));
+  t(`${plano}: cozinha só avisa estoque no plano com estoque`, ler("cozinha.html").includes('if (RECURSO.estoque) avisoEstoque('));
   rmSync(d, { recursive: true, force: true });
 }
+t("avisos no celular: Básico usa as tabelas do Básico", readFileSync(new URL("../api/avisar.js", import.meta.url), "utf8").includes('basico: "qm"'));
+t("teste dos ataques existe para o banco", existsSync(new URL("./seguranca.sql", import.meta.url)));
 const vj = vercelJson();
 t("vercel: /<casa>/ abre o cardápio", vj.rewrites.some(r => r.destination === "/index.html"));
 t("vercel: /<casa>/delivery abre o delivery", vj.rewrites.some(r => r.destination === "/delivery.html"));

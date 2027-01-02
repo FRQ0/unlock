@@ -7,7 +7,7 @@
 //   e os 4 últimos dígitos. O celular completo só fica guardado se o cliente aceitar receber promoções.
 // - no banco online, abrir o cartão, marcar a mesa e trocar prêmio são feitos no servidor (que confere tudo);
 //   cada celular recebe um segredo próprio (s) para ler o próprio cartão
-import { CONFIG, ITEM, db, cartaoLocal, avisarCelulares, aoTrocarCasa, aoTrocarCardapio } from "./sistema.js";
+import { MESA_T, CONFIG, ITEM, db, cartaoLocal, avisarCelulares, aoTrocarCasa, aoTrocarCardapio } from "./sistema.js";
 const online = () => db.modo === "online";
 const rpc = async (fn, args) => { const { data, error } = await db.sb.rpc(fn, { p_loja: CONFIG.loja, ...args }); if (error) throw new Error(error.message); return data; };
 
@@ -68,12 +68,16 @@ export const brl0 = v => "R$ " + v.toLocaleString("pt-BR", { maximumFractionDigi
 export const pts = n => `${Number(n || 0).toLocaleString("pt-BR")} ponto${n === 1 ? "" : "s"}`;
 export const regraTexto = () => `Cada R$ 1 da conta vale ${pts(FID.pontosPorReal || 1)}, a partir de ${brl0(FID.minimo || 0)} por pessoa (cada celular tem a sua comanda). Vale 1 visita a cada ${FID.intervaloHoras || 12} horas. Os pontos valem por ${FID.validadeDias} dias desde a última visita.`;
 
+// versão do texto da caixinha de promoções (fica guardada junto do aceite, como prova)
+export const TEXTO_PROMO = "promo-v2-2027-01-02";
 export async function criarCartao(nome, tel, promo = false) {
   if (online()) {
     // vai já no formato único (o servidor normaliza de novo, por garantia)
-    const r = await rpc("qs_cartao_abrir", { p_nome: nome, p_tel: celularNormal(tel) || tel, p_promo: !!promo });
+    // o segredo que este celular já tinha vai junto: prova que é o mesmo celular que criou o cartão
+    const antes = cartaoLocal();
+    const r = await rpc("qs_cartao_abrir", { p_nome: nome, p_tel: celularNormal(tel) || tel, p_promo: !!promo, p_texto: TEXTO_PROMO, ...(antes?.s ? { p_s: antes.s } : {}) });
     if (!r || r.erro) throw new Error(r?.erro || "Não deu para abrir agora. Tente de novo");
-    const c = { k: r.k, s: r.s, nome: r.nome, final: r.final, promo: r.promo };
+    const c = { k: r.k, s: r.s, nome: r.nome, final: r.final, promo: r.promo, forte: !!r.forte };
     guardarCartao(c);
     return c;
   }
@@ -95,16 +99,16 @@ export async function garantirCartao(c) {
 
 // presença na mesa: o garçom vê quem está com cartão e os pontos entram ao fechar a conta
 export const caminhoMesa = mesa => `fidmesa/${mesa}`;
-export const marcarNaMesa = (mesa, c) => online() ? rpc("qs_mesa_marcar", { p_mesa: String(mesa), p_k: c.k, p_s: c.s })
+export const marcarNaMesa = (mesa, c) => online() ? rpc("qs_mesa_marcar", { p_mesa: String(mesa), p_k: c.k, p_s: c.s, ...(MESA_T ? { p_mt: MESA_T } : {}) })
   : db.patch(`${caminhoMesa(mesa)}/${c.k}`, { nome: c.nome, final: c.final, t: Date.now() });
 // o cliente escolhe um prêmio no celular: fica como pedido para o garçom confirmar (id vazio = desistiu)
-export const pedirPremio = (mesa, c, id) => online() ? rpc("qs_mesa_marcar", { p_mesa: String(mesa), p_k: c.k, p_s: c.s, p_quer: id || null })
+export const pedirPremio = (mesa, c, id) => online() ? rpc("qs_mesa_marcar", { p_mesa: String(mesa), p_k: c.k, p_s: c.s, p_quer: id || null, ...(MESA_T ? { p_mt: MESA_T } : {}) })
   : db.patch(`${caminhoMesa(mesa)}/${c.k}`, { nome: c.nome, final: c.final, t: Date.now(), quer: id || null });
 
 // LGPD: o cliente apaga os próprios dados (cartão, pontos e o nome nos pedidos)
 export async function apagarMeusDados() {
   const c = meuCartao(); if (!c) return true;
-  if (online()) { const ok = await rpc("qs_cartao_apagar", { p_k: c.k, p_s: c.s }); if (!ok) throw new Error("Não deu para apagar agora"); }
+  if (online()) { const ok = await rpc("qs_cartao_apagar", { p_k: c.k, p_s: c.s }); if (!ok) throw new Error("Por segurança, só o celular que criou o cartão apaga pelo cardápio. Peça ao caixa para apagar"); }
   else await db.del(caminhoCartao(c.k));
   guardarCartao(null);
   return true;
@@ -139,7 +143,7 @@ export async function resgatar(mesa, k, id) {
   if (online()) {
     // o servidor confere o saldo, desconta e manda o prêmio para a cozinha (celular do cliente: com o segredo; equipe: com a sessão)
     const meu = cartaoLocal();
-    const r = await rpc("qs_resgatar", { p_mesa: String(mesa), p_k: k, p_premio: id, ...(meu?.k === k ? { p_s: meu.s } : {}) });
+    const r = await rpc("qs_resgatar", { p_mesa: String(mesa), p_k: k, p_premio: id, ...(meu?.k === k ? { p_s: meu.s, ...(MESA_T ? { p_mt: MESA_T } : {}) } : {}) });
     if (r?.ok && r.id) avisarCelulares("pedidos", r.id);
     return !!r?.ok;
   }

@@ -6,7 +6,7 @@ import webpush from "web-push";
 // Banco: Supabase (tabelas do plano: qm_, qc_ ou qp_, pela variável QS_PLANO; uma marca por casa). A chave service_role fica só aqui no servidor (variável de ambiente).
 const URL_SB = process.env.SUPABASE_URL, CHAVE = process.env.SUPABASE_SERVICE_ROLE_KEY;
 // qualquer casa do programa (o aviso só sai se o pedido ou chamado existir de verdade no banco)
-const P = { mesa: "qm", completo: "qc", premium: "qp" }[process.env.QS_PLANO] || "qc";
+const P = { basico: "qm", mesa: "qm", completo: "qc", premium: "qp" }[process.env.QS_PLANO];
 const LOJA_OK = l => /^[a-z0-9-]{3,40}$/.test(l || "");
 const PUBLICA = "BNXvdPu6XI37ZAkDSXEVXHhprskmzNeydDzMyKbNrhqWyWf0_DPc57R-qCGRVIYWtL2IEdyPNBTGDa1VXPCiJeY";
 const VALE_MS = 3 * 60e3;          // só avisa de coisa criada nos últimos 3 minutos
@@ -44,6 +44,8 @@ function mensagem(tipo, v) {
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method !== "POST") return res.status(405).end();
+  // sem as chaves do servidor configuradas na Vercel, não avisa (e não cai em tabela de outro plano)
+  if (!P || !URL_SB || !CHAVE || !process.env.VAPID_PRIVATE) return res.status(503).json({ ok: false, motivo: "avisos não configurados" });
   let b = req.body; if (typeof b === "string") { try { b = JSON.parse(b); } catch { b = {}; } }
   const { loja, tipo, id } = b || {};
   if (!LOJA_OK(loja) || !["chamados", "solicitacoes", "pedidos", "pronto"].includes(tipo) || !/^[A-Za-z0-9_-]{4,40}$/.test(id || "")) return res.status(400).json({ ok: false });
@@ -60,7 +62,7 @@ export default async function handler(req, res) {
   const m = mensagem(tipo, v);
   const aparelhos = (await aparelhosDa(loja)).filter(([, a]) => a?.papel === m.papel && a.endpoint && a.keys);
   webpush.setVapidDetails("https://queiroz-salao.vercel.app", PUBLICA, process.env.VAPID_PRIVATE);
-  const pagina = m.papel === "cozinha" ? "/mesa/cozinha.html" : "/mesa/garcom.html";
+  const pagina = `/${loja}/${m.papel === "cozinha" ? "cozinha" : "garcom"}.html`;
   const carga = JSON.stringify({ titulo: m.titulo, corpo: m.corpo, tag: chave, url: pagina, som: m.som });
   let enviados = 0;
   await Promise.all(aparelhos.map(async ([aid, a]) => {
