@@ -7,24 +7,24 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <meta charset="utf-8">
 <link rel="preconnect" href="https://qpeczcshneodlxqfqtso.supabase.co" crossorigin>
 <script>/* já pede ao banco a lista da equipe enquanto o resto da página carrega (sistema.js aproveita a resposta) */
-if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZWN6Y3NobmVvZGx4cWZxdHNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjIzNDEsImV4cCI6MjEwOTgzODM0MX0.XTJJy9sS2KBs4CNblW6PT4OD5r0Jx30OTSUzmadDEFY";window.SE_PRE={equipe:fetch("https://qpeczcshneodlxqfqtso.supabase.co/rest/v1/qs_no?select=caminho,valor,atualizado&loja=eq.__LOJA__&colecao=eq.equipe&order=caminho&offset=0&limit=1000",{headers:{apikey:K,Authorization:"Bearer "+K}}).then(r=>r.ok?r.json():null).catch(()=>null)}}
+if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZWN6Y3NobmVvZGx4cWZxdHNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjIzNDEsImV4cCI6MjEwOTgzODM0MX0.XTJJy9sS2KBs4CNblW6PT4OD5r0Jx30OTSUzmadDEFY";window.SE_PRE={equipe:fetch("https://qpeczcshneodlxqfqtso.supabase.co/rest/v1/qs_no?select=caminho,valor,atualizado&loja=eq."+encodeURIComponent(location.pathname.split("/")[1]||"")+"&colecao=eq.equipe&order=caminho&offset=0&limit=1000",{headers:{apikey:K,Authorization:"Bearer "+K}}).then(r=>r.ok?r.json():null).catch(()=>null)}}
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#16110D">
+<meta name="theme-color" content="#0E1116">
 <link rel="manifest" href="app-equipe.json">
 <link rel="apple-touch-icon" href="icone.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Equipe Espeto">
+<meta name="apple-mobile-web-app-title" content="Equipe">
 <title>Dono · __NOME__</title>
-<link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="cardapio-dados.js"><link rel="modulepreload" href="equipe.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="avisos.js"><link rel="modulepreload" href="fiscal.js"><link rel="modulepreload" href="midia.js"><link rel="modulepreload" href="promos.js">
-<link rel="icon" href="img/chama-96.png">
+<link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="equipe.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="avisos.js"><link rel="modulepreload" href="fiscal.js"><link rel="modulepreload" href="midia.js"><link rel="modulepreload" href="promos.js">
+<link rel="icon" href="img/qz-96.png">
 <link rel="apple-touch-icon" href="icone.png">
 <style>/* fontes no próprio site (antes vinham do Google: 2 servidores a mais para conectar) */@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:600 800;font-stretch:100%;font-display:swap;src:url(fontes/bricolage-latin.woff2) format("woff2")}@font-face{font-family:"Figtree";font-style:normal;font-weight:400 900;font-display:swap;src:url(fontes/figtree-latin.woff2) format("woff2")}</style>
 <link rel="stylesheet" href="painel.css">
 <style>
-  .hero{padding:20px;border-radius:26px;background:radial-gradient(90% 120% at 100% 0%,rgba(204,147,56,.16),transparent 60%),var(--bg2);border:1px solid var(--line);margin-bottom:12px}
+  .hero{padding:20px;border-radius:26px;background:radial-gradient(90% 120% at 100% 0%,color-mix(in srgb,var(--p-acento) 16%,transparent),transparent 60%),var(--bg2);border:1px solid var(--line);margin-bottom:12px}
   .hero .big{font-family:var(--display);font-weight:900;font-size:44px;line-height:1;margin:8px 0 6px;letter-spacing:-.01em}
   .hero .sub{font-size:13px;color:var(--mute)}
   .hero .sub b{color:var(--lime)}
@@ -44,7 +44,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   .chart .b.zero i{background:var(--bg4);height:2px!important}
   .chart .b span{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:9px;color:var(--mute)}
   .chart .b:hover i,.chart .b.sel i{filter:brightness(1.2)}
-  .tip{position:absolute;z-index:3;pointer-events:none;padding:7px 10px;border-radius:10px;background:var(--ink);color:#16110D;font-size:12px;font-weight:700;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .15s}
+  .tip{position:absolute;z-index:3;pointer-events:none;padding:7px 10px;border-radius:10px;background:var(--ink);color:var(--p-fundo);font-size:12px;font-weight:700;white-space:nowrap;transform:translate(-50%,-110%);opacity:0;transition:opacity .15s}
   .tip.on{opacity:1}
   /* ranking */
   .rank{display:grid;gap:10px}
@@ -62,9 +62,9 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   .mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
   .mini div{aspect-ratio:1;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg3);border:1px solid var(--line);font-family:var(--display);font-weight:900;font-size:20px}
   .mini div small{font-family:var(--body);font-size:10px;font-weight:600;color:var(--mute)}
-  .mini .oc{border-color:rgba(204,147,56,.45);background:rgba(204,147,56,.08)}
+  .mini .oc{border-color:color-mix(in srgb,var(--p-acento) 45%,transparent);background:color-mix(in srgb,var(--p-acento) 8%,transparent)}
   .mini .oc small{color:var(--lime)}
-  .mini .ct{border-color:rgba(235,205,148,.55);background:rgba(235,205,148,.1)}
+  .mini .ct{border-color:color-mix(in srgb,var(--p-acento2) 55%,transparent);background:color-mix(in srgb,var(--p-acento2) 10%,transparent)}
   .feed .f{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px}
   .feed .f:last-child{border-bottom:0}
   .feed .f .ico{width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:var(--bg3);color:var(--lime);flex:none}
@@ -80,11 +80,11 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   .sw{position:relative;width:52px;height:30px;border-radius:999px;background:var(--bg4);border:1px solid var(--line2);flex:none;transition:background .2s}
   .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mute);transition:all .25s var(--spring)}
   .sw.on{background:var(--lime);border-color:var(--lime)}
-  .sw.on::after{left:25px;background:#16110D}
+  .sw.on::after{left:25px;background:var(--p-fundo)}
   /* divulgar */
   #vDivulgar .sec{align-items:center}
   .pmSel[hidden],#peFotoF[hidden],#pePinF[hidden],#peApagar[hidden]{display:none!important}
-  .pmMais{width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--lime);color:#16110D;font-size:20px;border:0;box-shadow:0 6px 18px rgba(204,147,56,.35);transition:transform .15s}
+  .pmMais{width:40px;height:40px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--lime);color:var(--p-fundo);font-size:20px;border:0;box-shadow:0 6px 18px color-mix(in srgb,var(--p-acento) 35%,transparent);transition:transform .15s}
   .pmMais:active{transform:scale(.92)}
   .pmGrade{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
   .pmCard{position:relative;border-radius:20px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);text-align:left;padding:0;cursor:pointer;transition:transform .15s,border-color .2s}
@@ -93,7 +93,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   .pmCard .pmTh{aspect-ratio:1;background:var(--bg3) center/cover no-repeat;display:block}
   .pmCard b{display:block;padding:9px 11px 2px;font-family:var(--display);font-weight:800;font-size:13.5px;line-height:1.2}
   .pmCard small{display:block;padding:0 11px 11px;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .pmCard .pmFoto{position:absolute;top:8px;right:8px;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;background:rgba(22,17,13,.75);color:var(--cyan)}
+  .pmCard .pmFoto{position:absolute;top:8px;right:8px;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;background:color-mix(in srgb,var(--p-fundo) 75%,transparent);color:var(--cyan)}
   .pmNova{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:190px;border:1.5px dashed var(--line2);background:transparent;color:var(--mute);font-weight:700;font-size:13px}
   .pmNova span.i{width:46px;height:46px;border-radius:16px;display:flex;align-items:center;justify-content:center;background:var(--bg3);color:var(--lime);font-size:22px}
   .pmSelTop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px}
@@ -120,7 +120,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   .qr .code img,.qr .code canvas{display:block;width:110px!important;height:110px!important}
   .qr b{display:block;font-family:var(--display);font-weight:900;font-size:18px;margin-top:10px;}
   .qr span{display:block;font-family:var(--mono);font-size:9.5px;color:var(--mute);word-break:break-all;margin:4px 0 8px}
-  .note{display:flex;gap:10px;padding:13px;border-radius:16px;background:rgba(235,205,148,.07);border:1px solid rgba(235,205,148,.25);font-size:13px;line-height:1.5;color:#d6c8b2;margin-bottom:12px}
+  .note{display:flex;gap:10px;padding:13px;border-radius:16px;background:color-mix(in srgb,var(--p-acento2) 7%,transparent);border:1px solid color-mix(in srgb,var(--p-acento2) 25%,transparent);font-size:13px;line-height:1.5;color:var(--p-tintaSuave);margin-bottom:12px}
   .note .i{color:var(--cyan);font-size:18px;margin-top:2px}
   .links a{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--bg3);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;margin-bottom:8px}
   .links a span{flex:1}
@@ -133,12 +133,12 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   .eqp .av{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--bg3);border:1px solid var(--line2);font-family:var(--display);font-weight:900;font-size:17px;color:var(--lime);flex:none}
   .eqp .nm{flex:1;min-width:0}
   .eqp .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .eqp .cg{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:800;background:rgba(247,239,226,.08);color:var(--mute)}
-  .eqp .cg.dono{background:rgba(204,147,56,.15);color:var(--lime)}
-  .eqp .cg.gerente{background:rgba(235,205,148,.15);color:var(--cyan)}
+  .eqp .cg{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:800;background:color-mix(in srgb,var(--p-tinta) 8%,transparent);color:var(--mute)}
+  .eqp .cg.dono{background:color-mix(in srgb,var(--p-acento) 15%,transparent);color:var(--lime)}
+  .eqp .cg.gerente{background:color-mix(in srgb,var(--p-acento2) 15%,transparent);color:var(--cyan)}
   .cargos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   .cargos button{height:44px;border-radius:12px;background:var(--bg3);border:1px solid var(--line2);font-weight:700;font-size:13.5px}
-  .cargos button.on{background:var(--lime);color:#16110D;border-color:var(--lime)}
+  .cargos button.on{background:var(--lime);color:var(--p-fundo);border-color:var(--lime)}
   #shPessoa .field input{font-size:16px}
   @media (min-width:900px){ .kpis{grid-template-columns:repeat(4,1fr)} .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px} .cols .panel{margin:0} }
   @media print{
@@ -154,24 +154,41 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   .mdBts{display:flex;gap:6px}.mdBts .btn{flex:1;cursor:pointer}
   .mdOff{opacity:.45;pointer-events:none}
   .nfStatus{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:18px;margin-bottom:14px;background:rgba(255,181,71,.1);border:1px solid rgba(255,181,71,.45)}
-  .nfStatus.ok{background:rgba(204,147,56,.12);border-color:rgba(204,147,56,.5)}
+  .nfStatus.ok{background:color-mix(in srgb,var(--p-acento) 12%,transparent);border-color:color-mix(in srgb,var(--p-acento) 50%,transparent)}
   .nfStatus b{display:block;font-size:15.5px;margin-bottom:4px}
   .nfStatus p{font-size:13px;line-height:1.45;color:var(--mute);margin:0}
   .nfStatus ul{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.5;color:var(--ink)}
   .nfFiltro{display:flex;gap:6px;margin:10px 0 6px}
   .nfFiltro button{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);font-size:13px;font-weight:700;color:var(--mute)}
-  .nfFiltro button.on{background:var(--lime);border-color:var(--lime);color:#16110D}
+  .nfFiltro button.on{background:var(--lime);border-color:var(--lime);color:var(--p-fundo)}
   .nfC{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
   .nfC .d{flex:1;min-width:0}
   .nfC .d b{display:block;font-size:14.5px}
   .nfC .d span{font-size:12.5px;color:var(--mute)}
   .nfB{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:99px;font-size:11.5px;font-weight:800}
-  .nfB.pend{background:rgba(255,181,71,.15);color:#ffb547}.nfB.ok{background:rgba(204,147,56,.18);color:var(--lime)}.nfB.err{background:rgba(255,84,112,.15);color:var(--red)}
+  .nfB.pend{background:rgba(255,181,71,.15);color:#ffb547}.nfB.ok{background:color-mix(in srgb,var(--p-acento) 18%,transparent);color:var(--lime)}.nfB.err{background:rgba(255,84,112,.15);color:var(--red)}
   .nfDuo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .nfPassos label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13.5px;line-height:1.35}
   .nfPassos input{width:20px;height:20px;flex:none;accent-color:var(--lime);margin-top:1px}
   .nav button{min-width:0;font-size:10.5px;white-space:nowrap}
   #nfForm select{width:100%;height:48px;border-radius:14px;border:1px solid var(--line2);background:var(--bg3);color:var(--ink);padding:0 12px;font:600 15px var(--body)}
+  .mi .ed{flex:none}
+  .cxCores{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .cxCor{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:var(--bg3);border:1px solid var(--line2);font-size:13.5px;font-weight:700}
+  .cxCor input{width:42px;height:34px;border:0;border-radius:10px;background:none;padding:0;flex:none;cursor:pointer}
+  .cxPrev{margin:4px 0 14px;padding:16px;border-radius:18px;display:flex;align-items:center;gap:12px}
+  .cxPrev img{width:52px;height:52px;object-fit:contain;border-radius:12px}
+  .cxPrev b{display:block;font-size:18px}.cxPrev small{display:block;font-size:12.5px;opacity:.75}
+  .cxPrev .bt{margin-left:auto;padding:10px 14px;border-radius:12px;font-weight:800;font-size:13px}
+  .cxLogo{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .cxLogo img{width:64px;height:64px;object-fit:contain;border-radius:14px;background:var(--bg3)}
+  .arL{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .arL input{height:42px;border-radius:12px;border:1px solid var(--line2);background:var(--bg3);color:var(--ink);padding:0 10px;font:600 15px var(--body);min-width:0}
+  .arL .emo{width:54px;text-align:center;flex:none}.arL .nom{flex:1}
+  .arBts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  #shItem select,#shItem textarea,#vAjustes .panel select{width:100%;border-radius:14px;border:1px solid var(--line2);background:var(--bg3);color:var(--ink);padding:10px 12px;font:600 15px var(--body)}
+  #shItem textarea{min-height:70px;resize:vertical}
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 </style>
 </head>
 <body>
@@ -226,7 +243,8 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
 
   <!-- CARDÁPIO -->
   <section class="view" id="vCardapio">
-    <div class="sec"><h2>Cardápio</h2><span class="tag" id="cEsg"></span></div>
+    <div class="sec"><h2>Cardápio</h2><span class="tag" id="cEsg"></span><button class="btn sm lime" id="ciNovo" style="margin-left:auto"><span data-i="add"></span>Novo item</button></div>
+    <div class="note"><span data-i="pencil"></span><span>Toque no <b>lápis</b> para mudar nome, preço, categoria ou área de um item. O cliente vê a mudança na hora.</span></div>
     <div class="note"><span data-i="zap"></span><span>Acabou algum item? Desligue aqui e ele aparece como <b>esgotado</b> na hora para os clientes e para o garçom.</span></div>
     <div class="note"><span data-i="play"></span><span>Toque em <b>Foto e vídeo</b> para pôr a foto e um vídeo em pé (tipo Reels) de cada prato. O vídeo aparece no <b>Reels</b> do cardápio e quando o cliente abre o prato. Vídeo curto, até 50 MB.</span></div>
     <div class="panel" id="cLista" style="padding:4px 16px"></div>
@@ -301,6 +319,40 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
     <div class="sec"><h2>Equipe</h2><button class="btn sm lime" id="eqAdd"><span data-i="add"></span>Adicionar</button></div>
     <div class="note"><span data-i="shield"></span><span>Cada pessoa entra com o <b>próprio PIN</b>. O <b>gerente</b> vê o painel igual a você, só não vê os Ajustes. Tirou alguém da equipe, o aparelho dela sai na hora.</span></div>
     <div class="panel eq" id="eqLista"></div>
+    <div class="sec" style="margin-top:24px"><h2>Cara da casa</h2></div>
+    <div class="note"><span data-i="image"></span><span>É o que o cliente vê quando lê o QR Code ou encosta na plaquinha. A parte da equipe continua com a cara da Queiroz Gestão.</span></div>
+    <div class="panel" id="cxPainel">
+      <div class="cxPrev" id="cxPrev"></div>
+      <div class="field"><label>Nome da casa</label><input id="cxNome" maxlength="40"></div>
+      <div class="field"><label>Frase embaixo do nome</label><input id="cxSub" maxlength="50" placeholder="Ex.: espetaria, bar e petiscaria"></div>
+      <div class="duo"><div class="field"><label>Cidade</label><input id="cxCidade" maxlength="40" placeholder="Frutal · MG"></div>
+        <div class="field"><label>Quantas mesas</label><input id="cxMesas" inputmode="numeric" maxlength="3"></div></div>
+      <div class="field"><label>Chamada grande da tela inicial</label><input id="cxFrase" maxlength="80" placeholder="Ex.: Peça direto da mesa, sai da brasa pra você."></div>
+      <div class="field"><label>Cores</label><div class="cxCores">
+        <label class="cxCor"><input type="color" id="cxFundo">Fundo</label>
+        <label class="cxCor"><input type="color" id="cxAcento">Destaque</label>
+        <label class="cxCor"><input type="color" id="cxTinta">Texto</label>
+        <label class="cxCor"><input type="color" id="cxBotao">Botões</label></div></div>
+      <div class="field"><label>Logo</label><div class="cxLogo"><img id="cxLogoImg" alt="">
+        <input id="cxPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="PIN de dono" style="width:130px">
+        <label class="btn sm"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" id="cxLogoIn" hidden><span data-i="image"></span>Trocar logo</label></div>
+        <p class="ps" style="margin-top:6px">Use o logo em PNG com fundo transparente, claro para aparecer no fundo escuro.</p></div>
+      <div class="field"><label>Canal do WhatsApp (link)</label><input id="cxCanal" maxlength="200" placeholder="https://whatsapp.com/channel/..."></div>
+      <div class="field"><label>Instagram (link)</label><input id="cxInsta" maxlength="200" placeholder="https://www.instagram.com/..."></div>
+      <div class="field"><label>Avaliar no Google (link)</label><input id="cxGoogle" maxlength="300" placeholder="https://search.google.com/local/writereview?placeid=..."></div>
+      <button class="btn lime" style="width:100%" id="cxSalvar">Salvar a cara da casa</button>
+    </div>
+
+    <div class="sec" style="margin-top:24px"><h2>Áreas e impressoras</h2></div>
+    <div class="note"><span data-i="print"></span><span>Cada área (ex.: <b>bebidas</b>, <b>cozinha</b>, <b>espetinhos</b>) recebe só os pedidos dela e imprime na impressora dela. Uma área só também funciona.</span></div>
+    <div class="panel" id="arPainel">
+      <div id="arLista"></div>
+      <div class="arBts"><button class="btn sm" id="arMais"><span data-i="add"></span>Mais uma área</button><button class="btn sm lime" id="arSalvar">Salvar áreas</button></div>
+      <h3 style="margin-top:18px">Baixar para o computador da impressora</h3>
+      <div class="ps">Escolha um jeito: um computador com todas as impressoras, <b>ou</b> um computador para cada área. Nunca os dois juntos, senão o pedido sai duas vezes.</div>
+      <div class="links" id="arBaixar" style="margin-top:10px"></div>
+    </div>
+
     <div class="sec" style="margin-top:24px"><h2>Links da equipe</h2></div>
     <div class="links" id="links"></div>
 
@@ -368,6 +420,24 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   </div>
 </div>
 
+<!-- item do cardápio -->
+<div class="sheet" id="shItem">
+  <div class="sh-top"><div class="grab"></div><div class="tag">// Cardápio</div><h3 id="ciTit">Novo item</h3></div>
+  <div class="sh-body">
+    <div class="field"><label>Nome</label><input id="ciNome" maxlength="60" placeholder="Ex.: Espetinho de carne"></div>
+    <div class="duo"><div class="field"><label>Preço (R$)</label><input id="ciPreco" inputmode="decimal" maxlength="9" placeholder="0,00"></div>
+      <div class="field"><label>Emoji (sem foto)</label><input id="ciEmoji" maxlength="4" placeholder="🍢"></div></div>
+    <div class="field"><label>Categoria</label><input id="ciCat" maxlength="30" list="ciCats" placeholder="Ex.: Espetinhos"><datalist id="ciCats"></datalist></div>
+    <div class="field"><label>Área que prepara (e imprime)</label><select id="ciArea"></select></div>
+    <div class="field"><label>Descrição</label><textarea id="ciDesc" maxlength="200" placeholder="Ex.: Arroz, feijão tropeiro e vinagrete"></textarea></div>
+    <p class="ps">A foto e o vídeo do item entram pelo botão da câmera, na lista do cardápio.</p>
+  </div>
+  <div class="sh-foot" style="display:flex;gap:10px">
+    <button class="btn danger" id="ciApagar" hidden><span data-i="trash"></span>Apagar</button>
+    <button class="btn lime" style="flex:1" id="ciSalvar">Salvar item</button>
+  </div>
+</div>
+
 <!-- foto e vídeo de um prato -->
 <div class="sheet" id="shMidia">
   <div class="sh-top"><div class="grab"></div><div class="tag">// Foto e vídeo</div><h3 id="mdTit">Prato</h3></div>
@@ -385,13 +455,18 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
 </div>
 
 <script type="module">
-import { CONFIG, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, inicioDoDia, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
+import { CONFIG, RECURSO, LOJA, paleta, trocarCardapio, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, inicioDoDia, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
 import { entrar, topo, aviso, abas, selo, hidratar, folhas, CARGOS, salvarPessoa, tirarPessoa, ouvirEquipe, ordenarEquipe } from "./equipe.js";
 import { emitirNota, PASSOS_FISCAIS, lerFiscal, gravarFiscal, faltando } from "./fiscal.js";
 import { ouvirMidia, MIDIA, temBancoOnline, liberar, liberado, subir, apagarArquivo, gravarPrato, pinDono } from "./midia.js";
 import { ARTES, arteURL, desenharPromo, paraBlob, encolherFoto, ouvirPromos, gravarPromos } from "./promos.js";
 import { avisoEstoque } from "./estoque-aviso.js";
+import { atalhoDaArea, programaTodas } from "./impressoras.js";
 
+// o que o plano não tem não aparece (promoções e estoque são do Completo para cima)
+if (!RECURSO.promocoes) { document.querySelector('[data-v="vDivulgar"]')?.remove(); document.getElementById("vDivulgar")?.remove(); }
+if (!RECURSO.estoque) { document.querySelector('[data-v="vEstoque"]')?.remove(); document.getElementById("vEstoque")?.remove(); }
+if (!RECURSO.notaFiscal) { document.querySelector('[data-v="vNotas"]')?.remove(); document.getElementById("vNotas")?.remove(); }
 hidratar();
 topo("Dono", CONFIG.nome);
 const F = folhas();
@@ -409,13 +484,14 @@ entrar("dono", "Painel do dono", s => {
   // gerente: o mesmo painel, sem os Ajustes
   if (s.papel !== "dono") { document.getElementById("navAjustes").remove(); document.getElementById("vAjustes").remove(); }
   db.on("pedidos", v => { pedidos = v || {}; desenhar(); puxarEstoque(); });
-  avisoEstoque(document.getElementById("vHoje").firstElementChild, aviso, n => selo("bEstoque", n));
+  if (RECURSO.estoque) avisoEstoque(document.getElementById("vHoje").firstElementChild, aviso, n => selo("bEstoque", n));
   db.on("chamados", v => { chamados = v || {}; desenhar(); });
   db.on("contas", v => { contas = v || {}; desenhar(); desenharNotas(); });
   db.on("esgotados", v => { esgotados = v || {}; desenharCardapio(); });
+  db.on("cardapio", v => { trocarCardapio(v); desenharCardapio(); });
   ouvirMidia(() => { desenharCardapio(); if (midiaAberta) desenharMidia(); });
   setInterval(desenhar, 20000);
-  if (s.papel === "dono") { desenharLinks(); ouvirEquipe(v => { equipe = v; desenharEquipe(); }); }
+  if (s.papel === "dono") { desenharLinks(); desenharCasa(); desenharAreas(); ouvirEquipe(v => { equipe = v; desenharEquipe(); }); }
 });
 
 // ---------- equipe ----------
@@ -563,7 +639,7 @@ chart.addEventListener("pointerleave", () => { tip.classList.remove("on"); chart
 function desenharCardapio() {
   const n = Object.keys(esgotados).length;
   document.getElementById("cEsg").textContent = n ? `${n} esgotado${n > 1 ? "s" : ""}` : "tudo disponível";
-  document.getElementById("cLista").innerHTML = MENU.map(p => `<div class="mi"><span class="em">${mini(p)}</span><div class="nm"><b>${esc(p.nome)}</b><span>${p.cat} · ${brl(p.preco)}${esgotados[p.id] ? " · <b style='color:var(--red);display:inline'>Esgotado</b>" : ""}</span></div><button class="btn sm" data-mid="${p.id}" aria-label="Foto e vídeo de ${esc(p.nome)}">${ic(p.video ? "play" : "camera")}</button><button class="sw ${esgotados[p.id] ? "" : "on"}" data-sw="${p.id}" aria-label="Disponível"></button></div>`).join("");
+  document.getElementById("cLista").innerHTML = MENU.map(p => `<div class="mi"><span class="em">${mini(p)}</span><div class="nm"><b>${esc(p.nome)}</b><span>${p.cat} · ${brl(p.preco)}${esgotados[p.id] ? " · <b style='color:var(--red);display:inline'>Esgotado</b>" : ""}</span></div><button class="btn sm ed" data-ed="${p.id}" aria-label="Editar ${esc(p.nome)}">${ic("pencil")}</button><button class="btn sm" data-mid="${p.id}" aria-label="Foto e vídeo de ${esc(p.nome)}">${ic(p.video ? "play" : "camera")}</button><button class="sw ${esgotados[p.id] ? "" : "on"}" data-sw="${p.id}" aria-label="Disponível"></button></div>`).join("");
 }
 document.getElementById("cLista").addEventListener("click", async e => {
   const m = e.target.closest("[data-mid]"); if (m) { abrirMidia(m.dataset.mid); return; }
@@ -827,7 +903,7 @@ async function desenharQR() {
   g.innerHTML = Array.from({ length: CONFIG.mesas }, (_, i) => `<div class="qr"><div class="code" id="qr${i + 1}"></div><b>Mesa ${i + 1}</b><span>${base}?mesa=${i + 1}</span><button class="btn sm" data-copy="${base}?mesa=${i + 1}">${ic("copy")} Copiar link</button></div>`).join("");
   await carregarQR().catch(() => {});
   for (let i = 1; i <= CONFIG.mesas; i++) {
-    if (window.QRCode) new QRCode(document.getElementById("qr" + i), { text: `${base}?mesa=${i}`, width: 220, height: 220, colorDark: "#16110D", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+    if (window.QRCode) new QRCode(document.getElementById("qr" + i), { text: `${base}?mesa=${i}`, width: 220, height: 220, colorDark: "#0E1116", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
   }
 }
 document.addEventListener("click", async e => { const b = e.target.closest("[data-copy]"); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.copy); aviso("Link copiado"); } catch { aviso(b.dataset.copy); } });
@@ -842,9 +918,7 @@ function desenharLinks() {
   // impressora térmica ligada num computador: um clique e a cozinha imprime sozinha
   const linkEquipe = new URL("equipe.html", location.href).href;
   document.getElementById("links").insertAdjacentHTML("afterbegin", `<button class="btn sm" data-copy="${linkEquipe}" style="margin-bottom:10px;width:100%;justify-content:center">${ic("copy")} Copiar o link da equipe</button>`);
-  // impressoras térmicas: um computador com as 3 (programa que separa por área) ou um computador por área
-  document.getElementById("links").insertAdjacentHTML("beforeend", `<a href="impressoras/sabor-impressoras.bat" download>${ic("print")}<span>Um computador com as 3 impressoras<small>Baixe e abra no computador das impressoras. Escolha a impressora de espetos, porções e bebidas e cada pedido sai dividido.</small></span>${ic("down")}</a>` +
-    [["espetos", "Espetos"], ["porcoes", "Porções"], ["bebidas", "Bebidas"]].map(([a, n]) => `<a href="cozinha-${a}.bat" download>${ic("print")}<span>Só ${n} (um computador por área)<small>Para o computador ligado só à impressora de ${n.toLowerCase()}, definida como padrão.</small></span>${ic("down")}</a>`).join(""));
+  // as impressoras ficam em "Áreas e impressoras", logo acima
 }
 
 // demonstração: só aparece no modo de teste (?local=1) ou abrindo o painel com ?demo=1.
@@ -852,8 +926,9 @@ function desenharLinks() {
 document.getElementById("secDemo").hidden = !(db.modo === "local" || new URLSearchParams(location.search).get("demo") === "1");
 document.getElementById("demo").onclick = async () => {
   const hoje = inicioDoDia(), agora = Date.now(), alea = n => Math.floor(Math.random() * n);
-  const pesos = ["c39", "c39", "c40", "c07", "c09", "c06", "c27", "c43", "c5", "c29-2", "c01", "c107", "c107", "c109", "c334"];
-  const sugDemo = ["c92", "c92", "c363", "c334", "c01", "c313", "c314", "c109"];
+  if (!MENU.length) { aviso("Cadastre itens no cardápio primeiro"); return; }
+  const pesos = MENU.slice(0, 15).map(p => p.id);
+  const sugDemo = MENU.slice(-8).map(p => p.id);
   const pags = ["Pix", "Pix", "Cartão", "Cartão", "Cartão", "Dinheiro"];
   const lote = {}, loteContas = {};
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -873,7 +948,7 @@ document.getElementById("demo").onclick = async () => {
   // algumas mesas ocupadas agora
   [[3, "novo", 2], [5, "preparando", 9], [8, "pronto", 16], [10, "entregue", 30]].forEach(([m, st, min]) => {
     const it = pesos[alea(pesos.length)];
-    lote[id()] = { mesa: String(m), itens: [{ id: it, nome: ITEM[it].nome, preco: ITEM[it].preco, qtd: 1 + alea(2) }, { id: "c107", nome: ITEM.c107.nome, preco: ITEM.c107.preco, qtd: 2 }], criado: agora - min * 60e3, status: st, pago: false, ...(st !== "novo" ? { tPreparo: agora - (min - 1) * 60e3 } : {}), ...(st === "pronto" || st === "entregue" ? { tPronto: agora - 3 * 60e3 } : {}) };
+    lote[id()] = { mesa: String(m), itens: [{ id: it, nome: ITEM[it].nome, preco: ITEM[it].preco, qtd: 1 + alea(2) }, { id: pesos[0], nome: ITEM[pesos[0]].nome, preco: ITEM[pesos[0]].preco, qtd: 2 }], criado: agora - min * 60e3, status: st, pago: false, ...(st !== "novo" ? { tPreparo: agora - (min - 1) * 60e3 } : {}), ...(st === "pronto" || st === "entregue" ? { tPronto: agora - 3 * 60e3 } : {}) };
   });
   // se o banco ainda não aceita a marca "sug", grava sem ela
   try { await db.patch("pedidos", lote); }
@@ -892,6 +967,150 @@ document.getElementById("limpar").onclick = async () => {
   if (Object.keys(chamados).length) await db.patch("chamados", nulos(chamados));
   if (Object.keys(contas).length) await db.patch("contas", nulos(contas));
   aviso("Tudo apagado");
+};
+
+// ---------- cardápio: o dono cria, muda e apaga itens (vale na hora para o cliente e a equipe) ----------
+let itemAberto = null;
+const $c = id => document.getElementById(id);
+const numero = v => { const n = parseFloat(String(v).replace(/[^\d,.-]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".")); return isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
+const idNovo = nome => (nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item") + "-" + Math.random().toString(36).slice(2, 6);
+function abrirItem(id) {
+  itemAberto = id; const p = id ? ITEM[id] : null;
+  $c("ciTit").textContent = p ? p.nome : "Novo item";
+  $c("ciNome").value = p?.nome || ""; $c("ciPreco").value = p ? String(p.preco.toFixed(2)).replace(".", ",") : "";
+  $c("ciEmoji").value = p?.emoji || ""; $c("ciCat").value = p?.cat || ""; $c("ciDesc").value = p?.desc || "";
+  $c("ciCats").innerHTML = [...new Set(MENU.map(x => x.cat))].map(c => `<option value="${esc(c)}">`).join("");
+  $c("ciArea").innerHTML = Object.entries(CONFIG.areas).map(([k, a]) => `<option value="${esc(k)}" ${k === (p?.area || Object.keys(CONFIG.areas)[0]) ? "selected" : ""}>${esc(a.emoji || "")} ${esc(a.nome)}</option>`).join("");
+  $c("ciApagar").hidden = !p;
+  F.abrir("shItem");
+}
+$c("ciNovo").onclick = () => abrirItem(null);
+$c("ciSalvar").onclick = async () => {
+  const nome = $c("ciNome").value.trim(), preco = numero($c("ciPreco").value), cat = $c("ciCat").value.trim();
+  if (nome.length < 2) return aviso("Digite o nome do item");
+  if (!(preco >= 0) || preco > 100000) return aviso("Digite o preço, ex.: 12,90");
+  if (!cat) return aviso("Escolha ou digite a categoria");
+  const id = itemAberto || idNovo(nome), antes = itemAberto ? ITEM[itemAberto] : null;
+  const item = { nome, preco, cat, area: $c("ciArea").value, desc: $c("ciDesc").value.trim() };
+  const emoji = $c("ciEmoji").value.trim(); if (emoji) item.emoji = emoji;
+  // o que o item já tinha e não aparece nesta tela continua (foto, vídeo, 3D, combina com, ordem)
+  for (const k of ["foto", "video", "modelo3d", "combina", "ordem", "cod"]) { const v = antes?.[k === "foto" ? "fotoBase" : k === "video" ? "videoBase" : k]; if (v != null) item[k] = v; }
+  if (!antes) item.ordem = Math.max(0, ...MENU.map(x => x.ordem || 0)) + 1;
+  const b = $c("ciSalvar"); b.disabled = true;
+  try { await db.set(`cardapio/${id}`, item); F.fechar(); aviso(antes ? `${nome} atualizado` : `${nome} entrou no cardápio`); }
+  catch (e) { aviso(/permiss/.test(e.message) ? "Só o dono muda o cardápio" : "Não deu para salvar: " + e.message); }
+  b.disabled = false;
+};
+$c("ciApagar").onclick = async () => {
+  const p = ITEM[itemAberto]; if (!p || !confirm(`Tirar ${p.nome} do cardápio?`)) return;
+  try { await db.set(`cardapio/${itemAberto}`, null); F.fechar(); aviso(`${p.nome} saiu do cardápio`); }
+  catch (e) { aviso("Não deu para apagar: " + e.message); }
+};
+document.getElementById("cLista").addEventListener("click", e => { const b = e.target.closest("[data-ed]"); if (b) abrirItem(b.dataset.ed); });
+
+// ---------- cara da casa ----------
+const CAMPOS_CASA = ["nome", "subtitulo", "cidade", "mesas", "frase", "areas", "cores", "logo", "logoClaro", "icone", "canalWhatsApp", "instagram", "googleAvaliar",
+  "autoatendimento", "primeiroPedidoComGarcom", "fiscal", "fidelidade", "videoFachada", "fachada", "videoReels", "responsavel", "whatsapp"];
+const casaSalva = () => Object.fromEntries(CAMPOS_CASA.filter(k => CONFIG[k] !== undefined && CONFIG[k] !== "").map(k => [k, CONFIG[k]]));
+async function gravarCasa(mudar) {
+  const nova = { ...casaSalva(), ...mudar };
+  await db.set("casa/config", nova);
+  Object.assign(CONFIG, nova);
+}
+const frasePlana = h => String(h || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+function fraseHtml(t) { const s = esc(t.trim()), i = s.indexOf(","); return i > 0 ? `${s.slice(0, i + 1)}<br><em>${s.slice(i + 1).trim()}</em>` : s; }
+function coresDaTela() { return { fundo: $c("cxFundo").value, acento: $c("cxAcento").value, tinta: $c("cxTinta").value, fogo: $c("cxBotao").value }; }
+function previa() {
+  const p = paleta(coresDaTela());
+  $c("cxPrev").style.cssText = `background:${p.fundo};color:${p.tinta};border:1px solid ${p.fundo3}`;
+  $c("cxPrev").innerHTML = `${CONFIG.logo ? `<img src="${esc(CONFIG.logo)}" alt="">` : ""}<span><b>${esc($c("cxNome").value || "Nome da casa")}</b><small style="color:${p.acento}">${esc($c("cxSub").value)}</small></span><span class="bt" style="background:${p.fogo};color:#fff">Ver cardápio</span>`;
+}
+function desenharCasa() {
+  const p = paleta(CONFIG.cores);
+  $c("cxNome").value = CONFIG.nome || ""; $c("cxSub").value = CONFIG.subtitulo || ""; $c("cxCidade").value = CONFIG.cidade || "";
+  $c("cxMesas").value = CONFIG.mesas || ""; $c("cxFrase").value = frasePlana(CONFIG.frase);
+  $c("cxFundo").value = p.fundo.toLowerCase(); $c("cxAcento").value = p.acento.toLowerCase(); $c("cxTinta").value = p.tinta.toLowerCase(); $c("cxBotao").value = p.fogo.toLowerCase();
+  $c("cxCanal").value = CONFIG.canalWhatsApp || ""; $c("cxInsta").value = CONFIG.instagram || ""; $c("cxGoogle").value = CONFIG.googleAvaliar || "";
+  $c("cxLogoImg").src = CONFIG.logo || "img/qz-96.png";
+  previa();
+}
+["cxNome", "cxSub", "cxFundo", "cxAcento", "cxTinta", "cxBotao"].forEach(id => $c(id).addEventListener("input", previa));
+const linkOk = u => !u || /^https:\/\/[^\s"'<>]+$/.test(u);
+$c("cxSalvar").onclick = async () => {
+  const nome = $c("cxNome").value.trim(), mesas = parseInt($c("cxMesas").value, 10);
+  if (nome.length < 2) return aviso("Digite o nome da casa");
+  if (!(mesas >= 1 && mesas <= 300)) return aviso("Digite quantas mesas (de 1 a 300)");
+  const canal = $c("cxCanal").value.trim(), insta = $c("cxInsta").value.trim(), google = $c("cxGoogle").value.trim();
+  if (![canal, insta, google].every(linkOk)) return aviso("Os links precisam começar com https://");
+  const antes = paleta(CONFIG.cores), novas = paleta(coresDaTela());
+  // cor que o dono não mexeu continua a que estava (se a casa tinha a paleta completa, ela não se perde)
+  const mudou = ["fundo", "acento", "tinta", "fogo"].some(k => antes[k] !== novas[k]);
+  const b = $c("cxSalvar"); b.disabled = true;
+  try {
+    await gravarCasa({ nome, subtitulo: $c("cxSub").value.trim(), cidade: $c("cxCidade").value.trim(), mesas, frase: fraseHtml($c("cxFrase").value || "Peça direto da mesa, sem esperar."),
+      cores: mudou ? coresDaTela() : CONFIG.cores, canalWhatsApp: canal, instagram: insta, googleAvaliar: google });
+    qrFeito = false; if (document.getElementById("vAjustes").classList.contains("on")) desenharQR();
+    aviso("Cara da casa salva. O cliente já vê a nova");
+  } catch (e) { aviso(/permiss/.test(e.message) ? "Só o dono muda a cara da casa" : "Não deu para salvar: " + e.message); }
+  b.disabled = false;
+};
+$c("cxLogoIn").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (f.size > 3 * 1024 * 1024) return aviso("Logo maior que 3 MB. Use um PNG menor");
+  try {
+    if (!liberado()) { const pin = $c("cxPin").value.trim(); if (!/^\d{4}$/.test(pin)) return aviso("Digite o PIN de dono ao lado para liberar o envio"); await liberar(pin); $c("cxPin").value = ""; }
+    aviso("Enviando o logo…");
+    const antigo = CONFIG.logo, url = await subir(f);
+    await gravarCasa({ logo: url, logoClaro: url, icone: url });
+    if (antigo && antigo.includes("/storage/")) apagarArquivo(antigo);
+    desenharCasa(); aviso("Logo trocado");
+  } catch (err) { aviso(err.message); }
+};
+
+// ---------- áreas e impressoras ----------
+let areasEd = [];
+function desenharAreas() {
+  areasEd = Object.entries(CONFIG.areas).map(([id, a]) => ({ id, nome: a.nome, emoji: a.emoji || "" }));
+  listaAreas(); baixarAreas();
+}
+function listaAreas() {
+  $c("arLista").innerHTML = areasEd.map((a, i) => `<div class="arL"><input class="emo" data-a="${i}" data-k="emoji" value="${esc(a.emoji)}" maxlength="4" placeholder="🍳">
+    <input class="nom" data-a="${i}" data-k="nome" value="${esc(a.nome)}" maxlength="24" placeholder="Nome da área">
+    <button class="btn sm danger" data-tira="${i}" ${areasEd.length < 2 ? "disabled" : ""} aria-label="Tirar área">${ic("trash")}</button></div>`).join("");
+}
+function baixarAreas() {
+  const salvo = Object.entries(CONFIG.areas);
+  $c("arBaixar").innerHTML = `<a href="#" data-prog="1">${ic("print")}<span>Um computador com todas as impressoras<small>Baixe e abra no computador das impressoras. Escolha a impressora de cada área e pronto</small></span>${ic("download")}</a>` +
+    salvo.map(([id, a]) => `<a href="#" data-atalho="${esc(id)}">${ic("print")}<span>Só ${esc(a.nome)} (um computador para esta área)<small>Abre a cozinha só de ${esc(a.nome)} e imprime sozinho na impressora deste computador</small></span>${ic("download")}</a>`).join("");
+}
+$c("arLista").addEventListener("input", e => { const x = e.target.closest("[data-a]"); if (x) areasEd[+x.dataset.a][x.dataset.k] = x.value; });
+$c("arLista").addEventListener("click", e => { const b = e.target.closest("[data-tira]"); if (b && areasEd.length > 1) { areasEd.splice(+b.dataset.tira, 1); listaAreas(); } });
+$c("arMais").onclick = () => { if (areasEd.length >= 8) return aviso("No máximo 8 áreas"); areasEd.push({ id: "", nome: "", emoji: "" }); listaAreas(); };
+$c("arBaixar").addEventListener("click", async e => {
+  const a = e.target.closest("a"); if (!a) return; e.preventDefault();
+  try { if (a.dataset.prog) await programaTodas(); else atalhoDaArea(a.dataset.atalho); aviso("Arquivo baixado. Abra no computador da impressora"); }
+  catch (err) { aviso(err.message); }
+});
+$c("arSalvar").onclick = async () => {
+  const limpos = areasEd.map(a => ({ ...a, nome: a.nome.trim(), emoji: a.emoji.trim() }));
+  if (limpos.some(a => a.nome.length < 2)) return aviso("Dê um nome para cada área");
+  const areas = {};
+  for (const a of limpos) {
+    let id = a.id || a.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 20) || "area";
+    while (areas[id]) id += "2";
+    areas[id] = { nome: a.nome, emoji: a.emoji || "🍽️" };
+  }
+  const sumiram = Object.keys(CONFIG.areas).filter(k => !areas[k]);
+  const orfaos = MENU.filter(p => sumiram.includes(p.area));
+  if (orfaos.length && !confirm(`${orfaos.length} item(ns) estavam numa área que saiu. Eles passam para ${Object.values(areas)[0].nome}. Continuar?`)) return;
+  const b = $c("arSalvar"); b.disabled = true;
+  try {
+    await gravarCasa({ areas });
+    const primeira = Object.keys(areas)[0];
+    for (const p of orfaos) await db.set(`cardapio/${p.id}/area`, primeira);
+    desenharAreas(); aviso("Áreas salvas. Baixe de novo o arquivo da impressora se mudou alguma");
+  } catch (e) { aviso("Não deu para salvar: " + e.message); }
+  b.disabled = false;
 };
 </script>
 <script src="atualizar.js" data-versao="__VERSAO__" defer></script>

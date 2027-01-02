@@ -6,7 +6,7 @@
 <title>Privacidade · __NOME__</title>
 <meta name="robots" content="noindex">
 <style>
-  :root{--bg:#16110D;--ink:#F7EFE2;--mute:#B9A993;--ouro:#CC9338;--linha:rgba(235,205,148,.18)}
+  :root{--bg:var(--p-fundo);--ink:var(--p-tinta);--mute:var(--p-apagado);--ouro:var(--p-acento);--linha:color-mix(in srgb,var(--p-acento2) 18%,transparent)}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
   main{max-width:720px;margin:0 auto;padding:28px 20px 60px}
@@ -21,14 +21,14 @@
 <body>
 <main>
   <h1>Como cuidamos dos seus dados</h1>
-  <p class="m">Aviso de privacidade do cardápio das mesas e do clube de pontos do __NOME__ · atualizado em 22/12/2026</p>
+  <p class="m">Aviso de privacidade do cardápio das mesas e do clube de pontos do <span data-casa="nome"></span> · atualizado em 22/12/2026</p>
 
   <div class="caixa">
     <b>Em resumo:</b> pedimos seu nome e celular só para abrir a sua comanda e juntar pontos. Guardamos o nome e os 4 últimos dígitos do celular. O número inteiro só fica guardado se você marcar que quer receber promoções. Não vendemos nem passamos seus dados para outras empresas. Você pode apagar tudo pelo próprio celular, no clube de pontos, em “Apagar meus dados”.
   </div>
 
   <h2>Quem cuida dos dados</h2>
-  <p>O responsável (controlador) é o <b>__NOME__</b> __RESPONSAVEL__. O sistema das mesas é fornecido e mantido pela <b>Queiroz Gestão</b>, que trata os dados só para fazer o sistema funcionar, seguindo as instruções do restaurante (operadora).</p>
+  <p>O responsável (controlador) é o <b data-casa="nome"></b> <span data-casa="responsavel"></span>. O sistema das mesas é fornecido e mantido pela <b>Queiroz Gestão</b>, que trata os dados só para fazer o sistema funcionar, seguindo as instruções do restaurante (operadora).</p>
 
   <h2>Quais dados e para quê</h2>
   <ul>
@@ -62,6 +62,7 @@
 
   <p class="m" style="margin-top:32px"><a href="./">Voltar ao cardápio</a></p>
 </main>
+<script type="module">import "./sistema.js";</script>
 <script src="atualizar.js" data-versao="__VERSAO__" defer></script>
 </body>
 </html>

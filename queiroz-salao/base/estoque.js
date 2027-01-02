@@ -163,7 +163,7 @@ const CSS = `
 .esLinha{font-size:13px;color:var(--mute);margin-top:8px;line-height:1.4}.esLinha b{color:var(--ink)}
 .esBts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.esBts .btn{flex:1}
 .esChips{display:flex;gap:6px;flex-wrap:wrap}.esChips button{height:38px;min-width:48px;padding:0 14px;border-radius:999px;border:1px solid var(--line2);font-weight:700;font-size:13.5px;color:var(--mute)}
-.esChips button.on{background:var(--lime);border-color:var(--lime);color:#16110D}
+.esChips button.on{background:var(--lime);border-color:var(--lime);color:var(--p-fundo)}
 .eiCat{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:14px 0 4px}
 .eiP{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
 .eiP>input[type=checkbox]{width:20px;height:20px;accent-color:var(--lime);flex:none}.eiP span{flex:1}

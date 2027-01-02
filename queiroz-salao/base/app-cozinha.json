@@ -1,22 +1,22 @@
 {
   "id": "./equipe.html",
-  "name": "Equipe · __NOME__",
-  "short_name": "Equipe Espeto",
+  "name": "Equipe · Queiroz Gestão",
+  "short_name": "Equipe",
   "start_url": "./equipe.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#16110D",
-  "theme_color": "#16110D",
+  "background_color": "#0E1116",
+  "theme_color": "#0E1116",
   "icons": [
     {
-      "src": "icone.png",
+      "src": "img/qz-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "icone.png",
+      "src": "img/qz-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

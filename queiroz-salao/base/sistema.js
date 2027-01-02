@@ -1,29 +1,139 @@
 // =====================================================================
-//  QUEIROZ GESTÃO · SISTEMA DO SALÃO (um programa só para todas as casas)
+//  QUEIROZ GESTÃO · SISTEMA DO SALÃO (um programa por plano, várias casas em cada um)
 //  Tudo que é compartilhado entre cliente, garçom, cozinha e dono:
 //  configuração, cardápio, banco de dados em tempo real e utilidades.
-//  O que muda de uma casa para outra fica em casas/<casa>/casa.js (cadastro da casa).
+//  A casa vem do endereço (/<casa>/...). Nome, logo, cores, áreas e cardápio de cada casa ficam no
+//  banco e o dono muda pelo painel, sem mexer no programa. Um conserto aqui vale para todas as casas do plano.
 // =====================================================================
-
-// ---------- CONFIGURAÇÃO DO ESTABELECIMENTO ----------
-// Vem do cadastro da casa (casas/<casa>/casa.js). O montar.mjs copia o cadastro certo para cada casa.
-import CASA from "./casa.js";
-export const CONFIG = CASA;
+import PLANO from "./plano.js";
+export { PLANO };
 
 // ---------- BANCO EM TEMPO REAL ----------
-// Banco das casas da Queiroz Gestão, no projeto Supabase da padaria, em tabelas e funções só do salão
-// (prefixo qs_, ver supabase/). Cada linha leva a marca da casa (loja). Não usa nem mexe em nada da padaria.
-// ?local=1 no endereço roda sem banco (modo local, só no aparelho). A chave é a pública (anon).
+// Banco das casas da Queiroz Gestão, no projeto Supabase da padaria, em tabelas e funções só deste plano
+// (prefixo qs_, trocado pelo do plano na montagem). Cada linha leva a marca da casa (loja). A chave é a pública (anon).
 export const SUPABASE = {
   url: "https://qpeczcshneodlxqfqtso.supabase.co",
   chave: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZWN6Y3NobmVvZGx4cWZxdHNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjIzNDEsImV4cCI6MjEwOTgzODM0MX0.XTJJy9sS2KBs4CNblW6PT4OD5r0Jx30OTSUzmadDEFY",
 };
 
+// ---------- QUAL CASA ----------
+// /sabor-do-espeto/?mesa=5 → casa "sabor-do-espeto". Sem casa no endereço: página de entrada do plano.
+export const LOJA = (() => { const s = decodeURIComponent(location.pathname.split("/")[1] || "").toLowerCase(); return /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(s) ? s : ""; })();
+export const EQUIPE = /\/(garcom|cozinha|dono|equipe)(\.html)?$/.test(location.pathname);
+
+// ---------- CORES ----------
+// A equipe (garçom, cozinha, dono) usa sempre a marca da Queiroz Gestão. O cliente vê a cara da casa.
+export const CORES_QUEIROZ = {
+  fundo: "#0E1116", fundo2: "#161A21", fundo3: "#1E232B", fundo4: "#272D36", acento: "#FF6A3D", acento2: "#FFB199",
+  tinta: "#F4EFE6", apagado: "#A9A59C", sombra: "#07090C", erro: "#FF5470", fogo: "#FF6A3D", fogoEscuro: "#D9531F",
+  brasa: "#5A2414", tintaSuave: "#D9D3C7", bege: "#C2BCB0", fundoQuente: "#151920", acentoEscuro: "#D9531F",
+};
+const hex = h => (/^#[0-9a-f]{6}$/i.test(h || "") ? h.toUpperCase() : null);
+const rgbDe = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const paraHex = c => "#" + c.map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, "0")).join("").toUpperCase();
+export const misturar = (a, b, t) => { const A = rgbDe(a), B = rgbDe(b); return paraHex(A.map((x, i) => x + (B[i] - x) * t)); };
+// o dono escolhe 3 cores (fundo, destaque e texto, e se quiser a dos botões); o resto sai delas
+export function paleta(c = {}) {
+  const fundo = hex(c.fundo) || "#16110D", acento = hex(c.acento) || "#CC9338", tinta = hex(c.tinta) || "#F7EFE2";
+  const fogo = hex(c.fogo) || hex(c.botao) || acento;
+  const d = {
+    fundo, fundo2: misturar(fundo, tinta, .05), fundo3: misturar(fundo, tinta, .09), fundo4: misturar(fundo, tinta, .13),
+    acento, acento2: misturar(acento, tinta, .45), tinta, apagado: misturar(tinta, fundo, .3), sombra: misturar(fundo, "#000000", .45),
+    erro: "#FF5470", fogo, fogoEscuro: misturar(fogo, "#000000", .18), brasa: misturar(fogo, fundo, .6),
+    tintaSuave: misturar(tinta, fundo, .12), bege: misturar(tinta, fundo, .22), fundoQuente: misturar(misturar(fundo, acento, .06), tinta, .04),
+    acentoEscuro: misturar(acento, "#000000", .18),
+  };
+  for (const k of Object.keys(d)) if (hex(c[k])) d[k] = hex(c[k]);
+  return d;
+}
+export function aplicarCores(p) {
+  const r = document.documentElement.style;
+  for (const [k, v] of Object.entries(p)) r.setProperty(`--p-${k}`, v);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", p.fundo);
+}
+
+// ---------- CADASTRO DA CASA E CARDÁPIO (do banco) ----------
+const PADRAO = {
+  nome: "", subtitulo: "", cidade: "", mesas: 12,
+  frase: "Peça direto da mesa,<br><em>sem esperar.</em>",
+  areas: { cozinha: { nome: "Cozinha", emoji: "🍳" } },
+  autoatendimento: true, primeiroPedidoComGarcom: true,
+  fiscal: { ativo: false },
+  fidelidade: { pontosPorReal: 1, minimo: 20, validadeDias: 90, intervaloHoras: 12, pontosPorSelo: 60, premios: [] },
+  canalWhatsApp: "", instagram: "", googleAvaliar: "", whatsapp: "", videoFachada: "", fachada: "", videoReels: null,
+  logo: "", logoClaro: "", icone: "", cores: {},
+};
+async function lerDaCasa() {
+  if (!LOJA) return null;
+  const H = { apikey: SUPABASE.chave, Authorization: `Bearer ${SUPABASE.chave}` };
+  const r = await fetch(`${SUPABASE.url}/rest/v1/qs_no?select=caminho,valor&loja=eq.${encodeURIComponent(LOJA)}&colecao=in.(casa,cardapio)&order=caminho&limit=3000`, { headers: H });
+  if (!r.ok) throw new Error("banco " + r.status);
+  return r.json();
+}
+const linhas = await lerDaCasa().catch(e => { console.warn("Não deu para ler a casa", e); return "erro"; });
+const cfgBanco = Array.isArray(linhas) ? linhas.find(l => l.caminho === "casa/config")?.valor : null;
+// cadastro: o que o dono gravou por cima do padrão
+export const CONFIG = {
+  ...structuredClone(PADRAO), ...(cfgBanco || {}), loja: LOJA, plano: PLANO.plano,
+  areas: cfgBanco?.areas && Object.keys(cfgBanco.areas).length ? cfgBanco.areas : structuredClone(PADRAO.areas),
+  fidelidade: { ...PADRAO.fidelidade, ...(cfgBanco?.fidelidade || {}) },
+};
+CONFIG.logoClaro ||= CONFIG.logo;
+CONFIG.icone ||= CONFIG.logo;
+export const CORES_CASA = paleta(CONFIG.cores);
+export const RECURSO = PLANO.recursos; // o que este plano tem (estoque, fidelidade, promoções, delivery, nota fiscal)
+// cor antes de tudo: equipe com a cor da Queiroz, cliente com a da casa (e guarda para a próxima abertura não piscar)
+aplicarCores(EQUIPE ? CORES_QUEIROZ : CORES_CASA);
+if (LOJA && !EQUIPE) try { localStorage.setItem(`qz-cores:${LOJA}`, JSON.stringify(CORES_CASA)); } catch {}
+
+// casa não encontrada (ou sem casa no endereço): mostra a entrada e para por aqui
+if (!cfgBanco) {
+  const erro = linhas === "erro";
+  document.title = "Queiroz Gestão";
+  document.body.innerHTML = `<main style="font-family:system-ui,sans-serif;background:#0E1116;color:#F4EFE6;min-height:100vh;padding:32px 22px;box-sizing:border-box">
+    <div style="max-width:520px;margin:auto"><img src="/img/qz-192.png" alt="" width="64" height="64" style="border-radius:16px">
+    <h1 style="font-size:26px;margin:16px 0 8px">${erro ? "Sem conexão" : LOJA ? "Casa não encontrada" : "Queiroz Gestão"}</h1>
+    <p style="color:#A9A59C;line-height:1.5">${erro ? "Não deu para falar com o servidor. Confira a internet e abra de novo." : LOJA ? "Confira o endereço da plaquinha ou fale com o estabelecimento." : `Plano ${PLANO.nome}. Escolha a casa:`}</p>
+    <div id="qzCasas"></div></div></main>`;
+  if (!LOJA && !erro) {
+    const H = { apikey: SUPABASE.chave, Authorization: `Bearer ${SUPABASE.chave}` };
+    const cs = await fetch(`${SUPABASE.url}/rest/v1/qs_no?select=loja,valor&caminho=eq.casa/config&order=loja`, { headers: H }).then(r => r.json()).catch(() => []);
+    const e = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const bt = "display:inline-block;margin:4px 8px 4px 0;padding:10px 14px;border-radius:10px;background:#FF6A3D;color:#0E1116;text-decoration:none;font-weight:700";
+    document.getElementById("qzCasas").innerHTML = cs.map(c => `<section style="background:#161A21;border-radius:16px;padding:16px;margin:12px 0"><h2 style="margin:0 0 10px;font-size:19px">${e(c.valor?.nome || c.loja)}</h2>
+      <a style="${bt}" href="/${e(c.loja)}/?mesa=1">Mesa 1 (cliente)</a>${PLANO.recursos.delivery ? `<a style="${bt}" href="/${e(c.loja)}/delivery">Delivery</a>` : ""}<a style="${bt}" href="/${e(c.loja)}/garcom.html">Garçom</a><a style="${bt}" href="/${e(c.loja)}/cozinha.html">Cozinha</a><a style="${bt}" href="/${e(c.loja)}/dono.html">Dono</a></section>`).join("") || "<p>Nenhuma casa cadastrada ainda.</p>";
+  }
+  await new Promise(() => {}); // as telas não carregam sem casa
+}
+
+// nome e logo da casa nas páginas: <span data-casa="nome"></span>, <img data-casa-img="logo">
+export function aplicarMarca(raiz = document) {
+  raiz.querySelectorAll("[data-casa]").forEach(e => { e.textContent = CONFIG[e.dataset.casa] || ""; });
+  raiz.querySelectorAll("[data-casa-img]").forEach(e => { const u = CONFIG[e.dataset.casaImg]; if (u) e.src = u; else e.hidden = true; });
+  raiz.querySelectorAll("[data-casa-html]").forEach(e => { e.innerHTML = CONFIG[e.dataset.casaHtml] || ""; });
+  document.title = document.title.replace("__NOME__", CONFIG.nome);
+  if (!EQUIPE && CONFIG.icone) {
+    document.documentElement.style.setProperty("--icone-casa", `url("${CONFIG.icone.replace(/"/g, "")}")`);
+    ["icone1", "icone2"].forEach(id => document.getElementById(id)?.setAttribute("href", CONFIG.icone));
+  }
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => aplicarMarca()); else aplicarMarca();
+
 // ---------- CARDÁPIO ----------
-import DADOS from "./cardapio-dados.js";
-export const MENU = DADOS;
+// Vem do banco (o dono edita no painel). MENU e ITEM mudam na hora quando o dono grava.
+const ordenar = (a, b) => (a.ordem ?? 9999) - (b.ordem ?? 9999) || String(a.cat).localeCompare(String(b.cat)) || String(a.nome).localeCompare(String(b.nome));
+const doBanco = v => Object.entries(v || {}).map(([id, x]) => ({ id, cat: "Cardápio", desc: "", ...x, fotoBase: x.foto || undefined, videoBase: x.video || undefined })).filter(p => p.nome && typeof p.preco === "number" && !p.oculto).sort(ordenar);
+export const MENU = doBanco(Object.fromEntries((Array.isArray(linhas) ? linhas : []).filter(l => l.caminho.startsWith("cardapio/")).map(l => [l.caminho.slice(9), l.valor])));
 export const ITEM = Object.fromEntries(MENU.map(p => [p.id, p]));
-// área de preparo de cada item (espetos, porções ou bebidas)
+export function trocarCardapio(v) {
+  const novo = doBanco(v);
+  MENU.splice(0, MENU.length, ...novo);
+  Object.keys(ITEM).forEach(k => delete ITEM[k]);
+  novo.forEach(p => ITEM[p.id] = p);
+  aoTrocarCardapio.forEach(f => f());
+}
+export const aoTrocarCardapio = new Set(); // quem precisa refazer algo quando o cardápio muda (fotos do dono, telas)
+// área de preparo de cada item (cada área tem a sua impressora)
 export const areaDe = id => (CONFIG.areas[ITEM[id]?.area] ? ITEM[id].area : Object.keys(CONFIG.areas)[0]);
 export const AREAS = Object.entries(CONFIG.areas).map(([id, a]) => ({ id, ...a }));
 // separa os itens de um pedido por área: cada área recebe o seu pedido (e imprime na sua impressora)
@@ -79,7 +189,7 @@ let TOKEN = null;
 export const definirSessao = t => { TOKEN = t || null; };
 const COM_TOKEN = new Set(["qs_gravar", "qs_salvar_pessoa", "qs_aviso_gravar", "qs_fiscal_ler", "qs_fiscal_gravar", "qs_vitrine_chave",
   "qs_vitrine_gravar", "qs_midia_gravar", "qs_ler_cartao", "qs_nomes", "qs_resgatar",
-  "qs_estoque_baixo", "qs_estoque_ler", "qs_estoque_salvar", "qs_estoque_mexer", "qs_estoque_apagar"]);
+  "qs_estoque_baixo", "qs_estoque_ler", "qs_estoque_salvar", "qs_estoque_mexer", "qs_estoque_apagar", "qs_entregas"]);
 // cartão do clube guardado neste celular: { k, s, nome, final } (s = segredo que só este celular tem)
 export const cartaoLocal = () => { try { const c = JSON.parse(localStorage.getItem(`unlock-fid:${CONFIG.loja}`)); return c && c.k && c.s ? c : null; } catch { return null; } };
 

@@ -2,28 +2,28 @@
 // Parado, o tablet passa os pratos em tela cheia (vídeo quando tem, senão a foto).
 // Um toque abre o cardápio (ou o prato que estava passando). Sem mexer por um tempo, volta para a vitrine.
 // Este arquivo só é carregado no modo tablet: o celular do cliente e o do garçom não baixam nada daqui.
-import { MENU, esc, brlN, manterTelaLigada } from "./sistema.js";
+import { CONFIG, MENU, esc, brlN, manterTelaLigada } from "./sistema.js";
 
 const OCIOSO_MS = 90e3;     // sem toque por 1min30 volta para a vitrine
 const FOTO_MS = 7e3;        // cada foto fica 7 s
 const VIDEO_MAX_MS = 45e3;  // vídeo longo corta em 45 s
 
 const css = `
-.vit{position:fixed;inset:0;z-index:9000;background:#0c0907;color:#F7EFE2;display:flex;cursor:pointer;opacity:1;transition:opacity .5s}
+.vit{position:fixed;inset:0;z-index:9000;background:var(--p-sombra);color:var(--p-tinta);display:flex;cursor:pointer;opacity:1;transition:opacity .5s}
 .vit[hidden]{display:none}
 .vit .mid{position:relative;flex:1;overflow:hidden}
 .vit .mid img,.vit .mid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .vit .mid img{animation:vitZoom 8s ease-out both}
 @keyframes vitZoom{from{transform:scale(1.08)}to{transform:scale(1)}}
-.vit .sombra{position:absolute;inset:0;background:linear-gradient(180deg,rgba(12,9,7,.55),transparent 22%,transparent 50%,rgba(12,9,7,.92))}
+.vit .sombra{position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--p-sombra) 55%,transparent),transparent 22%,transparent 50%,color-mix(in srgb,var(--p-sombra) 92%,transparent))}
 .vit .txt{position:absolute;left:28px;right:28px;bottom:34px}
-.vit .cat{font:700 13px Figtree,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#CC9338}
+.vit .cat{font:700 13px Figtree,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--p-acento)}
 .vit h2{font:800 clamp(30px,5vw,54px)/1.02 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.02em;margin:8px 0 10px}
-.vit .pr{display:inline-block;padding:8px 16px;border-radius:14px;background:#CC9338;color:#16110D;font:800 24px "Bricolage Grotesque",system-ui,sans-serif}
-.vit .toque{position:absolute;top:24px;left:50%;transform:translateX(-50%);padding:12px 22px;border-radius:999px;background:#C9500F;color:#fff;font:800 18px "Bricolage Grotesque",system-ui,sans-serif;white-space:nowrap;animation:vitPulso 2.4s ease-in-out infinite}
+.vit .pr{display:inline-block;padding:8px 16px;border-radius:14px;background:var(--p-acento);color:var(--p-fundo);font:800 24px "Bricolage Grotesque",system-ui,sans-serif}
+.vit .toque{position:absolute;top:24px;left:50%;transform:translateX(-50%);padding:12px 22px;border-radius:999px;background:var(--p-fogo);color:#fff;font:800 18px "Bricolage Grotesque",system-ui,sans-serif;white-space:nowrap;animation:vitPulso 2.4s ease-in-out infinite}
 @keyframes vitPulso{50%{transform:translateX(-50%) scale(1.05)}}
 .vit .logo{position:absolute;top:22px;left:24px;width:120px;opacity:.95}
-@media (orientation:landscape){.vit .mid video{object-fit:contain;background:#0c0907}}
+@media (orientation:landscape){.vit .mid video{object-fit:contain;background:var(--p-sombra)}}
 `;
 
 let el, mid, txt, fila = [], i = -1, timer = null, ocioso = null, ligada = false, opts = {};
@@ -87,7 +87,7 @@ export function iniciar(o) {
   opts = o || {};
   const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   el = document.createElement("div"); el.className = "vit"; el.hidden = true;
-  el.innerHTML = `<div class="mid"></div><div class="sombra"></div><img class="logo" src="__LOGO__" alt=""><div class="toque">Toque para pedir</div><div class="txt"></div>`;
+  el.innerHTML = `<div class="mid"></div><div class="sombra"></div><img class="logo" src="${CONFIG.logo}" alt=""><div class="toque">Toque para pedir</div><div class="txt"></div>`;
   document.body.appendChild(el);
   mid = el.querySelector(".mid"); txt = el.querySelector(".txt");
   el.addEventListener("click", () => {

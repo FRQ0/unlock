@@ -1,0 +1,62 @@
+// Testes dos três planos: monta cada um numa pasta de teste e confere. A publicação só acontece se todos passarem.
+//   node testes/planos.mjs
+import { readFileSync, writeFileSync, existsSync, rmSync, mkdtempSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { execFileSync } from "node:child_process";
+import { montar, PLANOS, vercelJson } from "../montar.mjs";
+import { sqlDoPlano } from "../supabase/gerar-plano.mjs";
+
+let ok = 0, falhas = 0;
+const t = (nome, cond) => { if (cond) ok++; else { falhas++; console.log("FALHOU:", nome); } };
+const arquivos = dir => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? arquivos(p) : [p]; });
+const sintaxe = (arq, cod) => { const f = join(tmpdir(), "qz-sintaxe-" + Math.random().toString(36).slice(2) + ".js"); writeFileSync(f, cod);
+  try { execFileSync(process.execPath, ["--experimental-default-type=module", "--check", f], { stdio: "pipe" }); return true; }
+  catch (e) { console.log(arq, String(e.stderr).split("\n").slice(0, 4).join("\n")); return false; } finally { rmSync(f, { force: true }); } };
+
+for (const [plano, P] of Object.entries(PLANOS)) {
+  const d = mkdtempSync(join(tmpdir(), `qz-${plano}-`));
+  montar(plano, d);
+  const ler = f => readFileSync(join(d, f), "utf8");
+  for (const f of ["index.html", "garcom.html", "cozinha.html", "dono.html", "equipe.html", "delivery.html", "privacidade.html", "sistema.js", "plano.js", "impressoras.js", "impressoras-modelo.txt", "img/qz-192.png", "versao.json"])
+    t(`${plano}: tem ${f}`, existsSync(join(d, f)));
+  const plano_js = ler("plano.js");
+  t(`${plano}: plano.js com o prefixo ${P.prefixo}`, plano_js.includes(`"prefixo": "${P.prefixo}"`));
+  t(`${plano}: delivery só no Premium`, plano_js.includes(`"delivery": ${plano === "premium"}`));
+  t(`${plano}: nota fiscal em todos`, plano_js.includes(`"notaFiscal": true`));
+  t(`${plano}: estoque e pontos só do Completo para cima`, plano_js.includes(`"estoque": ${plano !== "mesa"}`) && plano_js.includes(`"fidelidade": ${plano !== "mesa"}`));
+  for (const f of arquivos(d).filter(f => /\.(html|js|txt|json)$/.test(f) && !f.includes("/vendor/"))) {
+    const s = readFileSync(f, "utf8"), rel = f.slice(d.length + 1);
+    t(`${plano}: ${rel} sem tabela do modelo (qs_)`, !/\bqs_|qs-vitrine|\bse_no\b|se-vitrine/.test(s));
+    t(`${plano}: ${rel} sem versão por trocar`, !s.includes("__VERSAO__"));
+    t(`${plano}: ${rel} sem marca de casa fixa`, !/__(LOGO|LOGO_CLARO|CIDADE|SUBTITULO|RESPONSAVEL|LOJA|NOME_MAIUSC)__/.test(s) || ["impressoras-modelo.txt", "impressoras.js"].includes(rel));
+    t(`${plano}: ${rel} sem o Sabor escrito dentro`, !/saborespeto|sabor-do-espeto\.vercel|Sabor do Espeto/.test(s));
+    if (rel.endsWith(".js")) t(`${plano}: ${rel} sem erro de sintaxe`, sintaxe(rel, s));
+    if (rel.endsWith(".html")) [...s.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)].forEach((m, i) => t(`${plano}: ${rel} script ${i} sem erro de sintaxe`, sintaxe(rel, m[1])));
+  }
+  const sis = ler("sistema.js");
+  t(`${plano}: o sistema lê a casa pelo endereço`, sis.includes("location.pathname.split(\"/\")[1]"));
+  t(`${plano}: realtime na tabela ${P.prefixo}_no`, sis.includes(`table: "${P.prefixo}_no"`));
+  t(`${plano}: balde de fotos ${P.prefixo}-vitrine`, ler("midia.js").includes(`"${P.prefixo}-vitrine"`));
+  t(`${plano}: a equipe usa as cores da Queiroz`, sis.includes("aplicarCores(EQUIPE ? CORES_QUEIROZ : CORES_CASA)") && ler("painel.css").includes("--p-acento:#FF6A3D"));
+  const sql = sqlDoPlano(plano);
+  t(`${plano}: SQL só com o prefixo do plano`, !/\bqs_/.test(sql.replace(/regexp_replace\(d, '\\mse_'/g, "")) && sql.includes(`create table if not exists`) === (plano === "premium"));
+  t(`${plano}: SQL deixa o cliente ler cardápio e cara da casa`, sql.includes(`'casa'::text, 'cardapio'::text`));
+  rmSync(d, { recursive: true, force: true });
+}
+const vj = vercelJson();
+t("vercel: /<casa>/ abre o cardápio", vj.rewrites.some(r => r.destination === "/index.html"));
+t("vercel: /<casa>/delivery abre o delivery", vj.rewrites.some(r => r.destination === "/delivery.html"));
+t("vercel: os testes rodam antes de publicar", vj.buildCommand.startsWith("node testes/planos.mjs"));
+t("vercel.json em dia", existsSync(new URL("../vercel.json", import.meta.url)) && JSON.stringify(JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"))) === JSON.stringify(vj));
+
+// cores: o dono escolhe 3 e o resto sai delas
+globalThis.document = undefined;
+const { paleta } = await import("data:text/javascript," + encodeURIComponent(readFileSync(new URL("../base/sistema.js", import.meta.url), "utf8").split("// ---------- CADASTRO DA CASA")[0].split("// ---------- CORES ----------")[1].replace(/^/, "")));
+const p = paleta({ fundo: "#000000", acento: "#00BF00", tinta: "#FFFFFF" });
+t("cores: fundo e destaque do dono", p.fundo === "#000000" && p.acento === "#00BF00" && p.fogo === "#00BF00");
+t("cores: tons do meio saem sozinhos", /^#[0-9A-F]{6}$/.test(p.fundo3) && p.fundo3 !== p.fundo && p.apagado !== p.tinta);
+t("cores: paleta completa gravada continua igual", paleta({ fundo: "#16110D", fundo2: "#201812", acento: "#CC9338", tinta: "#F7EFE2" }).fundo2 === "#201812");
+
+console.log(`${ok} testes ok, ${falhas} falharam`);
+process.exit(falhas ? 1 : 0);

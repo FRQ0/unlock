@@ -3,9 +3,10 @@
 // ou pedido existe e é de agora, monta a mensagem e manda para os aparelhos que ligaram as notificações.
 import webpush from "web-push";
 
-// Banco: Supabase (tabelas qs_, uma marca por casa). A chave service_role fica só aqui no servidor (variável de ambiente).
+// Banco: Supabase (tabelas do plano: qm_, qc_ ou qp_, pela variável QS_PLANO; uma marca por casa). A chave service_role fica só aqui no servidor (variável de ambiente).
 const URL_SB = process.env.SUPABASE_URL, CHAVE = process.env.SUPABASE_SERVICE_ROLE_KEY;
 // qualquer casa do programa (o aviso só sai se o pedido ou chamado existir de verdade no banco)
+const P = { mesa: "qm", completo: "qc", premium: "qp" }[process.env.QS_PLANO] || "qc";
 const LOJA_OK = l => /^[a-z0-9-]{3,40}$/.test(l || "");
 const PUBLICA = "BNXvdPu6XI37ZAkDSXEVXHhprskmzNeydDzMyKbNrhqWyWf0_DPc57R-qCGRVIYWtL2IEdyPNBTGDa1VXPCiJeY";
 const VALE_MS = 3 * 60e3;          // só avisa de coisa criada nos últimos 3 minutos
@@ -14,14 +15,14 @@ const jaAvisados = new Map();      // evita mandar o mesmo aviso duas vezes (enq
 const sb = (caminho, init = {}) => fetch(`${URL_SB}/rest/v1/${caminho}`, { ...init, headers: { apikey: CHAVE, Authorization: `Bearer ${CHAVE}`, ...(init.headers || {}) } });
 // lê uma linha do salão: coleção + id (ex.: pedidos/abc)
 const ler = async (loja, col, id) => {
-  const r = await sb(`qs_no?select=valor&loja=eq.${encodeURIComponent(loja)}&caminho=eq.${encodeURIComponent(`${col}/${id}`)}`);
+  const r = await sb(`${P}_no?select=valor&loja=eq.${encodeURIComponent(loja)}&caminho=eq.${encodeURIComponent(`${col}/${id}`)}`);
   return r.ok ? (await r.json())[0]?.valor ?? null : null;
 };
 const aparelhosDa = async loja => {
-  const r = await sb(`qs_aviso?select=id,valor&loja=eq.${encodeURIComponent(loja)}`);
+  const r = await sb(`${P}_aviso?select=id,valor&loja=eq.${encodeURIComponent(loja)}`);
   return r.ok ? (await r.json()).map(a => [a.id, a.valor]) : [];
 };
-const apagarAparelho = (loja, id) => sb(`qs_aviso?loja=eq.${encodeURIComponent(loja)}&id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
+const apagarAparelho = (loja, id) => sb(`${P}_aviso?loja=eq.${encodeURIComponent(loja)}&id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
 const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 
 function mensagem(tipo, v) {

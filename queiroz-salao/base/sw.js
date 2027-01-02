@@ -11,8 +11,8 @@ self.addEventListener("push", e => {
     if (abertas.some(c => c.visibilityState === "visible" && c.focused && c.url.includes(d.url))) return;
     await self.registration.showNotification(d.titulo || "Aviso novo", {
       body: d.corpo || "",
-      icon: "icone.png",
-      badge: "icone.png",
+      icon: "img/qz-192.png",
+      badge: "img/qz-96.png",
       tag: d.tag,
       renotify: true,
       requireInteraction: true,

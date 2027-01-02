@@ -2,13 +2,13 @@
   "name": "queiroz-salao",
   "private": true,
   "type": "module",
-  "description": "Queiroz Gestão: um programa só do salão (cardápio da mesa, garçom, cozinha e dono) com a cara de cada casa",
+  "description": "Queiroz Gestão: um programa do salão em três planos (Mesa, Completo, Premium), várias casas em cada um, com a cara de cada casa",
   "dependencies": {
     "web-push": "^3.6.7"
   },
   "scripts": {
     "build": "node montar.mjs",
     "vercel": "node montar.mjs --vercel",
-    "test": "node testes/casas.mjs"
+    "test": "node testes/planos.mjs"
   }
 }

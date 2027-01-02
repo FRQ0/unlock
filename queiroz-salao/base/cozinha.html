@@ -7,20 +7,20 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <meta charset="utf-8">
 <link rel="preconnect" href="https://qpeczcshneodlxqfqtso.supabase.co" crossorigin>
 <script>/* já pede ao banco a lista da equipe enquanto o resto da página carrega (sistema.js aproveita a resposta) */
-if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZWN6Y3NobmVvZGx4cWZxdHNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjIzNDEsImV4cCI6MjEwOTgzODM0MX0.XTJJy9sS2KBs4CNblW6PT4OD5r0Jx30OTSUzmadDEFY";window.SE_PRE={equipe:fetch("https://qpeczcshneodlxqfqtso.supabase.co/rest/v1/qs_no?select=caminho,valor,atualizado&loja=eq.__LOJA__&colecao=eq.equipe&order=caminho&offset=0&limit=1000",{headers:{apikey:K,Authorization:"Bearer "+K}}).then(r=>r.ok?r.json():null).catch(()=>null)}}
+if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZWN6Y3NobmVvZGx4cWZxdHNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjIzNDEsImV4cCI6MjEwOTgzODM0MX0.XTJJy9sS2KBs4CNblW6PT4OD5r0Jx30OTSUzmadDEFY";window.SE_PRE={equipe:fetch("https://qpeczcshneodlxqfqtso.supabase.co/rest/v1/qs_no?select=caminho,valor,atualizado&loja=eq."+encodeURIComponent(location.pathname.split("/")[1]||"")+"&colecao=eq.equipe&order=caminho&offset=0&limit=1000",{headers:{apikey:K,Authorization:"Bearer "+K}}).then(r=>r.ok?r.json():null).catch(()=>null)}}
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#16110D">
+<meta name="theme-color" content="#0E1116">
 <link rel="manifest" href="app-equipe.json">
-<link rel="apple-touch-icon" href="img/chama-192.png">
+<link rel="apple-touch-icon" href="img/qz-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Equipe Espeto">
+<meta name="apple-mobile-web-app-title" content="Equipe">
 <title>Cozinha · __NOME__</title>
-<link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="cardapio-dados.js"><link rel="modulepreload" href="equipe.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="avisos.js">
-<link rel="icon" href="img/chama-96.png">
-<link rel="apple-touch-icon" href="img/chama-192.png">
+<link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="equipe.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="avisos.js">
+<link rel="icon" href="img/qz-96.png">
+<link rel="apple-touch-icon" href="img/qz-192.png">
 <style>/* fontes no próprio site (antes vinham do Google: 2 servidores a mais para conectar) */@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:600 800;font-stretch:100%;font-display:swap;src:url(fontes/bricolage-latin.woff2) format("woff2")}@font-face{font-family:"Figtree";font-style:normal;font-weight:400 900;font-display:swap;src:url(fontes/figtree-latin.woff2) format("woff2")}</style>
 <link rel="stylesheet" href="painel.css">
 <style>
@@ -31,7 +31,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   .col h2 .dot{width:10px;height:10px}
   .tk{position:relative;border-radius:22px;background:var(--bg2);border:1px solid var(--line);padding:16px;margin-bottom:12px;overflow:hidden}
   .tk::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--c,var(--cyan))}
-  .tk.novo{box-shadow:0 0 0 1.5px rgba(235,205,148,.6),0 0 34px rgba(235,205,148,.18)}
+  .tk.novo{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--p-acento2) 60%,transparent),0 0 34px color-mix(in srgb,var(--p-acento2) 18%,transparent)}
   .tk .hd{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
   .tk .mesaN{font-size:34px}
   .tk .clk{text-align:right;font-family:var(--mono);font-weight:700;font-size:22px}
@@ -43,7 +43,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   .tk.pronto{opacity:.8}
   .seg{display:flex;padding:4px;border-radius:999px;background:var(--bg2);border:1px solid var(--line);margin-bottom:14px}
   .seg button{flex:1;height:38px;border-radius:999px;font-weight:700;font-size:13px;color:var(--mute)}
-  .seg button.on{background:var(--lime);color:#16110D}
+  .seg button.on{background:var(--lime);color:var(--p-fundo)}
   @media (min-width:900px){
     .seg{display:none}
     .board{grid-template-columns:repeat(3,1fr);align-items:start}
@@ -55,16 +55,16 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   .printbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;margin-bottom:14px;border-radius:18px;background:var(--bg2);border:1px solid var(--line)}
   .printbar .tx{flex:1;min-width:190px;font-size:13.5px;color:var(--mute);line-height:1.35}
   .printbar .tx b{display:block;color:var(--ink);font-size:14.5px}
-  .printbar.on{border-color:rgba(204,147,56,.4);background:rgba(204,147,56,.07)}
+  .printbar.on{border-color:color-mix(in srgb,var(--p-acento) 40%,transparent);background:color-mix(in srgb,var(--p-acento) 7%,transparent)}
   .printbar.on .tx b{color:var(--lime)}
   .printbar select{height:38px;border-radius:12px;background:var(--bg3);color:var(--ink);border:1px solid var(--line2);padding:0 10px;font:600 13px Figtree,sans-serif}
   .tk .rep{position:absolute;right:12px;bottom:12px}
   #frameImp{position:fixed;width:0;height:0;border:0;left:-9999px}
   .areas{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px}
   .areas button{flex:none;height:40px;padding:0 14px;border-radius:999px;font-weight:800;font-size:14px;color:var(--mute);background:var(--bg3);border:1px solid var(--line2)}
-  .areas button.on{background:var(--lime);color:#16110D;border-color:var(--lime)}
+  .areas button.on{background:var(--lime);color:var(--p-fundo);border-color:var(--lime)}
   .areas span{align-self:center;font-size:12px;color:var(--mute);margin-right:4px;white-space:nowrap}
-  .tk .ar{display:inline-block;margin:0 0 6px;padding:2px 9px;border-radius:99px;background:rgba(204,147,56,.15);color:var(--lime);font-size:11.5px;font-weight:800;letter-spacing:.04em}
+  .tk .ar{display:inline-block;margin:0 0 6px;padding:2px 9px;border-radius:99px;background:color-mix(in srgb,var(--p-acento) 15%,transparent);color:var(--lime);font-size:11.5px;font-weight:800;letter-spacing:.04em}
   .tk .cli{font-size:13px;color:var(--cyan);font-weight:700;margin:-2px 0 6px}
   .tk .duo{display:flex;gap:8px}.tk .duo .btn{flex:1}
 </style>
@@ -101,7 +101,7 @@ const CH_AREA = `unlock-area:${CONFIG.loja}`;
 const pArea = new URLSearchParams(location.search).get("area");
 if (pArea != null) localStorage.setItem(CH_AREA, CONFIG.areas[pArea] ? pArea : "");
 let AREA = localStorage.getItem(CH_AREA) || "";
-const daArea = p => !AREA || (p.area || "porcoes") === AREA;
+const daArea = p => !AREA || (CONFIG.areas[p.area] ? p.area : Object.keys(CONFIG.areas)[0]) === AREA;
 const lista = obj => listaTudo(obj).filter(daArea);
 function barraAreas() {
   document.getElementById("areas").innerHTML = `<span>Este aparelho:</span>` + [{ id: "", nome: "Todas", emoji: "🔥" }, ...AREAS].map(a => `<button class="${a.id === AREA ? "on" : ""}" data-area="${a.id}">${a.emoji} ${esc(a.nome)}</button>`).join("");
@@ -174,9 +174,9 @@ function proximo() {
     .obs{margin:0 0 1.5mm 9mm;font-size:.95em;font-weight:700}.sm{font-size:.85em;font-weight:500}
   </style></head><body>
     <div class="c loja">${esc(CONFIG.nome)} · ${esc((CONFIG.areas[p.area]?.nome || "COZINHA").toUpperCase())}</div>
-    <div class="c mesa">MESA ${esc(p.mesa)}</div>
+    <div class="c mesa">${p.entrega ? "DELIVERY" : `MESA ${esc(p.mesa)}`}</div>
     ${p.id ? `<div class="c" style="font-weight:800">Pedido #${esc(String(p.id).slice(-4).toUpperCase())}</div>` : ""}
-    ${p.cliente ? `<div class="c" style="font-size:1.15em;font-weight:800">${esc(p.cliente)}</div>` : ""}
+    ${p.cliente || p.entrega?.nome ? `<div class="c" style="font-size:1.15em;font-weight:800">${esc(p.cliente || p.entrega.nome)}</div>` : ""}
     <div class="c sm">${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</div>
     <div class="hr"></div>
     ${p.itens.map(i => `<div class="it"><span class="q">${i.qtd}x</span><span>${esc(i.nome)}</span></div>${i.obs ? `<div class="obs">&gt;&gt; ${esc(i.obs)}</div>` : ""}`).join("")}
@@ -206,10 +206,10 @@ function cartao(p, etapa) {
   const cor = { novo: "var(--cyan)", preparando: "var(--amber)", pronto: "var(--lime)" }[etapa];
   const obs = p.itens.filter(i => i.obs).map(i => i.obs);
   return `<div class="tk ${etapa} ${etapa === "novo" && min < 0.5 ? "novo" : ""}" style="--c:${cor}">
-    <div class="hd"><div class="mesaN"><small>MESA</small>${esc(p.mesa)}</div>
+    <div class="hd"><div class="mesaN">${p.entrega ? `<small>DELIVERY</small>🛵` : `<small>MESA</small>${esc(p.mesa)}`}</div>
       <div class="clk ${cls}" data-base="${base || p.criado}" data-criado="${p.criado}" data-et="${etapa}"><small>${etapa === "pronto" ? "PRONTO HÁ" : "ESPERANDO"}</small><span>${relogio(base || p.criado)}</span></div></div>
     ${!AREA && CONFIG.areas[p.area] ? `<div class="ar">${CONFIG.areas[p.area].emoji} ${esc(CONFIG.areas[p.area].nome)}</div>` : ""}
-    <div class="cli" style="opacity:.7">Pedido #${esc(String(p.id).slice(-4).toUpperCase())}${p.cliente ? ` · ${esc(p.cliente)}` : ""}</div>
+    <div class="cli" style="opacity:.7">Pedido #${esc(String(p.id).slice(-4).toUpperCase())}${p.cliente || p.entrega?.nome ? ` · ${esc(p.cliente || p.entrega.nome)}` : ""}</div>
     ${p.itens.map(i => `<div class="it"><span class="q">${i.qtd}×</span><span>${esc(i.nome)}</span></div>`).join("")}
     ${obs.map(o => `<div class="obs">⚠ ${esc(o)}</div>`).join("")}
     ${imp.on ? `<button class="btn ghost sm" data-reimp="${p.id}" style="height:40px">${ic("print")} Imprimir de novo</button>` : ""}

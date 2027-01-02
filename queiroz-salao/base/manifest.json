@@ -1,13 +1,13 @@
 {
-  "name": "__NOME__ · Cardápio da mesa",
-  "short_name": "__NOME__",
+  "name": "Cardápio",
+  "short_name": "Cardápio",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#16110D",
   "theme_color": "#16110D",
   "icons": [
     {
-      "src": "icone.png",
+      "src": "img/qz-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

@@ -1,10 +1,9 @@
 // Fotos e vídeos dos pratos que o dono sobe pelo painel (Cardápio → Foto e vídeo).
-// Ficam no Supabase Storage (balde "se-vitrine") e a lista em vitrine/pratos: { idDoPrato: { foto, video } }.
+// Ficam no Supabase Storage (balde do plano, "qs-vitrine" trocado na montagem) e a lista em vitrine/pratos: { idDoPrato: { foto, video } }.
 // O vídeo só é baixado quando a pessoa abre o prato (nada toca na lista).
-import { CONFIG, MENU, db } from "./sistema.js";
+import { CONFIG, MENU, db, aoTrocarCardapio } from "./sistema.js";
 
-export const BALDE = "se-vitrine";
-const fotoOriginal = Object.fromEntries(MENU.map(p => [p.id, p.foto || null]));
+export const BALDE = "qs-vitrine";
 export let MIDIA = {};
 
 // põe as fotos e vídeos do dono por cima do cardápio (sem foto do dono, volta a foto original)
@@ -12,10 +11,11 @@ function aplicar(m) {
   MIDIA = m || {};
   for (const p of MENU) {
     const x = MIDIA[p.id] || {};
-    p.foto = x.foto || fotoOriginal[p.id] || undefined;
-    p.video = x.video || undefined;
+    p.foto = x.foto || p.fotoBase || undefined;
+    p.video = x.video || p.videoBase || undefined;
   }
 }
+aoTrocarCardapio.add(() => aplicar(MIDIA));
 export function ouvirMidia(aoMudar) {
   return db.on("vitrine/pratos", v => { aplicar(v); aoMudar?.(MIDIA); });
 }

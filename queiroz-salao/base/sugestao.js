@@ -1,4 +1,5 @@
-// Sugestão automática: o que acompanha de verdade o que a mesa pediu (regras de espetaria, não é sorteio).
+// Sugestão automática: o que acompanha de verdade o que a mesa pediu (não é sorteio).
+// Primeiro o "combina com" que o dono marcou em cada item; depois as regras de espetaria (valem quando os itens existem).
 // - espeto puxa porção pequena (mandioca, batata) e pão de alho; picanha e cupim puxam pão de alho e batata
 // - jantinha já vem completa: só pão de alho ou uma bebida
 // - porção puxa espetinho
@@ -41,6 +42,8 @@ export function sugerir(itens, { esgotados = {}, n = 3, modo = "pedido" } = {}) 
     const beb = ps.filter(i => ehBebida(i.id) && !NUNCA.has(i.id) && i.t && Date.now() - i.t > 20 * 60e3 && !esgotados[i.id]).sort((a, b) => (b.qtd || 1) - (a.qtd || 1))[0];
     if (beb && !usados.has(beb.id)) { usados.add(beb.id); out.push({ p: beb.p, motivo: "Mais uma rodada?", rodada: true }); }
   }
+  // o que o dono marcou no cardápio como "combina com" vem primeiro
+  ps.forEach(i => (Array.isArray(i.p.combina) ? i.p.combina : []).forEach(id => por(id)));
   // comida primeiro (o que manda na mesa), bebida por último
   ["brasa", "espeto", "prato", "porcao", "bebida"].filter(f => fams.has(f)).forEach(f => PAR[f].forEach(id => por(id, f === "bebida" ? "Pra beliscar junto com a bebida" : null)));
   return out.slice(0, n);

@@ -2,7 +2,8 @@
 // A imagem é uma ilustração feita aqui mesmo (sem custo) ou uma foto que o dono sobe.
 // A lista fica em vitrine/promos: { lista: [ { id, titulo, chamada, texto, arte, foto } ] }.
 // Sem nada gravado, aparecem as promoções prontas abaixo (o dono edita, apaga ou cria novas no "+").
-import { CONFIG, db } from "./sistema.js";
+import { CONFIG, CORES_CASA, db } from "./sistema.js";
+const rgbaDe = (h, a) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${r},${g},${b},${a})`; };
 
 export const ARTES = {
   brasa: "Espetos na brasa",
@@ -25,11 +26,12 @@ export const PRONTAS = [
   { id: "aniversario", arte: "aniversario", titulo: "Aniversariante do mês", chamada: "Ganhe um espetinho Romeu e Julieta",
     texto: "🎂 FAZ ANIVERSÁRIO ESTE MÊS?\n\nVenha comemorar com a gente e ganhe um espetinho de Romeu e Julieta (queijo com goiabada) de presente. 🎁\n\nÉ só mostrar um documento ao garçom." },
   { id: "sextou", arte: "sextou", titulo: "Sextou na brasa", chamada: "Espetinho e cerveja até as 23h",
-    texto: "🎶 SEXTOU NO __NOME_MAIUSC__!\n\nEspetinho na brasa e cerveja trincando até as 23h. 🍻\n\nReserve sua mesa pelo WhatsApp!" },
+    texto: "🎶 SEXTOU NO " + CONFIG.nome.toUpperCase() + "!\n\nEspetinho na brasa e cerveja trincando até as 23h. 🍻\n\nReserve sua mesa pelo WhatsApp!" },
 ];
 
 // ---------------- ilustrações (SVG feito por código) ----------------
-const COR = { fundo: "#16110D", ouro: "#CC9338", creme: "#EBCD94", tinta: "#F7EFE2" };
+// cores da casa (as que o dono escolheu no painel)
+const COR = { fundo: CORES_CASA.fundo, ouro: CORES_CASA.acento, creme: CORES_CASA.acento2, tinta: CORES_CASA.tinta };
 const n = v => Math.round(v * 10) / 10;
 
 function brasas(seed = 1) {
@@ -187,13 +189,13 @@ export async function desenharPromo(p, tamanho = 1080) {
   }
   // escurece em baixo para o texto aparecer
   const g = ctx.createLinearGradient(0, 520, 0, 1080);
-  g.addColorStop(0, "rgba(22,17,13,0)"); g.addColorStop(.45, "rgba(22,17,13,.86)"); g.addColorStop(1, "rgba(22,17,13,.98)");
+  g.addColorStop(0, rgbaDe(COR.fundo, 0)); g.addColorStop(.45, rgbaDe(COR.fundo, .86)); g.addColorStop(1, rgbaDe(COR.fundo, .98));
   ctx.fillStyle = g; ctx.fillRect(0, 520, 1080, 560);
   const gt = ctx.createLinearGradient(0, 0, 0, 200);
-  gt.addColorStop(0, "rgba(22,17,13,.75)"); gt.addColorStop(1, "rgba(22,17,13,0)");
+  gt.addColorStop(0, rgbaDe(COR.fundo, .75)); gt.addColorStop(1, rgbaDe(COR.fundo, 0));
   ctx.fillStyle = gt; ctx.fillRect(0, 0, 1080, 200);
   // logo e cidade no topo
-  const logo = await carregar("__LOGO_CLARO__").catch(() => null);
+  const logo = await carregar(CONFIG.logoClaro || CONFIG.logo).catch(() => null);
   if (logo) ctx.drawImage(logo, 56, 46, 210, 210 * 1721 / 3366);
   ctx.font = '700 30px "Figtree", system-ui, sans-serif'; ctx.textAlign = "right"; ctx.fillStyle = COR.creme;
   ctx.fillText(CONFIG.cidade, 1024, 98);

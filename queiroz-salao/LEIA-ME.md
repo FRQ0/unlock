@@ -1,45 +1,43 @@
-# Queiroz Gestão · programa único do salão
+# Queiroz Gestão · sistema do salão em três planos
 
-Um programa só (cardápio da mesa, garçom, cozinha e dono) para o Bar do Gato, o Sushi Höuze e o
-Sabor do Espeto, cada casa com a cara dela. Um conserto em `base/` vale para todas as casas.
-O Fabinho fica de fora (outro programa, no projeto unlock-menu).
+Um programa só (`base/`) que vira três sites, um por plano. Cada site atende várias casas.
+
+| Plano | Site na Vercel | Tabelas | O que tem |
+|---|---|---|---|
+| Mesa (R$ 397) | queiroz-mesa | `qm_` | cardápio QR/NFC, chamar garçom, comanda no celular, cozinha, painel do dono, nota fiscal |
+| Completo (R$ 497) | queiroz-completo | `qc_` | tudo do Mesa + estoque, clube de pontos, promoções |
+| Premium (R$ 697) | queiroz-premium | `qp_` | tudo do Completo + delivery próprio (mesmo cardápio, com os Reels) |
+
+- **Equipe** (garçom, cozinha, dono): igual para todo mundo, com a marca da Queiroz Gestão.
+- **Cliente** (QR/NFC e delivery): a cara de cada casa. Nome, logo, cores, frase, links, mesas, áreas de
+  preparo e cardápio ficam no banco e o dono muda no painel (Ajustes e Cardápio), sem mexer no programa.
+- **Impressoras**: cada casa tem as suas áreas (ex.: bebidas, cozinha, espetinhos). No painel do dono,
+  em Áreas e impressoras, baixa o programa das impressoras (um computador com todas) ou o atalho de cada área.
+- **Um conserto em `base/`** vale para todas as casas dos três planos na próxima publicação.
+
+## Endereços
+
+`https://<site>/<casa>/?mesa=5` cliente · `/<casa>/delivery` delivery (Premium) · `/<casa>/garcom.html`,
+`/<casa>/cozinha.html`, `/<casa>/dono.html`, `/<casa>/equipe.html` equipe. A raiz lista as casas do plano.
 
 ## Pastas
 
 | Pasta | O que tem |
 |---|---|
-| `base/` | O programa, igual para todas (veio do Sabor do Espeto, a versão mais completa) |
-| `casas/<casa>/casa.js` | O cadastro da casa: nome, loja, mesas, áreas de cozinha, clube, links, logo, cores |
-| `casas/<casa>/` | O que é só da casa: cardápio, logo, ícones, fotos, impressoras (.bat) |
-| `montar.mjs` | Monta `saida/<casa>/` juntando o programa com o cadastro de cada casa |
-| `testes/casas.mjs` | Testes de todas as casas; a publicação só acontece se todos passarem |
-| `supabase/` | Banco (tabelas e funções `qs_*`, no projeto da padaria, sem tocar em nada dela) |
+| `base/` | O programa (veio do Sabor do Espeto). `qs_` no código vira `qm_`, `qc_` ou `qp_` na montagem |
+| `montar.mjs` | `QS_PLANO=mesa node montar.mjs` monta `saida/`; `--vercel` regrava `vercel.json` |
+| `testes/planos.mjs` | Testes dos três planos; a publicação só acontece se todos passarem |
+| `supabase/gerar-plano.mjs` | Gera `supabase/planos/{qm,qc,qp}.sql` (estrutura copiada das funções `se_*` no ar + extras) |
+| `supabase/casas-exemplo.mjs` | SQL das casas de exemplo (Bar do Gato, Sabor do Espeto, Sushi Höuze), PINs de teste 1234/1111/2222 |
+| `testes/planos.sql` | Teste do banco de um plano (`psql -v p=qm -f testes/planos.sql`) |
+| `casas/` | Fotos, logos e cardápios das casas de exemplo (só para a prévia) |
 
 ## Casa nova
 
-1. Copie uma pasta de `casas/` (a mais parecida) e mude `casa.js`, o cardápio, o logo e as cores.
-2. `node montar.mjs --vercel` (regrava o `vercel.json`) e `node testes/casas.mjs`.
-3. No banco, crie a loja (ver `supabase/02-lojas-previa.sql`, trocando para a loja de verdade).
+No banco (SQL Editor do Supabase): `select qc_priv.nova_casa('nome-da-casa', '{"nome":"Nome","mesas":12}', '{}', 'PIN dono', 'PIN garçom', 'PIN cozinha');`
+(troque `qc` pelo prefixo do plano). O dono entra em `/<casa>/dono.html` e monta o cardápio e a cara da casa.
 
-## Prévia e casas no ar
+## Nada no ar muda
 
-Toda casa usa a loja de **prévia** no banco (`previa-<loja>`, dados de teste) até entrar na variável
-`QS_CASAS_NO_AR` da Vercel (ex.: `bar-do-gato`). Só entra lá com o sim do Flávio, casa por casa.
-PINs de teste da prévia: dono 1234, garçom 1111, cozinha 2222.
-
-## Banco
-
-- `supabase/10-criar-no-supabase.sql`: criou as tabelas `qs_*` (1/1/2027). As funções `qs_*` são cópia das
-  `se_*` do Sabor que estão no ar. Desfazer: `supabase/desfazer-qs.sql`.
-- `supabase/01-estrutura.sql`: o mesmo banco a partir dos arquivos do Sabor (para testar num Postgres local).
-- `testes/banco-previa.sql`: teste da comanda, dos preços e da separação das casas nas lojas de prévia.
-- Cópia de segurança diária de todas as casas dentro do banco (`qs_copia`, 14 dias).
-
-## Falta (próximas etapas)
-
-- Cópia semanal fora do banco (GitHub privado).
-- Sushi: fotos, logo e ícones próprios dentro do programa (na prévia vêm do site atual), promoções e
-  sugestões próprias (hoje são as de espetaria), clube em selos ou pontos.
-- Trazer do Bar do Gato as melhorias que só ele tem (miniaturas leves, link sem mesa não pede).
-- Avisos no celular (push): faltam as chaves do servidor na Vercel.
-- Mudar cada casa para o programa (etapas 4 a 6 do plano), com os dados copiados.
+As casas em uso (Sabor, Gato, Sushi, Fabinho) continuam nos sistemas de hoje, com as tabelas `se_`, `bg_`, `sh_`
+e o unlock-menu. Nenhuma casa passa para os planos sem o sim do Flávio, casa por casa.

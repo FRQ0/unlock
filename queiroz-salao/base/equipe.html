@@ -7,29 +7,29 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 <meta charset="utf-8">
 <link rel="preconnect" href="https://qpeczcshneodlxqfqtso.supabase.co" crossorigin>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#16110D">
+<meta name="theme-color" content="#0E1116">
 <link rel="manifest" href="app-equipe.json">
 <link rel="apple-touch-icon" href="icone.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Equipe Espeto">
+<meta name="apple-mobile-web-app-title" content="Equipe">
 <title>Equipe · __NOME__</title>
-<link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="cardapio-dados.js"><link rel="modulepreload" href="equipe.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="avisos.js">
-<link rel="icon" href="img/chama-96.png">
+<link rel="modulepreload" href="sistema.js"><link rel="modulepreload" href="equipe.js"><link rel="modulepreload" href="gestos.js"><link rel="modulepreload" href="avisos.js">
+<link rel="icon" href="img/qz-96.png">
 <link rel="apple-touch-icon" href="icone.png">
 <style>/* fontes no próprio site (antes vinham do Google: 2 servidores a mais para conectar) */@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:600 800;font-stretch:100%;font-display:swap;src:url(fontes/bricolage-latin.woff2) format("woff2")}@font-face{font-family:"Figtree";font-style:normal;font-weight:400 900;font-display:swap;src:url(fontes/figtree-latin.woff2) format("woff2")}</style>
 <link rel="stylesheet" href="painel.css">
 <style>
-  body{min-height:100dvh;display:flex;align-items:center;justify-content:center;background:radial-gradient(70% 45% at 50% 20%,rgba(204,147,56,.14),transparent 70%),linear-gradient(rgba(204,147,56,.05) 1px,transparent 1px) 0 0/30px 30px,linear-gradient(90deg,rgba(204,147,56,.05) 1px,transparent 1px) 0 0/30px 30px,var(--bg)}
+  body{min-height:100dvh;display:flex;align-items:center;justify-content:center;background:radial-gradient(70% 45% at 50% 20%,color-mix(in srgb,var(--p-acento) 14%,transparent),transparent 70%),linear-gradient(color-mix(in srgb,var(--p-acento) 5%,transparent) 1px,transparent 1px) 0 0/30px 30px,linear-gradient(90deg,color-mix(in srgb,var(--p-acento) 5%,transparent) 1px,transparent 1px) 0 0/30px 30px,var(--bg)}
   .wrap{width:100%;max-width:440px;padding:32px 20px calc(32px + var(--safe-b))}
-  .logo{width:72px;height:72px;border-radius:20px;box-shadow:0 0 40px rgba(204,147,56,.35);margin-bottom:18px}
+  .logo{width:72px;height:72px;border-radius:20px;box-shadow:0 0 40px color-mix(in srgb,var(--p-acento) 35%,transparent);margin-bottom:18px}
   h1{font-family:var(--display);font-weight:900;font-size:38px;line-height:.95;margin:8px 0 10px}
   h1 em{font-style:normal;color:var(--lime)}
   p.l{color:var(--mute);font-size:14.5px;line-height:1.5;margin-bottom:24px}
   a.role{display:flex;align-items:center;gap:14px;padding:18px;border-radius:22px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);text-decoration:none;margin-bottom:10px;transition:transform .12s,border-color .2s}
-  a.role:active{transform:scale(.97);border-color:rgba(204,147,56,.5)}
-  a.role .ic{width:50px;height:50px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:24px;background:rgba(204,147,56,.12);color:var(--lime);border:1px solid rgba(204,147,56,.28);flex:none}
+  a.role:active{transform:scale(.97);border-color:color-mix(in srgb,var(--p-acento) 50%,transparent)}
+  a.role .ic{width:50px;height:50px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:24px;background:color-mix(in srgb,var(--p-acento) 12%,transparent);color:var(--lime);border:1px solid color-mix(in srgb,var(--p-acento) 28%,transparent);flex:none}
   a.role b{display:block;font-family:var(--display);font-weight:900;font-size:19px;}
   a.role span.s{font-size:12.5px;color:var(--mute)}
   a.role .go{margin-left:auto;color:var(--mute);font-size:20px}
@@ -43,8 +43,8 @@ if(/[?&]debug=1/.test(location.search)){const m=t=>{let d=document.getElementByI
 </head>
 <body>
 <div class="wrap">
-  <img class="logo" src="img/icone-96.png" alt="">
-  <div class="tag">// Equipe __NOME__</div>
+  <img class="logo" src="img/qz-96.png" alt="">
+  <div class="tag">// Equipe <span data-casa="nome"></span></div>
   <h1>Quem está<br><em>trabalhando?</em></h1>
   <p class="l">Um link só para a equipe toda. Toque na sua função e entre com o seu PIN.</p>
   <a class="role" href="garcom.html" data-p="garcom"><span class="ic"><span data-i="bell"></span></span><span><b>Garçom</b><span class="s">Chamados, mesas e pedidos</span></span><span class="go"><span data-i="arrow"></span></span></a>
