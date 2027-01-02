@@ -121,7 +121,8 @@ barraAreas();
 entrar("cozinha", "Cozinha", () => {
   avisoEstoque("#seg", aviso);
   db.on("pedidos", v => {
-    pedidos = v || {};
+    // delivery esperando o garçom aprovar (ou recusado) não aparece nem imprime aqui
+    pedidos = Object.fromEntries(Object.entries(v || {}).filter(([, p]) => p && p.status !== "aguardando" && p.status !== "recusado"));
     const novos = lista(pedidos).filter(p => p.status === "novo").map(p => p.id);
     if (vistos && novos.some(id => !vistos.has(id))) { apito("pedido"); aviso("Pedido novo!"); }
     vistos = new Set(novos);

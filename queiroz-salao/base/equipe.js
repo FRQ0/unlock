@@ -151,6 +151,9 @@ export async function entrar(papel, titulo, aoEntrar) {
     aoEntrar(s);
   };
 
+  // o servidor recusou a sessão guardada (venceu, ou ainda é o PIN de fábrica): entra de novo com o PIN
+  addEventListener("sessao-recusada", () => { if (!localStorage.getItem(chave)) return; localStorage.removeItem(chave); location.reload(); });
+
   // já entrou neste aparelho: confere se a pessoa continua na equipe e com o mesmo PIN
   let s = null; try { s = JSON.parse(localStorage.getItem(chave)); } catch {}
   // sessão sem o token do servidor (versão antiga) não vale mais: entra de novo com o PIN
@@ -212,8 +215,10 @@ export async function entrar(papel, titulo, aoEntrar) {
       ocupado = false;
       if (r?.token) {
         const ses = { uid, nome: pub.nome, papel: pub.papel, t: pub.t, em: Date.now(), tok: r.token };
+        // PIN de fábrica: antes de usar, a pessoa cria o PIN dela (o servidor não deixa fazer nada com o de fábrica)
+        if (r.padrao && db.modo !== "local") return criarPin(gate, cab, ses, v, () => { localStorage.setItem(chave, JSON.stringify(ses)); liberar(ses, true); });
         localStorage.setItem(chave, JSON.stringify(ses));
-        setTimeout(() => { liberar(ses, true); if (r.padrao) setTimeout(() => aviso("Este PIN ainda é o de fábrica. O dono troca em Ajustes → Equipe"), 800); }, 150);
+        setTimeout(() => liberar(ses, true), 150);
       } else {
         pin.classList.remove("err"); void pin.offsetWidth; pin.classList.add("err");
         const ate = r?.ate ? new Date(r.ate).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
@@ -224,6 +229,33 @@ export async function entrar(papel, titulo, aoEntrar) {
       }
     });
   }
+}
+
+// primeira entrada com o PIN de fábrica: cria o PIN novo (duas vezes, para não errar)
+function criarPin(gate, cab, ses, atual, pronto) {
+  let passo = 1, v = "", primeiro = "", ocupado = false;
+  const tela = msg => {
+    gate.innerHTML = cab + `<p id="gMsg">${msg}</p>
+      <div class="pin" id="gPin"><span></span><span></span><span></span><span></span></div>
+      <div class="keys">${[1,2,3,4,5,6,7,8,9,"",0,"⌫"].map(k => k === "" ? "<span></span>" : `<button data-k="${k}">${k}</button>`).join("")}</div>`;
+    gate.querySelector(".keys").addEventListener("click", tecla);
+  };
+  const pintar = () => gate.querySelectorAll("#gPin span").forEach((x, i) => x.classList.toggle("f", i < v.length));
+  async function tecla(e) {
+    const k = e.target.closest("button")?.dataset.k; if (k == null || ocupado) return;
+    navigator.vibrate?.(8);
+    v = k === "⌫" ? v.slice(0, -1) : (v + k).slice(0, 4); pintar();
+    if (v.length < 4) return;
+    if (passo === 1) { primeiro = v; v = ""; passo = 2; tela(`Digite o PIN novo <b style="color:var(--ink)">de novo</b>, para confirmar.`); return; }
+    if (v !== primeiro) { v = ""; passo = 1; tela("Os dois não ficaram iguais. Crie o seu PIN de 4 números de novo."); return; }
+    ocupado = true;
+    const { error } = await db.sb.rpc("qs_trocar_meu_pin", { p_loja: CONFIG.loja, p_atual: atual, p_novo: v, p_token: ses.tok });
+    ocupado = false;
+    if (error) { v = ""; passo = 1; tela(`${esc(error.message[0].toUpperCase() + error.message.slice(1))}. Crie o seu PIN de 4 números de novo.`); return; }
+    aviso("PIN novo salvo. Use ele das próximas vezes");
+    pronto();
+  }
+  tela(`Olá, <b style="color:var(--ink)">${esc(ses.nome)}</b>. Este é o PIN de fábrica. Crie agora o seu PIN de 4 números (não use 1234, 1111 nem datas fáceis).`);
 }
 
 export function topo(titulo, sub) {

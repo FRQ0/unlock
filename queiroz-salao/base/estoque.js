@@ -65,7 +65,7 @@ function desenhar() {
   raiz.innerHTML = `
     <div class="note">${ic("cube")}<span>Cada pedido desconta sozinho. <b>Chegou</b>: soma o que entrou. <b>Contei</b>: você diz quanto tem de verdade e o sistema mostra a diferença.</span></div>
     <button class="btn lime full" id="esNovo" style="margin-bottom:14px">${ic("plus")} Novo item do estoque</button>
-    ${itens.length ? "" : `<div class="panel"><div class="ps">Nenhum item ainda. Comece pelos que mais acabam, como o espeto de carne e a Coca-Cola. Em cada item você escolhe quais pratos do cardápio gastam ele.</div></div>`}
+    ${itens.length ? "" : `<div class="panel"><div class="ps">Nenhum item ainda. Comece pelos que mais acabam, como o pão de hambúrguer e a Coca-Cola. Em cada item você escolhe quais pratos do cardápio gastam ele.</div></div>`}
     ${itens.map(it => {
       const r = resumo(it), s = Number(it.saldo), mn = Number(it.minimo), baixo = s <= mn;
       const pratos = Object.keys(it.itens || {}).map(id => ITEM[id]?.nome).filter(Boolean);
@@ -179,7 +179,7 @@ export function montarEstoque(el, folhasObj, avisoFn) {
 <div class="sheet" id="shEstItem">
   <div class="sh-top"><div class="grab"></div><div class="tag">// Estoque</div><h3 id="eiTit">Novo item</h3></div>
   <div class="sh-body">
-    <div class="field"><label>Nome do item</label><input id="eiNome" maxlength="60" placeholder="Ex.: Espeto de carne, Coca-Cola lata" autocomplete="off"></div>
+    <div class="field"><label>Nome do item</label><input id="eiNome" maxlength="60" placeholder="Ex.: Pão de hambúrguer, Coca-Cola lata" autocomplete="off"></div>
     <div class="field"><label>Contado em</label><div class="esChips" id="eiUn"></div></div>
     <div class="field" id="eiSaldoF"><label>Quanto tem agora</label><input id="eiSaldo" inputmode="decimal" placeholder="0"></div>
     <div class="field"><label>Avisar que está acabando quando chegar a</label><input id="eiMin" inputmode="decimal" placeholder="Ex.: 5"></div>

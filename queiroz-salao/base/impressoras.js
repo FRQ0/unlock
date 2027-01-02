@@ -1,9 +1,9 @@
 // Impressoras térmicas de cada casa (só o painel do dono usa).
-// Cada área de preparo (ex.: bebidas, cozinha, espetinhos) tem a sua impressora. Dois jeitos:
+// Cada área de preparo (ex.: bebidas, cozinha, lanches) tem a sua impressora. Dois jeitos:
 //  1. um computador por área: atalho que abre a tela da cozinha só daquela área e imprime sozinho;
 //  2. um computador com todas as impressoras: programa que separa cada pedido pela área.
 // Os arquivos saem na hora, já com o endereço e as áreas desta casa (mudou uma área? baixe de novo).
-import { CONFIG, LOJA } from "./sistema.js";
+import { CONFIG, LOJA, db } from "./sistema.js";
 
 const limpo = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 ._-]/g, "").trim() || "Casa";
 const ps = s => String(s || "").replace(/'/g, "''");              // texto entre aspas simples no PowerShell
@@ -52,10 +52,14 @@ export async function programaTodas() {
   const r = await fetch("impressoras-modelo.txt", { cache: "no-cache" });
   if (!r.ok) throw new Error("Não deu para baixar o programa. Confira a internet");
   const areas = Object.entries(CONFIG.areas).map(([id, a]) => `'${ps(id)}' = '${ps(a.nome)}'`).join("; ");
+  // chave própria do programa (só lê os pedidos). Baixar de novo troca a chave: o programa antigo para de imprimir.
+  const { data: imp, error } = db.sb ? await db.sb.rpc("qs_impressora_chave", { p_loja: LOJA }) : { data: "local", error: null };
+  if (error || !imp) throw new Error(error?.message ? error.message[0].toUpperCase() + error.message.slice(1) : "Não deu para gerar a chave das impressoras");
   const t = (await r.text())
     .replaceAll("__NOME_BAT__", limpo(CONFIG.nome))
     .replaceAll("__NOME__", ps(CONFIG.nome))
     .replaceAll("__LOJA__", LOJA)
-    .replaceAll("__AREAS__", areas);
+    .replaceAll("__AREAS__", areas)
+    .replaceAll("__IMP__", String(imp).replace(/[^a-f0-9]/g, ""));
   baixar(`impressoras-${LOJA}.bat`, t);
 }

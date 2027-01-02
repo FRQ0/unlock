@@ -2,6 +2,7 @@
 --  QUEIROZ GESTÃO · DELIVERY (só no plano Premium, prefixo __P___)
 --  O cliente pede pelo mesmo cardápio, sem mesa. Nome, celular e endereço ficam numa tabela
 --  que ninguém de fora lê (__P___entrega); o pedido (que as telas leem) leva só o primeiro nome.
+--  O pedido chega como "aguardando": o garçom (ou o caixa) confere e aprova antes de ir para a cozinha e a impressora.
 -- =====================================================================
 create table if not exists public.__P___entrega (
   loja text not null, id text not null, criado bigint not null, dados jsonb not null,
@@ -33,7 +34,7 @@ begin
   values (p_loja, gid, agora, jsonb_strip_nulls(jsonb_build_object('nome', nome, 'tel', tel, 'endereco', ender, 'forma', forma, 'troco', troco, 'obs', obs)))
   on conflict (loja, id) do nothing; -- a mesma entrega chega em um pedido por área
   return jsonb_build_object('mesa', 'Delivery', 'itens', it.itens, 'criado', agora, 'area', it.area, 'origem', 'delivery',
-    'status', 'novo', 'pago', false, 'entrega', jsonb_build_object('id', gid, 'nome', __P___priv.primeiro(nome), 'forma', forma));
+    'status', 'aguardando', 'pago', false, 'entrega', jsonb_build_object('id', gid, 'nome', __P___priv.primeiro(nome), 'forma', forma));
 end $$;
 revoke all on function __P___priv.novo_delivery(text, jsonb) from public, anon, authenticated;
 

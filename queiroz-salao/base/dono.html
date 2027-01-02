@@ -332,10 +332,10 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
     <div class="panel" id="cxPainel">
       <div class="cxPrev" id="cxPrev"></div>
       <div class="field"><label>Nome da casa</label><input id="cxNome" maxlength="40"></div>
-      <div class="field"><label>Frase embaixo do nome</label><input id="cxSub" maxlength="50" placeholder="Ex.: espetaria, bar e petiscaria"></div>
+      <div class="field"><label>Frase embaixo do nome</label><input id="cxSub" maxlength="50" placeholder="Ex.: lanchonete, bar e restaurante"></div>
       <div class="duo"><div class="field"><label>Cidade</label><input id="cxCidade" maxlength="40" placeholder="Frutal · MG"></div>
         <div class="field"><label>Quantas mesas</label><input id="cxMesas" inputmode="numeric" maxlength="3"></div></div>
-      <div class="field"><label>Chamada grande da tela inicial</label><input id="cxFrase" maxlength="80" placeholder="Ex.: Peça direto da mesa, sai da brasa pra você."></div>
+      <div class="field"><label>Chamada grande da tela inicial</label><input id="cxFrase" maxlength="80" placeholder="Ex.: Peça direto da mesa, sem esperar."></div>
       <div class="field"><label>Cores</label><div class="cxCores">
         <label class="cxCor"><input type="color" id="cxFundo">Fundo</label>
         <label class="cxCor"><input type="color" id="cxAcento">Destaque</label>
@@ -358,8 +358,19 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
       <button class="btn lime" style="width:100%" id="cxSalvar">Salvar a cara da casa</button>
     </div>
 
+    <div id="fcBloco">
+    <div class="sec" style="margin-top:24px"><h2>Clube de pontos</h2></div>
+    <div class="note"><span data-i="star"></span><span>Escolha o que o cliente pode trocar pelos pontos e quantos pontos cada prêmio custa. Cada R$ 1 da conta vale 1 ponto.</span></div>
+    <div class="panel" id="fcPainel">
+      <div class="field"><label>Conta mínima por pessoa para ganhar pontos (R$)</label><input id="fcMin" inputmode="decimal" maxlength="6"></div>
+      <div id="fcLista"></div>
+      <button class="btn sm" id="fcMais" style="margin:6px 0 12px"><span data-i="add"></span>Adicionar prêmio</button>
+      <button class="btn lime" style="width:100%" id="fcSalvar">Salvar o clube de pontos</button>
+    </div>
+    </div>
+
     <div class="sec" style="margin-top:24px"><h2>Áreas e impressoras</h2></div>
-    <div class="note"><span data-i="print"></span><span>Cada área (ex.: <b>bebidas</b>, <b>cozinha</b>, <b>espetinhos</b>) recebe só os pedidos dela e imprime na impressora dela. Uma área só também funciona.</span></div>
+    <div class="note"><span data-i="print"></span><span>Cada área (ex.: <b>bebidas</b>, <b>cozinha</b>, <b>lanches</b>) recebe só os pedidos dela e imprime na impressora dela. Uma área só também funciona.</span></div>
     <div class="panel" id="arPainel">
       <div id="arLista"></div>
       <div class="arBts"><button class="btn sm" id="arMais"><span data-i="add"></span>Mais uma área</button><button class="btn sm lime" id="arSalvar">Salvar áreas</button></div>
@@ -420,7 +431,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   <div class="sh-body">
     <div class="pmEdPrev" id="peImg"></div>
     <div class="field"><label>Título (vai grande na imagem)</label><input id="peTitulo" maxlength="40" placeholder="Ex.: Terça do pão de alho"></div>
-    <div class="field"><label>Frase curta da imagem</label><input id="peChamada" maxlength="48" placeholder="Ex.: 3 espetinhos = pão de alho grátis"></div>
+    <div class="field"><label>Frase curta da imagem</label><input id="peChamada" maxlength="48" placeholder="Ex.: lanche + bebida com preço especial"></div>
     <div class="field"><label>Texto da mensagem do WhatsApp</label><textarea id="peTexto" maxlength="600" placeholder="Escreva aqui…"></textarea></div>
     <div class="field"><label>Imagem</label><div class="pmArtes" id="peArtes"></div></div>
     <div class="field" id="peFotoF"><label>Ou uma foto de vocês (fica melhor ainda)</label>
@@ -439,10 +450,10 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
 <div class="sheet" id="shItem">
   <div class="sh-top"><div class="grab"></div><div class="tag">// Cardápio</div><h3 id="ciTit">Novo item</h3></div>
   <div class="sh-body">
-    <div class="field"><label>Nome</label><input id="ciNome" maxlength="60" placeholder="Ex.: Espetinho de carne"></div>
+    <div class="field"><label>Nome</label><input id="ciNome" maxlength="60" placeholder="Ex.: X-salada"></div>
     <div class="duo"><div class="field"><label>Preço (R$)</label><input id="ciPreco" inputmode="decimal" maxlength="9" placeholder="0,00"></div>
       <div class="field"><label>Emoji (sem foto)</label><input id="ciEmoji" maxlength="4" placeholder="🍢"></div></div>
-    <div class="field"><label>Categoria</label><input id="ciCat" maxlength="30" list="ciCats" placeholder="Ex.: Espetinhos"><datalist id="ciCats"></datalist></div>
+    <div class="field"><label>Categoria</label><input id="ciCat" maxlength="30" list="ciCats" placeholder="Ex.: Lanches"><datalist id="ciCats"></datalist></div>
     <div class="field"><label>Área que prepara (e imprime)</label><select id="ciArea"></select></div>
     <div class="field"><label>Descrição</label><textarea id="ciDesc" maxlength="200" placeholder="Ex.: Arroz, feijão tropeiro e vinagrete"></textarea></div>
     <p class="ps">A foto e o vídeo do item entram pelo botão da câmera, na lista do cardápio.</p>
@@ -506,7 +517,7 @@ entrar("dono", "Painel do dono", s => {
   db.on("cardapio", v => { trocarCardapio(v); desenharCardapio(); });
   ouvirMidia(() => { desenharCardapio(); if (midiaAberta) desenharMidia(); });
   setInterval(desenhar, 20000);
-  if (s.papel === "dono") { desenharLinks(); desenharCasa(); desenharAreas(); ouvirEquipe(v => { equipe = v; desenharEquipe(); }); }
+  if (s.papel === "dono") { desenharLinks(); desenharCasa(); desenharClube(); desenharAreas(); ouvirEquipe(v => { equipe = v; desenharEquipe(); }); }
 });
 
 // ---------- equipe ----------
@@ -846,7 +857,7 @@ $p("postar").onclick = async () => {
 $p("peArtes").innerHTML = Object.entries(ARTES).map(([k, nome]) => `<button type="button" data-arte="${k}"><img src="${arteURL(k)}" alt=""><span>${nome}</span></button>`).join("");
 function abrirPromo(id) {
   const p = id ? PROMOS.find(x => x.id === id) : null;
-  promoEd = p ? { ...p } : { id: "p" + Date.now().toString(36), titulo: "", chamada: "", texto: "", arte: "brasa", nova: true };
+  promoEd = p ? { ...p } : { id: "p" + Date.now().toString(36), titulo: "", chamada: "", texto: "", arte: "combo", nova: true };
   $p("peTit").textContent = p ? "Editar promoção" : "Nova promoção";
   $p("peTitulo").value = promoEd.titulo; $p("peChamada").value = promoEd.chamada || ""; $p("peTexto").value = promoEd.texto;
   $p("peApagar").hidden = !p; $p("peMsg").textContent = "";
@@ -1022,6 +1033,42 @@ $c("ciApagar").onclick = async () => {
   catch (e) { aviso("Não deu para apagar: " + e.message); }
 };
 document.getElementById("cLista").addEventListener("click", e => { const b = e.target.closest("[data-ed]"); if (b) abrirItem(b.dataset.ed); });
+
+// ---------- clube de pontos: prêmios e pontos (o dono muda aqui) ----------
+let premiosEd = [];
+function desenharClube() {
+  if (!RECURSO.fidelidade) return;
+  const itens = Object.entries(ITEM).sort((a, b) => a[1].nome.localeCompare(b[1].nome, "pt-BR"));
+  $c("fcMin").value = String(CONFIG.fidelidade?.minimo ?? 0).replace(".", ",");
+  $c("fcLista").innerHTML = premiosEd.length ? premiosEd.map((p, i) => `<div class="duo" style="align-items:end">
+      <div class="field"><label>Prêmio ${i + 1}</label><select data-fci="${i}">${itens.map(([id, it]) => `<option value="${esc(id)}" ${id === p.id ? "selected" : ""}>${esc(it.nome)}</option>`).join("")}</select></div>
+      <div class="field" style="display:flex;gap:8px;align-items:end"><div style="flex:1"><label>Pontos</label><input data-fcp="${i}" inputmode="numeric" maxlength="5" value="${p.pontos || ""}"></div>
+        <button class="btn sm danger" data-fcx="${i}" aria-label="Tirar prêmio">${ic("x")}</button></div></div>`).join("")
+    : `<p class="ps">Nenhum prêmio ainda. Sem prêmio, o cliente junta pontos mas não tem o que trocar.</p>`;
+}
+function lerClubeDaTela() {
+  document.querySelectorAll("[data-fci]").forEach(el => { premiosEd[+el.dataset.fci].id = el.value; });
+  document.querySelectorAll("[data-fcp]").forEach(el => { premiosEd[+el.dataset.fcp].pontos = parseInt(el.value.replace(/\D/g, ""), 10) || 0; });
+}
+if (!RECURSO.fidelidade) $c("fcBloco").remove();
+else {
+  premiosEd = (CONFIG.fidelidade?.premios || []).map(p => ({ id: p.id, pontos: p.pontos }));
+  $c("fcMais").onclick = () => { lerClubeDaTela(); const primeiro = Object.keys(ITEM)[0]; if (!primeiro) return aviso("Cadastre itens no cardápio primeiro"); if (premiosEd.length >= 20) return aviso("No máximo 20 prêmios"); premiosEd.push({ id: primeiro, pontos: 100 }); desenharClube(); };
+  $c("fcLista").addEventListener("click", e => { const b = e.target.closest("[data-fcx]"); if (!b) return; lerClubeDaTela(); premiosEd.splice(+b.dataset.fcx, 1); desenharClube(); });
+  $c("fcSalvar").onclick = async () => {
+    lerClubeDaTela();
+    const minimo = parseFloat($c("fcMin").value.replace(",", "."));
+    if (!(minimo >= 0 && minimo <= 10000)) return aviso("Digite a conta mínima em reais (pode ser 0)");
+    if (premiosEd.some(p => !(p.pontos >= 1 && p.pontos <= 99999))) return aviso("Cada prêmio precisa de 1 a 99999 pontos");
+    if (new Set(premiosEd.map(p => p.id)).size !== premiosEd.length) return aviso("Tem o mesmo prêmio duas vezes");
+    const b = $c("fcSalvar"); b.disabled = true;
+    try {
+      await gravarCasa({ fidelidade: { ...(CONFIG.fidelidade || {}), minimo, premios: premiosEd.map(p => ({ id: p.id, pontos: p.pontos })) } });
+      aviso("Clube de pontos salvo. O cliente já vê os prêmios novos");
+    } catch (e) { aviso(/permiss/.test(e.message) ? "Só o dono muda o clube de pontos" : "Não deu para salvar: " + e.message); }
+    b.disabled = false;
+  };
+}
 
 // ---------- cara da casa ----------
 const CAMPOS_CASA = ["nome", "subtitulo", "cidade", "mesas", "frase", "areas", "cores", "logo", "logoClaro", "icone", "logoComNome", "canalWhatsApp", "instagram", "googleAvaliar",

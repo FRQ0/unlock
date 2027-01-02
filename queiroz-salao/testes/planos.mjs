@@ -31,6 +31,12 @@ for (const [plano, P] of Object.entries(PLANOS)) {
     t(`${plano}: ${f} já pede a casa no começo`, ler(f).includes("window.QZ_CASA=fetch") && ler(f).includes(`${P.prefixo}_no?select=caminho,valor&loja=eq.`) && ler(f).includes('rel="modulepreload" href="plano.js"'));
   t(`${plano}: abre com a casa guardada e confere o banco por trás`, ler("sistema.js").includes("const linhas = guardada ||") && ler("sistema.js").includes("if (guardada) fresca.then"));
   t(`${plano}: erro em inglês vira português`, ler("sistema.js").includes("export function emPortugues") && !/e\?\.message \|\| "sem conexão"/.test(ler("sistema.js")));
+  t(`${plano}: delivery espera o garçom aprovar antes da cozinha`, ler("garcom.html").includes("data-delok") && ler("cozinha.html").includes('p.status !== "aguardando"') && ler("impressoras-modelo.txt").includes("-ne 'aguardando'"));
+  t(`${plano}: impressora lê com chave própria, não com a leitura pública`, ler("impressoras-modelo.txt").includes(`/rest/v1/rpc/${P.prefixo}_ler`) && !ler("impressoras-modelo.txt").includes(`${P.prefixo}_no?select`) && ler("impressoras.js").includes(`${P.prefixo}_impressora_chave`));
+  t(`${plano}: delivery acompanha pelo ${P.prefixo}_ler`, ler("delivery.html").includes(`rpc("${P.prefixo}_ler"`) && !ler("delivery.html").includes("caminho=in.("));
+  t(`${plano}: PIN de fábrica obriga a criar o PIN na primeira entrada`, ler("equipe.js").includes("function criarPin") && ler("equipe.js").includes(`${P.prefixo}_trocar_meu_pin`));
+  t(`${plano}: promoções prontas sem cara de espetaria`, !/espet|brasa|pão de alho/i.test(ler("promos.js").replace(/ARTE_ANTIGA = \{[^}]*\}/, "")));
+  t(`${plano}: prêmios do clube mudam no painel`, ler("dono.html").includes('id="fcSalvar"') && ler("dono.html").includes("premios: premiosEd"));
   t(`${plano}: cliente vê a foto da abertura`, ler("index.html").includes("CONFIG.fachada") && ler("index.html").includes('id="bgFoto"'));
   t(`${plano}: sem casa de cliente dentro do programa`, !existsSync(join(d, "_casas")) || readdirSync(join(d, "_casas")).every(c => c === "queiroz-gestao"));
   t(`${plano}: estoque e pontos só do Completo para cima`, plano_js.includes(`"estoque": ${plano !== "basico"}`) && plano_js.includes(`"fidelidade": ${plano !== "basico"}`));
@@ -45,11 +51,14 @@ for (const [plano, P] of Object.entries(PLANOS)) {
   }
   const sis = ler("sistema.js");
   t(`${plano}: o sistema lê a casa pelo endereço`, sis.includes("location.pathname.split(\"/\")[1]"));
-  t(`${plano}: realtime na tabela ${P.prefixo}_no`, sis.includes(`table: "${P.prefixo}_no"`));
+  t(`${plano}: realtime na tabela ${P.prefixo}_no e no aviso ${P.prefixo}_sinal`, sis.includes(`tabela: "${P.prefixo}_no"`) && sis.includes(`tabela: "${P.prefixo}_sinal"`));
+  t(`${plano}: pedidos e contas só pela função ${P.prefixo}_ler`, sis.includes(`sb.rpc("${P.prefixo}_ler"`));
   t(`${plano}: balde de fotos ${P.prefixo}-vitrine`, ler("midia.js").includes(`"${P.prefixo}-vitrine"`));
   t(`${plano}: a equipe usa as cores da Queiroz`, sis.includes("aplicarCores(EQUIPE ? CORES_QUEIROZ : CORES_CASA)") && ler("painel.css").includes("--p-acento:#FF6A3D"));
   const sql = sqlDoPlano(plano);
-  t(`${plano}: SQL só com o prefixo do plano`, !/\bqs_/.test(sql.replace(/regexp_replace\(d, '\\mse_'/g, "")) && sql.includes(`create table if not exists`) === (plano === "premium"));
+  t(`${plano}: SQL só com o prefixo do plano`, !/\bqs_/.test(sql.replace(/regexp_replace\(d, '\\mse_'/g, "")) && sql.includes(`${P.prefixo}_entrega`) === (plano === "premium"));
+  t(`${plano}: SQL não deixa qualquer um ler pedidos e contas`, /CREATE POLICY \w+_no_ler[^\n]*/.exec(sql.slice(sql.lastIndexOf("CREATE POLICY " + P.prefixo + "_no_ler")))?.[0].includes("'pedidos'") === false);
+  t(`${plano}: SQL tem a leitura protegida, a chave da impressora e a troca do PIN`, [`${P.prefixo}_ler(`, `${P.prefixo}_impressora_chave(`, `${P.prefixo}_trocar_meu_pin(`, `${P.prefixo}_sinal`].every(x => sql.includes(x)));
   t(`${plano}: SQL deixa o cliente ler cardápio e cara da casa`, sql.includes(`'casa'::text, 'cardapio'::text`));
   rmSync(d, { recursive: true, force: true });
 }

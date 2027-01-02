@@ -13,12 +13,13 @@ export function sqlDoPlano(plano) {
   base = base.replace(/CREATE POLICY \w+_no_ler[^\n]*\n/, "");
   let sql = `-- GERADO por supabase/gerar-plano.mjs: plano ${plano} (prefixo ${p}_). Não editar aqui.\n` + base + "\n" + ler("20-extras-planos.sql").replaceAll("__P__", p);
   if (plano === "premium") sql += "\n" + ler("30-delivery.sql").replaceAll("__P__", p);
+  sql += "\n" + ler("40-leitura.sql").replaceAll("__P__", p);
   return sql;
 }
 export function desfazerDoPlano(plano) {
   const p = PLANOS[plano];
   return ler("desfazer-qs.sql").replace(/\bqs_/g, `${p}_`).replace(/\bqs-/g, `${p}-`).replace(/'qs\\_%'/g, `'${p}\\_%'`)
-    + `drop table if exists public.${p}_entrega cascade;\n`;
+    + `drop table if exists public.${p}_entrega cascade;\ndrop table if exists public.${p}_sinal cascade;\ndrop table if exists public.${p}_imp_chave cascade;\n`;
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
   mkdirSync(D + "planos", { recursive: true });

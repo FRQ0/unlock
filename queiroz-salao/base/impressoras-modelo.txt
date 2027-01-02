@@ -19,6 +19,8 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 $LOJA = '__LOJA__'; $NOME = '__NOME__'
 $URL = 'https://qpeczcshneodlxqfqtso.supabase.co'
 $CHAVE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZWN6Y3NobmVvZGx4cWZxdHNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjIzNDEsImV4cCI6MjEwOTgzODM0MX0.XTJJy9sS2KBs4CNblW6PT4OD5r0Jx30OTSUzmadDEFY'
+# chave só deste programa: lê os pedidos da casa e mais nada (gerar de novo no painel do dono desliga a antiga)
+$IMP = '__IMP__'
 $AREAS = [ordered]@{ __AREAS__ }
 $NAO = '(não imprimir esta área)'
 
@@ -179,11 +181,11 @@ function Ciclo {
   # Assim, se a internet cair por muito tempo, os pedidos feitos nesse meio-tempo saem quando ela voltar.
   $agora = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
   $desde = [Math]::Max($agora - 3 * 3600 * 1000, [Math]::Min($script:ultimoOk, $agora) - 5 * 60 * 1000)
-  $u = "$URL/rest/v1/qs_no?select=caminho,valor&loja=eq.$LOJA&colecao=eq.pedidos&atualizado=gte.$desde"
-  $rows = Invoke-RestMethod -Uri $u -Headers $cab -TimeoutSec 8
+  $corpo = @{ p_loja = $LOJA; p_col = 'pedidos'; p_desde = $desde; p_imp = $IMP } | ConvertTo-Json -Compress
+  $rows = Invoke-RestMethod -Uri "$URL/rest/v1/rpc/qs_ler" -Method Post -Headers $cab -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($corpo)) -TimeoutSec 8
   $script:ultimoOk = $agora; $script:redeOk = $agora
   if ($agora - $script:gravadoEm -gt 30000) { try { Set-Content -Path $ARQ_ULTIMO -Value $agora -Encoding ASCII; $script:gravadoEm = $agora } catch {} }
-  $novos = @($rows | Where-Object { $_.valor -and [int64]$_.valor.criado -ge $script:inicio -and -not $script:feitos.Contains([string]$_.caminho) } | Sort-Object { [int64]$_.valor.criado })
+  $novos = @($rows | Where-Object { $_.valor -and [string]$_.valor.status -ne 'aguardando' -and [string]$_.valor.status -ne 'recusado' -and [int64]$_.valor.criado -ge $script:inicio -and -not $script:feitos.Contains([string]$_.caminho) } | Sort-Object { [int64]$_.valor.criado })
   $comProblema = @{}
   foreach ($r in $novos) {
     $p = $r.valor; $a = [string]$p.area; if (-not $AREAS.Contains($a)) { $a = @($AREAS.Keys)[0] }

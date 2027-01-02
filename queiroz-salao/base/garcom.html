@@ -350,7 +350,7 @@ function itensDaSolicitacao(s) {
     ...(s.obs && n === 0 ? { obs: String(s.obs).slice(0, 140) } : {}), ...(i.sug ? { sug: true } : {}),
   }));
 }
-// cada área (espetos, porções, bebidas) recebe o seu pedido; entra na comanda escolhida
+// cada área (cozinha, bebidas) recebe o seu pedido; entra na comanda escolhida
 // tudo numa gravação só: ou vão todas as áreas, ou nenhuma (sem pedido pela metade). "extra" grava junto (ex.: aprovar a solicitação)
 async function mandarPraCozinha(mesa, itens, alvo = "mesa", nome = "", extra = []) {
   const agora = Date.now();
@@ -631,7 +631,10 @@ document.getElementById("fOk").onclick = async () => {
 // O cliente pede pelo cardápio do delivery. A cozinha prepara por área; aqui o garçom (ou o caixa) vê
 // quem pediu, o endereço e como vai pagar, marca que saiu e fecha quando volta pago.
 let entregas = {}, tEntregas = 0;
-const pedidosDelivery = () => lista(pedidos).filter(p => p.origem === "delivery" && p.entrega?.id && !p.pago);
+const pedidosDelivery = () => lista(pedidos).filter(p => p.origem === "delivery" && p.entrega?.id && !p.pago && p.status !== "recusado");
+// delivery novo chega "aguardando": só vai para a cozinha (e para a impressora) depois que alguém aqui aprova.
+// Assim um pedido de brincadeira não faz a cozinha preparar nada.
+let delVistos = null;
 function lerEntregas() {
   if (!RECURSO.delivery || !db.sb) return;
   clearTimeout(tEntregas);
@@ -646,12 +649,16 @@ function desenharDelivery() {
   pedidosDelivery().forEach(p => (grupos[p.entrega.id] ||= []).push(p));
   if (Object.keys(grupos).some(id => !entregas[id])) lerEntregas();
   const ids = Object.keys(grupos).sort((a, b) => Math.min(...grupos[a].map(p => p.criado)) - Math.min(...grupos[b].map(p => p.criado)));
+  const esperando = ids.filter(id => grupos[id].some(p => p.status === "aguardando"));
+  if (delVistos) esperando.filter(id => !delVistos.has(id)).forEach(id => { apito("chamado"); aviso(`Delivery novo de ${entregas[id]?.nome || grupos[id][0].entrega.nome || "cliente"}. Confira e aprove`); });
+  delVistos = new Set(esperando);
   document.getElementById("dCount").textContent = ids.length ? `${ids.length} em andamento` : "";
   document.getElementById("listaDel").innerHTML = ids.length ? ids.map(id => {
     const ps = grupos[id], e = entregas[id] || {}, tot = ps.reduce((s, p) => s + totalPedido(p), 0);
     const criado = Math.min(...ps.map(p => p.criado)), saiu = ps.find(p => p.saiuEm)?.saiuEm;
     const todosProntos = ps.every(p => ["pronto", "entregue"].includes(p.status));
-    const estado = saiu ? `Saiu às ${hora(saiu)}` : todosProntos ? "Pronto para sair" : "Na cozinha";
+    const aguarda = ps.some(p => p.status === "aguardando");
+    const estado = aguarda ? "Esperando você aprovar" : saiu ? `Saiu às ${hora(saiu)}` : todosProntos ? "Pronto para sair" : "Na cozinha";
     const tel = (e.tel || "").replace(/\D/g, "");
     return `<div class="chamado pedcli">
       <span class="t">${haQuanto(criado)}</span>
@@ -660,13 +667,28 @@ function desenharDelivery() {
       <div class="det">${esc(estado)} · ${esc(e.forma || ps[0].entrega.forma || "")}${e.troco ? ` (troco para ${esc(e.troco)})` : ""}<br>
         ${e.endereco ? `${ic("mesa")} ${esc(e.endereco)}<br>` : ""}${tel ? `<a href="tel:${tel}" style="color:var(--lime)">${esc(e.tel)}</a><br>` : ""}${e.obs ? `⚠ ${esc(e.obs)}<br>` : ""}
         ${ps.flatMap(p => p.itens).map(i => `<b>${i.qtd}×</b> ${esc(i.nome)}`).join(" · ")}</div>
-      <div class="acts">
+      <div class="acts">${aguarda ? `
+        <button class="btn lime" data-delok="${esc(id)}">${ic("check")} Aprovar e mandar para a cozinha</button>
+        <button class="btn sm danger" data-delnao="${esc(id)}" aria-label="Recusar">${ic("x")}</button>` : `
         ${saiu ? "" : `<button class="btn" data-saiu="${esc(id)}">${ic("arrow")} Saiu para entrega</button>`}
-        <button class="btn lime" data-pagou="${esc(id)}">${ic("check")} Entregue e pago</button>
+        <button class="btn lime" data-pagou="${esc(id)}">${ic("check")} Entregue e pago</button>`}
       </div></div>`;
   }).join("") : `<div class="vazio2">Nenhum delivery agora. Quando alguém pedir pelo link do delivery, aparece aqui.</div>`;
 }
 document.getElementById("listaDel").addEventListener("click", async e => {
+  const ba = e.target.closest("[data-delok]"), bn = e.target.closest("[data-delnao]");
+  if (ba || bn) {
+    const id = ba ? ba.dataset.delok : bn.dataset.delnao;
+    const ps = pedidosDelivery().filter(p => p.entrega.id === id && p.status === "aguardando"); if (!ps.length) return;
+    if (bn && !confirm("Recusar este delivery? O cliente vê na tela que a casa não aceitou e nada é cobrado.")) return;
+    const agora = Date.now(); (ba || bn).disabled = true;
+    try {
+      await db.lote(ps.flatMap(p => ba ? [{ c: `pedidos/${p.id}/status`, v: "novo" }, { c: `pedidos/${p.id}/tAprovado`, v: agora }]
+        : [{ c: `pedidos/${p.id}/status`, v: "recusado" }, { c: `pedidos/${p.id}/tOk`, v: agora }]));
+      aviso(ba ? "Delivery aprovado: foi para a cozinha" : "Delivery recusado");
+    } catch { (ba || bn).disabled = false; aviso("Não deu para salvar. Confira a internet e tente de novo"); }
+    return;
+  }
   const bs = e.target.closest("[data-saiu]"), bp = e.target.closest("[data-pagou]");
   const id = (bs || bp)?.dataset.saiu || (bs || bp)?.dataset.pagou; if (!id) return;
   const ps = pedidosDelivery().filter(p => p.entrega.id === id); if (!ps.length) return;

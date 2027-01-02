@@ -231,11 +231,18 @@ $("enviar").onclick = async () => {
 let pedidosVivos = {};
 function mostrarAcomp() {
   const ps = acomp.ids.map(id => pedidosVivos[id]).filter(Boolean);
-  const pronto = ps.length && ps.every(p => ["pronto", "entregue"].includes(p.status)), saiu = ps.some(p => p.saiuEm), preparando = ps.some(p => p.status !== "novo");
-  const entregue = ps.length && ps.every(p => p.pago);
+  const pronto = ps.length && ps.every(p => ["pronto", "entregue"].includes(p.status)), saiu = ps.some(p => p.saiuEm), preparando = ps.some(p => !["novo", "aguardando", "recusado"].includes(p.status));
+  const entregue = ps.length && ps.every(p => p.pago), confirmado = ps.some(p => p.status && !["aguardando", "recusado"].includes(p.status));
+  if (ps.length && ps.every(p => p.status === "recusado")) {
+    $("corpo").innerHTML = `<div class="ok"><div class="ic">📞</div><h2>A casa não conseguiu aceitar este pedido</h2>
+      <p style="color:var(--mute)">Nada foi cobrado. ${CONFIG.whatsapp ? "Chame a casa no WhatsApp para saber o que houve." : "Ligue para a casa para saber o que houve."}</p>
+      <button class="big" id="novo" style="max-width:320px">Fazer outro pedido</button></div>`;
+    $("novo").onclick = () => { acomp = null; try { sessionStorage.removeItem(CH + ":acomp"); } catch {} location.reload(); };
+    return;
+  }
   $("corpo").innerHTML = `<div class="ok"><div class="ic">${entregue ? "✅" : "🛵"}</div><h2>${entregue ? "Entregue. Bom apetite!" : `Pedido enviado, ${esc(acomp.nome)}!`}</h2>
     <p style="color:var(--mute)">Total ${brl(acomp.total)}. A casa pode te chamar no WhatsApp se precisar.</p>
-    <div class="passos">${[["Recebido", true], ["Preparando", preparando || pronto], ["Pronto", pronto], ["Saiu para entrega", saiu], ["Entregue", entregue]].map(([t, f]) => `<div class="passo ${f ? "f" : ""}"><i></i>${t}</div>`).join("")}</div>
+    <div class="passos">${[[confirmado || !ps.length ? "Recebido" : "Esperando a casa confirmar", confirmado], ["Preparando", preparando || pronto], ["Pronto", pronto], ["Saiu para entrega", saiu], ["Entregue", entregue]].map(([t, f]) => `<div class="passo ${f ? "f" : ""}"><i></i>${t}</div>`).join("")}</div>
     <button class="big" id="novo" style="max-width:320px">Fazer outro pedido</button></div>`;
   $("novo").onclick = () => { acomp = null; try { sessionStorage.removeItem(CH + ":acomp"); } catch {} location.reload(); };
 }
@@ -248,8 +255,7 @@ ouvirMidia(() => { if (!acomp) { desenharLista(); desenharReels(); } });
 // acompanha só os pedidos deste celular (não baixa os pedidos da casa inteira)
 async function lerMeus() {
   if (!acomp || !db.sb) return;
-  const cams = encodeURIComponent(acomp.ids.map(id => `"pedidos/${id}"`).join(","));
-  const { data } = await db.sb.get(`qs_no?select=caminho,valor&loja=eq.${encodeURIComponent(CONFIG.loja)}&caminho=in.(${cams})`);
+  const { data } = await db.sb.rpc("qs_ler", { p_loja: CONFIG.loja, p_col: "pedidos", p_caminhos: acomp.ids.map(id => `pedidos/${id}`) });
   if (Array.isArray(data)) { pedidosVivos = Object.fromEntries(data.map(r => [r.caminho.slice(8), r.valor])); mostrarAcomp(); }
 }
 setInterval(() => { if (acomp && !document.hidden) lerMeus(); }, 15e3);

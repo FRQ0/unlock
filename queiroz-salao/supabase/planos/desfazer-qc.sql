@@ -13,3 +13,5 @@ end $d$;
 drop table if exists public.qc_aviso, public.qc_cartao_seg, public.qc_copia, public.qc_estoque, public.qc_estoque_mov, public.qc_fiscal, public.qc_limite, public.qc_log, public.qc_loja, public.qc_no, public.qc_pimenta, public.qc_preco, public.qc_premio, public.qc_segredo, public.qc_sessao, public.qc_trava, public.qc_vitrine_chave cascade;
 drop schema if exists qc_priv cascade;
 drop table if exists public.qc_entrega cascade;
+drop table if exists public.qc_sinal cascade;
+drop table if exists public.qc_imp_chave cascade;

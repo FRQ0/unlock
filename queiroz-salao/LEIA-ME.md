@@ -28,7 +28,7 @@ Um programa só (`base/`) que vira três sites, um por plano. Cada site atende v
 | `montar.mjs` | `QS_PLANO=basico node montar.mjs` monta `saida/`; `--vercel` regrava `vercel.json` |
 | `testes/planos.mjs` | Testes dos três planos; a publicação só acontece se todos passarem |
 | `supabase/gerar-plano.mjs` | Gera `supabase/planos/{qm,qc,qp}.sql` (estrutura copiada das funções `se_*` no ar + extras) |
-| `supabase/casas-exemplo.mjs` | SQL da casa padrão da Queiroz Gestão (casa de exemplo), PINs de teste 1234/1111/2222 |
+| `supabase/casas-exemplo.mjs` | SQL da casa padrão da Queiroz Gestão (casa de exemplo). Os PINs são sorteados na hora e saem só na tela; cada pessoa troca o PIN de fábrica na primeira entrada |
 | `testes/planos.sql` | Teste do banco de um plano (`psql -v p=qm -f testes/planos.sql`) |
 | `casas/` | Cadastro e cardápio da casa padrão da Queiroz Gestão (ponto de partida de cada cliente) |
 

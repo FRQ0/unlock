@@ -205,11 +205,15 @@ function bancoLocal() {
 // ---------- sessão da equipe e segredo do cartão deste celular ----------
 // A equipe entra com o PIN e o servidor devolve uma sessão (token). Sem ela, o banco só deixa
 // o cliente criar pedido, chamado e solicitação novos. O token vai junto nas funções abaixo.
-let TOKEN = null;
-export const definirSessao = t => { TOKEN = t || null; };
+let TOKEN = null, aoTrocarSessao = null;
+// trocou a sessão (entrou ou saiu): as telas buscam de novo o que só a equipe pode ler
+export const definirSessao = t => { const antes = TOKEN; TOKEN = t || null; if (antes !== TOKEN) aoTrocarSessao?.(); };
+// o cliente na mesa lê só o que é da mesa dele (número que veio no link, ex.: ?mesa=5)
+const MESA_DO_LINK = (() => { try { return (new URLSearchParams(location.search).get("mesa") || "").replace(/\D/g, "").slice(0, 3) || null; } catch { return null; } })();
 const COM_TOKEN = new Set(["qs_gravar", "qs_salvar_pessoa", "qs_aviso_gravar", "qs_fiscal_ler", "qs_fiscal_gravar", "qs_vitrine_chave",
   "qs_vitrine_gravar", "qs_midia_gravar", "qs_ler_cartao", "qs_nomes", "qs_resgatar",
-  "qs_estoque_baixo", "qs_estoque_ler", "qs_estoque_salvar", "qs_estoque_mexer", "qs_estoque_apagar", "qs_entregas"]);
+  "qs_estoque_baixo", "qs_estoque_ler", "qs_estoque_salvar", "qs_estoque_mexer", "qs_estoque_apagar", "qs_entregas",
+  "qs_ler", "qs_trocar_meu_pin", "qs_impressora_chave"]);
 // cartão do clube guardado neste celular: { k, s, nome, final } (s = segredo que só este celular tem)
 export const cartaoLocal = () => { try { const c = JSON.parse(localStorage.getItem(`unlock-fid:${CONFIG.loja}`)); return c && c.k && c.s ? c : null; } catch { return null; } };
 
@@ -245,7 +249,8 @@ export function clienteLeve(cfg) {
       body: JSON.stringify({ ...(args || {}), ...(TOKEN && COM_TOKEN.has(fn) ? { p_token: TOKEN } : {}) }), ...prazo() }).then(resposta, falha),
     get: caminho => fetch(`${cfg.url}/rest/v1/${caminho}`, { headers: H, ...prazo() }).then(resposta, falha),
     // tempo real (Phoenix/Supabase Realtime): reconecta sozinho e avisa a cada (re)conexão
-    ouvir(topico, filtro, aoMudar, aoConectar) {
+    // tabelas: [{ tabela, filtro }] (cada evento chega com o nome da tabela)
+    ouvir(topico, tabelas, aoMudar, aoConectar) {
       const url = cfg.url.replace(/^http/, "ws") + `/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.chave)}&vsn=1.0.0`;
       let ws = null, ref = 0, hb = null, espera = 1000, joinRef = null, ultimaMsg = 0, proxima = null;
       const agendar = ms => { clearTimeout(proxima); proxima = setTimeout(abrir, ms); };
@@ -259,7 +264,7 @@ export function clienteLeve(cfg) {
         ws.onopen = () => {
           joinRef = String(++ref);
           ws.send(JSON.stringify({ topic: `realtime:${topico}`, event: "phx_join", ref: joinRef, join_ref: joinRef,
-            payload: { config: { broadcast: { ack: false, self: false }, presence: { key: "" }, postgres_changes: [{ event: "*", schema: "public", table: "qs_no", filter: filtro }], private: false }, access_token: cfg.chave } }));
+            payload: { config: { broadcast: { ack: false, self: false }, presence: { key: "" }, postgres_changes: tabelas.map(t => ({ event: "*", schema: "public", table: t.tabela, filter: t.filtro })), private: false }, access_token: cfg.chave } }));
           clearInterval(hb);
           hb = setInterval(() => {
             // o servidor responde cada batida: 60 s sem nada = conexão morta (Wi-Fi caiu sem avisar). Fecha e abre de novo.
@@ -271,7 +276,7 @@ export function clienteLeve(cfg) {
           ultimaMsg = Date.now();
           let d; try { d = JSON.parse(m.data); } catch { return; }
           if (d.event === "phx_reply" && d.ref === joinRef) { if (d.payload?.status === "ok") { espera = 1000; conexao(true); aoConectar?.(); } else console.warn("Tempo real recusou", d.payload); }
-          else if (d.event === "postgres_changes" && d.payload?.data) { const x = d.payload.data; aoMudar({ eventType: x.type, new: x.record, old: x.old_record }); }
+          else if (d.event === "postgres_changes" && d.payload?.data) { const x = d.payload.data; aoMudar({ eventType: x.type, new: x.record, old: x.old_record, tabela: x.table }); }
         };
         const fechou = ws;
         ws.onclose = () => { clearInterval(hb); if (ws !== fechou) return; conexao(false); agendar(espera); espera = Math.min(espera * 2, 15e3); };
@@ -352,7 +357,35 @@ async function bancoSupabase(cfg) {
     if (j === o.ultimo) return; o.ultimo = j; o.cb(clone(v));
   }); };
   const linha = (col, k, row) => { const c = cache.get(col); if (!c) return; if (row) c.set(k, { v: row.valor, t: row.atualizado }); else c.delete(k); };
+  // Pedidos, chamados, solicitações, contas e quem está na mesa não vêm pelo tempo real: chega só o aviso
+  // "mudou tal caminho" (tabela qs_sinal) e a tela busca de novo pela qs_ler, que confere quem pode ver.
+  const PROTEGIDAS = new Set(["pedidos", "chamados", "solicitacoes", "fidmesa", "contas"]);
+  const pendentes = new Map(); let tBusca = 0;
+  function avisoDeMudanca(caminho) {
+    const col = caminho.split("/")[0];
+    if (!PROTEGIDAS.has(col) || (!cache.has(col) && !carregando.has(col))) return;
+    if (!pendentes.has(col)) pendentes.set(col, new Set());
+    pendentes.get(col).add(caminho);
+    clearTimeout(tBusca); tBusca = setTimeout(buscarPendentes, 120);
+  }
+  async function buscarPendentes() {
+    const lotes = [...pendentes.entries()]; pendentes.clear();
+    for (const [col, cams] of lotes) {
+      if (carregando.has(col)) await carregando.get(col).p.catch(() => {});
+      if (!cache.has(col)) continue;
+      const lista = [...cams];
+      for (let i = 0; i < lista.length; i += 300) {
+        const parte = lista.slice(i, i + 300);
+        const { data, error } = await sb.rpc("qs_ler", { p_loja: L, p_col: col, p_caminhos: parte, ...(MESA_DO_LINK ? { p_mesa: MESA_DO_LINK } : {}) });
+        if (error || !Array.isArray(data)) continue;
+        const veio = new Map(data.map(r => [r.caminho, r]));
+        for (const cam of parte) linha(col, cam.slice(col.length + 1), veio.get(cam) || null);
+      }
+      avisar(col);
+    }
+  }
   function aoMudar(ev) {
+    if (/_sinal$/.test(ev.tabela || "")) { const c = (ev.new || ev.old || {}).caminho; if (c) avisoDeMudanca(c); return; }
     const row = ev.eventType === "DELETE" ? null : ev.new;
     const caminho = (row || ev.old || {}).caminho; if (!caminho) return;
     const i = caminho.indexOf("/"), col = caminho.slice(0, i), k = caminho.slice(i + 1);
@@ -369,9 +402,11 @@ async function bancoSupabase(cfg) {
       // a página pode já ter pedido esta coleção no começo do carregamento (SE_PRE, no <head>): aproveita a resposta
       const pre = await globalThis.SE_PRE?.[col]; if (globalThis.SE_PRE) delete globalThis.SE_PRE[col];
       for (let de = 0; ; de += 1000) {
-        const { data, error } = de === 0 && Array.isArray(pre) ? { data: pre, error: null } : await sb.get(`qs_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}${recorte(col)}&order=caminho&offset=${de}&limit=1000`);
+        const { data, error } = de === 0 && Array.isArray(pre) ? { data: pre, error: null }
+          : PROTEGIDAS.has(col) ? await sb.rpc("qs_ler", { p_loja: L, p_col: col, p_offset: de, ...(desde(col) ? { p_desde: desde(col) } : {}), ...(MESA_DO_LINK ? { p_mesa: MESA_DO_LINK } : {}) })
+          : await sb.get(`qs_no?select=caminho,valor,atualizado&loja=eq.${encodeURIComponent(L)}&colecao=eq.${encodeURIComponent(col)}${recorte(col)}&order=caminho&offset=${de}&limit=1000`);
         // se o banco não entender o recorte, carrega do jeito antigo (tudo) em vez de deixar a tela vazia
-        if (error && recorte(col) && !semRecorte.has(col)) { console.warn("Recorte recusado, carregando tudo", error); semRecorte.add(col); mapa.clear(); de = -1000; continue; }
+        if (error && !PROTEGIDAS.has(col) && recorte(col) && !semRecorte.has(col)) { console.warn("Recorte recusado, carregando tudo", error); semRecorte.add(col); mapa.clear(); de = -1000; continue; }
         if (error) throw error;
         data.forEach(r => mapa.set(r.caminho.slice(col.length + 1), { v: r.valor, t: r.atualizado }));
         if (data.length < 1000) break;
@@ -401,10 +436,19 @@ async function bancoSupabase(cfg) {
   }
   // recarrega uma coleção (depois de um erro de gravação, para desfazer o que foi mostrado antes da hora)
   const recarregar = async col => { cache.delete(col); await carregar(col).catch(() => {}); avisar(col); };
+  // a partir de quando cada coleção protegida é lida (o mesmo recorte de cima, do lado do servidor)
+  function desde(col) {
+    const h = ms => Date.now() - ms;
+    if (col === "pedidos" || col === "chamados" || col === "solicitacoes") return h(36 * 3600e3);
+    if (col === "contas") return h(8 * 864e5);
+    return null;
+  }
+  // entrou ou saiu da equipe: lê de novo o que a tela está mostrando (antes podia ter vindo vazio ou recusado)
+  aoTrocarSessao = () => new Set([...ouvintes].map(o => o.segs[0]).filter(c => PROTEGIDAS.has(c))).forEach(recarregar);
 
   // tempo real em segundo plano: a tela abre na hora, sem esperar a conexão.
   // A cada (re)conexão relê o que já estava aberto, para não perder nada que mudou no meio.
-  sb.ouvir(`se:${L}`, `loja=eq.${L}`, aoMudar, () => [...cache.keys()].forEach(recarregar));
+  sb.ouvir(`se:${L}`, [{ tabela: "qs_no", filtro: `loja=eq.${L}` }, { tabela: "qs_sinal", filtro: `loja=eq.${L}` }], aoMudar, () => [...cache.keys()].forEach(recarregar));
 
   // caminhos que no Firebase ficavam fora da loja ("/cartoes/<loja>/k", "/avisos/...", "/entradas/...")
   const fora = cam => { const m = /^\/(\w+)\/[^/]+\/?(.*)$/.exec(cam || ""); return m ? { tipo: m[1], resto: m[2] } : null; };
@@ -464,7 +508,7 @@ async function bancoSupabase(cfg) {
       const o = { segs: rel(cam).split("/").filter(Boolean), cb, ultimo: undefined };
       ouvintes.add(o);
       carregar(o.segs[0]).then(() => { if (!ouvintes.has(o)) return; faltamNomes(); const v = enriquecer(o.segs[0], o.segs, valorDe(o.segs)); o.ultimo = JSON.stringify(v); cb(clone(v)); })
-        .catch(e => console.warn("Não deu para ler", cam, e));
+        .catch(e => { console.warn("Não deu para ler", cam, e); if (TOKEN && PROTEGIDAS.has(o.segs[0]) && /permiss/.test(e?.message || "")) dispatchEvent(new Event("sessao-recusada")); });
       return () => ouvintes.delete(o);
     },
     // grava várias de uma vez, numa operação só no banco: ou vai tudo, ou nada (sem pedido pela metade)

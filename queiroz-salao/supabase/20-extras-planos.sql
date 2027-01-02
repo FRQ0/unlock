@@ -18,9 +18,10 @@ do $g$ declare d text; n int; begin
   execute d;
 end $g$;
 
--- leitura pública: o cardápio e a cara da casa também (o cliente precisa ver)
+-- leitura pública: só o que o cliente precisa ver de qualquer mesa (cardápio, cara da casa, esgotados, equipe, vitrine).
+-- Pedidos, chamados, contas, solicitações e quem está em cada mesa saem só pela função __P___ler (40-leitura.sql).
 drop policy if exists __P___no_ler on public.__P___no;
-CREATE POLICY __P___no_ler ON public.__P___no FOR SELECT TO anon, authenticated USING ((colecao = ANY (ARRAY['pedidos'::text, 'chamados'::text, 'contas'::text, 'solicitacoes'::text, 'esgotados'::text, 'fidmesa'::text, 'equipe'::text, 'vitrine'::text, 'casa'::text, 'cardapio'::text])));
+CREATE POLICY __P___no_ler ON public.__P___no FOR SELECT TO anon, authenticated USING ((colecao = ANY (ARRAY['esgotados'::text, 'equipe'::text, 'vitrine'::text, 'casa'::text, 'cardapio'::text])));
 
 -- ---------- 2. preços, mesas e prêmios saem do que o dono gravou ----------
 create or replace function __P___priv.cardapio_sinc() returns trigger language plpgsql as $$
