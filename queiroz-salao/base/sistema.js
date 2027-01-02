@@ -63,14 +63,23 @@ const PADRAO = {
   canalWhatsApp: "", instagram: "", googleAvaliar: "", whatsapp: "", videoFachada: "", fachada: "", videoReels: null,
   logo: "", logoClaro: "", icone: "", cores: {},
 };
+// O <head> da página já pediu (QZ_CASA). Da segunda vez em diante, abre na hora com a cópia guardada neste
+// aparelho e confere o banco por trás: se o dono mudou algo, a tela se atualiza sozinha.
+const CH_CASA = `qz-casa:${LOJA}`;
 async function lerDaCasa() {
   if (!LOJA) return null;
+  const pre = globalThis.QZ_CASA; delete globalThis.QZ_CASA;
+  if (pre) try { return await pre; } catch {}
   const H = { apikey: SUPABASE.chave, Authorization: `Bearer ${SUPABASE.chave}` };
   const r = await fetch(`${SUPABASE.url}/rest/v1/qs_no?select=caminho,valor&loja=eq.${encodeURIComponent(LOJA)}&colecao=in.(casa,cardapio)&order=caminho&limit=3000`, { headers: H });
   if (!r.ok) throw new Error("banco " + r.status);
   return r.json();
 }
-const linhas = await lerDaCasa().catch(e => { console.warn("Não deu para ler a casa", e); return "erro"; });
+let guardada = null;
+try { guardada = LOJA ? JSON.parse(localStorage.getItem(CH_CASA)) : null; } catch {}
+if (!Array.isArray(guardada) || !guardada.some(l => l.caminho === "casa/config")) guardada = null;
+const fresca = lerDaCasa().then(l => { try { if (LOJA) { if (Array.isArray(l) && l.some(x => x.caminho === "casa/config")) localStorage.setItem(CH_CASA, JSON.stringify(l)); else localStorage.removeItem(CH_CASA); } } catch {} return l; });
+const linhas = guardada || await fresca.catch(e => { console.warn("Não deu para ler a casa", e); return "erro"; });
 const cfgBanco = Array.isArray(linhas) ? linhas.find(l => l.caminho === "casa/config")?.valor : null;
 // cadastro: o que o dono gravou por cima do padrão
 export const CONFIG = {
@@ -133,6 +142,17 @@ export function trocarCardapio(v) {
   aoTrocarCardapio.forEach(f => f());
 }
 export const aoTrocarCardapio = new Set(); // quem precisa refazer algo quando o cardápio muda (fotos do dono, telas)
+// abriu com a cópia guardada: quando o banco responder, aplica o que o dono mudou desde a última vez
+if (guardada) fresca.then(l => {
+  if (!Array.isArray(l) || JSON.stringify(l) === JSON.stringify(guardada)) return;
+  const cfg = l.find(x => x.caminho === "casa/config")?.valor;
+  if (!cfg) return; // a casa saiu do banco: a próxima abertura mostra "Casa não encontrada"
+  Object.assign(CONFIG, cfg, { fidelidade: { ...PADRAO.fidelidade, ...(cfg.fidelidade || {}) }, areas: cfg.areas && Object.keys(cfg.areas).length ? cfg.areas : CONFIG.areas });
+  CONFIG.logoClaro ||= CONFIG.logo; CONFIG.icone ||= CONFIG.logo;
+  if (!EQUIPE) { const p = paleta(CONFIG.cores); aplicarCores(p); try { localStorage.setItem(`qz-cores:${LOJA}`, JSON.stringify(p)); } catch {} }
+  aplicarMarca();
+  trocarCardapio(Object.fromEntries(l.filter(x => x.caminho.startsWith("cardapio/")).map(x => [x.caminho.slice(9), x.valor])));
+}).catch(() => {});
 // área de preparo de cada item (cada área tem a sua impressora)
 export const areaDe = id => (CONFIG.areas[ITEM[id]?.area] ? ITEM[id].area : Object.keys(CONFIG.areas)[0]);
 export const AREAS = Object.entries(CONFIG.areas).map(([id, a]) => ({ id, ...a }));
@@ -193,15 +213,30 @@ const COM_TOKEN = new Set(["qs_gravar", "qs_salvar_pessoa", "qs_aviso_gravar", "
 // cartão do clube guardado neste celular: { k, s, nome, final } (s = segredo que só este celular tem)
 export const cartaoLocal = () => { try { const c = JSON.parse(localStorage.getItem(`unlock-fid:${CONFIG.loja}`)); return c && c.k && c.s ? c : null; } catch { return null; } };
 
+// ---------- mensagem de erro sempre em português ----------
+// As regras do banco já respondem em português (ex.: "sem permissão", "item esgotado"). O que vem em inglês
+// (do servidor ou do navegador) vira uma frase simples, para ninguém ver "Failed to fetch" ou "JWT expired".
+export function emPortugues(msg, status) {
+  const m = String(msg || "");
+  if (/[áéíóúâêôãõç]/i.test(m) || /\b(sem|de|do|da|novo|errado|abra|entre|diga|escolha|muitos|celular|nome|item|pedido|mesa|loja|comanda|PIN)\b/.test(m)) return m;
+  if (/fetch|network|load failed|offline/i.test(m)) return "sem internet agora, confira a conexão e tente de novo";
+  if (/jwt|token|session|expired/i.test(m) || status === 401) return "sua entrada venceu, entre de novo com o PIN";
+  if (/permission|not allowed|denied|forbidden/i.test(m) || status === 403) return "sem permissão";
+  if (/duplicate|already exists|unique/i.test(m)) return "isso já foi enviado";
+  if (/timeout|timed out/i.test(m)) return "internet lenta, tente de novo";
+  if (/too many|rate limit/i.test(m) || status === 429) return "muitos pedidos agora, tente de novo em alguns minutos";
+  return "o servidor não respondeu direito, tente de novo";
+}
+
 // ---------- cliente leve do Supabase (no lugar da biblioteca de 220 KB) ----------
 // Só o que o sistema usa: ler a tabela, chamar as funções (RPC) e ouvir as mudanças em tempo real.
 export function clienteLeve(cfg) {
   const H = { apikey: cfg.chave, Authorization: `Bearer ${cfg.chave}` };
   const resposta = async r => {
     const t = await r.text(); let d = null; try { d = t ? JSON.parse(t) : null; } catch { d = t; }
-    return r.ok ? { data: d, error: null } : { data: null, error: { message: (d && (d.message || d.error || d.msg)) || r.statusText || "erro" } };
+    return r.ok ? { data: d, error: null } : { data: null, error: { message: emPortugues((d && (d.message || d.error || d.msg)) || r.statusText || "erro", r.status) } };
   };
-  const falha = e => ({ data: null, error: { message: e?.name === "TimeoutError" || e?.name === "AbortError" ? "internet lenta, tente de novo" : (e?.message || "sem conexão") } });
+  const falha = e => ({ data: null, error: { message: e?.name === "TimeoutError" || e?.name === "AbortError" ? "internet lenta, tente de novo" : "sem internet agora, confira a conexão e tente de novo" } });
   // internet ruim: desiste em 15 s em vez de deixar a tela esperando para sempre
   const prazo = () => (typeof AbortSignal !== "undefined" && AbortSignal.timeout ? { signal: AbortSignal.timeout(15e3) } : {});
   return {

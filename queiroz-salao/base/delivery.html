@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://qpeczcshneodlxqfqtso.supabase.co" crossorigin>
+<script>/* já pede o cadastro e o cardápio da casa enquanto o resto da página carrega (sistema.js aproveita a resposta) */
+(()=>{const L=decodeURIComponent(location.pathname.split("/")[1]||"").toLowerCase();if(!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(L))return;const K="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFwZWN6Y3NobmVvZGx4cWZxdHNvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQyNjIzNDEsImV4cCI6MjEwOTgzODM0MX0.XTJJy9sS2KBs4CNblW6PT4OD5r0Jx30OTSUzmadDEFY";window.QZ_CASA=fetch("https://qpeczcshneodlxqfqtso.supabase.co/rest/v1/qs_no?select=caminho,valor&loja=eq."+L+"&colecao=in.(casa,cardapio)&order=caminho&limit=3000",{headers:{apikey:K,Authorization:"Bearer "+K}}).then(r=>r.ok?r.json():Promise.reject(new Error("banco "+r.status)));window.QZ_CASA.catch(()=>{})})()</script>
+<link rel="modulepreload" href="plano.js">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E1116">
 <script>/* cores da casa guardadas da última vez: a tela já abre com elas */

@@ -27,6 +27,10 @@ for (const [plano, P] of Object.entries(PLANOS)) {
   t(`${plano}: dono troca a abertura por foto ou vídeo`, ler("dono.html").includes('id="cxAbreFoto"') && ler("dono.html").includes('id="cxAbreVideo"') && ler("dono.html").includes("videoFachada: tipo === \"video\""));
   t(`${plano}: sem clube, Promoções ocupa a linha inteira`, ler("index.html").includes(".semFid .bar{grid-template-columns:1fr}"));
   t(`${plano}: caixinha das promoções em frase simples`, ler("index.html").includes("Quero receber promoções da casa pelo WhatsApp (é opcional)") && !ler("index.html").includes("Não precisa marcar para abrir"));
+  for (const f of ["index.html", "garcom.html", "cozinha.html", "dono.html", "equipe.html", "delivery.html", "privacidade.html"])
+    t(`${plano}: ${f} já pede a casa no começo`, ler(f).includes("window.QZ_CASA=fetch") && ler(f).includes(`${P.prefixo}_no?select=caminho,valor&loja=eq.`) && ler(f).includes('rel="modulepreload" href="plano.js"'));
+  t(`${plano}: abre com a casa guardada e confere o banco por trás`, ler("sistema.js").includes("const linhas = guardada ||") && ler("sistema.js").includes("if (guardada) fresca.then"));
+  t(`${plano}: erro em inglês vira português`, ler("sistema.js").includes("export function emPortugues") && !/e\?\.message \|\| "sem conexão"/.test(ler("sistema.js")));
   t(`${plano}: cliente vê a foto da abertura`, ler("index.html").includes("CONFIG.fachada") && ler("index.html").includes('id="bgFoto"'));
   t(`${plano}: sem casa de cliente dentro do programa`, !existsSync(join(d, "_casas")) || readdirSync(join(d, "_casas")).every(c => c === "queiroz-gestao"));
   t(`${plano}: estoque e pontos só do Completo para cima`, plano_js.includes(`"estoque": ${plano !== "mesa"}`) && plano_js.includes(`"fidelidade": ${plano !== "mesa"}`));
