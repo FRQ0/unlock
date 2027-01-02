@@ -552,17 +552,22 @@ document.getElementById("psCargo").addEventListener("click", e => {
   document.querySelectorAll("#psCargo button").forEach(x => x.classList.toggle("on", x === b));
 });
 const pinOk = v => /^\d{4}$/.test(v);
+// os mesmos PINs fáceis que o banco recusa: avisa antes de enviar
+const PIN_FACIL = new Set(["0000","1111","2222","3333","4444","5555","6666","7777","8888","9999","1234","4321","1212","0123","2580","1122","1010","2020","0101"]);
+// mostra o motivo que o banco deu (PIN fácil, PIN do dono errado, entrada vencida...), e não sempre "PIN errado"
+const motivo = e => { const m = String(e?.message || "").trim(); return m ? m.charAt(0).toUpperCase() + m.slice(1) + ". Nada foi mudado" : "Não deu certo. Nada foi mudado"; };
 document.getElementById("psSalvar").onclick = async () => {
   const nome = document.getElementById("psNome").value.trim(), pin = document.getElementById("psPin").value.trim(), prova = document.getElementById("psProva").value.trim();
   const ehDono = editando === "dono", novo = !editando;
   if (nome.length < 2) return aviso("Digite o nome");
   if ((novo || ehDono || pin) && !pinOk(pin)) return aviso("O PIN precisa ter 4 números");
+  if (pin && PIN_FACIL.has(pin)) return aviso("Esse PIN é fácil demais de adivinhar. Escolha outro");
   if (!pinOk(prova)) return aviso("Digite o seu PIN de dono para confirmar");
   const b = document.getElementById("psSalvar"); b.disabled = true;
   try {
     await salvarPessoa(editando, { nome, papel: ehDono ? "dono" : cargo, pin: pin || null }, prova);
     F.fechar(); aviso(ehDono ? "PIN de dono trocado" : novo ? `${nome} entrou na equipe` : `${nome} atualizado`);
-  } catch (e) { console.warn(e); aviso("PIN de dono errado. Nada foi mudado"); }
+  } catch (e) { console.warn(e); aviso(motivo(e)); }
   b.disabled = false;
 };
 document.getElementById("psTirar").onclick = async () => {
@@ -570,7 +575,7 @@ document.getElementById("psTirar").onclick = async () => {
   if (!pinOk(prova)) return aviso("Digite o seu PIN de dono para confirmar");
   if (!confirm(`Tirar ${p.nome} da equipe? O aparelho dela sai na hora.`)) return;
   try { await tirarPessoa(editando, prova); F.fechar(); aviso(`${p.nome} saiu da equipe`); }
-  catch (e) { console.warn(e); aviso("PIN de dono errado. Nada foi mudado"); }
+  catch (e) { console.warn(e); aviso(motivo(e)); }
 };
 
 const minutos = ms => { if (!isFinite(ms) || ms <= 0) return "–"; const m = Math.round(ms / 60000); return m < 1 ? "<1 min" : `${m} min`; };
