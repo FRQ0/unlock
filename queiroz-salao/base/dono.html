@@ -182,6 +182,11 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
   .cxPrev .bt{margin-left:auto;padding:10px 14px;border-radius:12px;font-weight:800;font-size:13px}
   .cxLogo{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .cxLogo img{width:64px;height:64px;object-fit:contain;border-radius:14px;background:var(--bg3)}
+  .cxAbre{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .cxAbreVer{width:72px;height:112px;border-radius:14px;background:var(--bg3);overflow:hidden;position:relative;display:flex;align-items:flex-end;justify-content:center;flex:none}
+  .cxAbreVer img,.cxAbreVer video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .cxAbreVer small{position:relative;font-size:11px;font-weight:700;padding:4px;color:var(--mute);text-shadow:0 1px 2px #000}
+  .cxAbreBts{display:flex;gap:6px;flex-wrap:wrap}
   .arL{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
   .arL input{height:42px;border-radius:12px;border:1px solid var(--line2);background:var(--bg3);color:var(--ink);padding:0 10px;font:600 15px var(--body);min-width:0}
   .arL .emo{width:54px;text-align:center;flex:none}.arL .nom{flex:1}
@@ -337,6 +342,12 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
         <input id="cxPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="PIN de dono" style="width:130px">
         <label class="btn sm"><input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" id="cxLogoIn" hidden><span data-i="image"></span>Trocar logo</label></div>
         <p class="ps" style="margin-top:6px">Use o logo em PNG com fundo transparente, claro para aparecer no fundo escuro.</p></div>
+      <div class="field"><label>Tela de abertura (atrás do nome, quando o cliente abre)</label>
+        <div class="cxAbre"><div class="cxAbreVer" id="cxAbreVer"></div>
+          <div class="cxAbreBts"><label class="btn sm"><input type="file" accept="image/jpeg,image/png,image/webp" id="cxAbreFoto" hidden><span data-i="image"></span>Usar foto</label>
+            <label class="btn sm"><input type="file" accept="video/mp4,video/webm,video/quicktime" id="cxAbreVideo" hidden><span data-i="play"></span>Usar vídeo</label>
+            <button class="btn sm" id="cxAbreTira">Tirar</button></div></div>
+        <p class="ps" style="margin-top:6px">Escolha uma foto <b>ou</b> um vídeo (até 50 MB, de pé). Sem nenhum, a abertura fica só com as cores. Para enviar, digite o PIN de dono ao lado do logo.</p></div>
       <div class="field"><label>Canal do WhatsApp (link)</label><input id="cxCanal" maxlength="200" placeholder="https://whatsapp.com/channel/..."></div>
       <div class="field"><label>Instagram (link)</label><input id="cxInsta" maxlength="200" placeholder="https://www.instagram.com/..."></div>
       <div class="field"><label>Avaliar no Google (link)</label><input id="cxGoogle" maxlength="300" placeholder="https://search.google.com/local/writereview?placeid=..."></div>
@@ -1032,7 +1043,7 @@ function desenharCasa() {
   $c("cxFundo").value = p.fundo.toLowerCase(); $c("cxAcento").value = p.acento.toLowerCase(); $c("cxTinta").value = p.tinta.toLowerCase(); $c("cxBotao").value = p.fogo.toLowerCase();
   $c("cxCanal").value = CONFIG.canalWhatsApp || ""; $c("cxInsta").value = CONFIG.instagram || ""; $c("cxGoogle").value = CONFIG.googleAvaliar || "";
   $c("cxLogoImg").src = CONFIG.logo || "img/qz-96.png";
-  previa();
+  previa(); desenharAbertura();
 }
 ["cxNome", "cxSub", "cxFundo", "cxAcento", "cxTinta", "cxBotao"].forEach(id => $c(id).addEventListener("input", previa));
 const linkOk = u => !u || /^https:\/\/[^\s"'<>]+$/.test(u);
@@ -1054,6 +1065,30 @@ $c("cxSalvar").onclick = async () => {
   } catch (e) { aviso(/permiss/.test(e.message) ? "Só o dono muda a cara da casa" : "Não deu para salvar: " + e.message); }
   b.disabled = false;
 };
+// ---------- abertura: uma foto ou um vídeo atrás do nome da casa ----------
+function desenharAbertura() {
+  const v = CONFIG.videoFachada, f = CONFIG.fachada;
+  $c("cxAbreVer").innerHTML = v ? `<video src="${esc(v)}" muted loop playsinline autoplay></video><small>Vídeo</small>`
+    : f ? `<img src="${esc(f)}" alt=""><small>Foto</small>` : `<small>Só as cores</small>`;
+  $c("cxAbreTira").disabled = !v && !f;
+}
+async function trocarAbertura(arquivo, tipo) {
+  if (!liberado()) { const pin = $c("cxPin").value.trim(); if (!/^\d{4}$/.test(pin)) throw new Error("Digite o PIN de dono ao lado do logo para liberar o envio"); await liberar(pin); $c("cxPin").value = ""; }
+  const antigos = [CONFIG.videoFachada, CONFIG.fachada];
+  let url = "";
+  if (arquivo) { aviso(tipo === "video" ? "Enviando o vídeo… não feche esta tela" : "Enviando a foto…"); url = await subir(tipo === "foto" ? await encolherFoto(arquivo) : arquivo); }
+  await gravarCasa({ videoFachada: tipo === "video" ? url : "", fachada: tipo === "foto" ? url : "" });
+  antigos.forEach(a => { if (a && a.includes("/storage/") && a !== url) apagarArquivo(a); });
+  desenharAbertura();
+}
+$c("cxAbreFoto").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { await trocarAbertura(f, "foto"); aviso("Foto da abertura salva. O cliente já vê"); } catch (err) { aviso(err.message); } };
+$c("cxAbreVideo").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  if (f.size > 50 * 1024 * 1024) return aviso("Vídeo maior que 50 MB. Diminua e tente de novo");
+  try { await trocarAbertura(f, "video"); aviso("Vídeo da abertura salvo. O cliente já vê"); } catch (err) { aviso(err.message); } };
+$c("cxAbreTira").onclick = async () => { if (!confirm("Tirar a foto ou o vídeo da abertura?")) return;
+  try { await trocarAbertura(null, ""); aviso("Abertura só com as cores"); } catch (err) { aviso(err.message); } };
+
 $c("cxLogoIn").onchange = async e => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   if (f.size > 3 * 1024 * 1024) return aviso("Logo maior que 3 MB. Use um PNG menor");

@@ -24,6 +24,9 @@ for (const [plano, P] of Object.entries(PLANOS)) {
   t(`${plano}: plano.js com o prefixo ${P.prefixo}`, plano_js.includes(`"prefixo": "${P.prefixo}"`));
   t(`${plano}: delivery só no Premium`, plano_js.includes(`"delivery": ${plano === "premium"}`));
   t(`${plano}: nota fiscal em todos`, plano_js.includes(`"notaFiscal": true`));
+  t(`${plano}: dono troca a abertura por foto ou vídeo`, ler("dono.html").includes('id="cxAbreFoto"') && ler("dono.html").includes('id="cxAbreVideo"') && ler("dono.html").includes("videoFachada: tipo === \"video\""));
+  t(`${plano}: cliente vê a foto da abertura`, ler("index.html").includes("CONFIG.fachada") && ler("index.html").includes('id="bgFoto"'));
+  t(`${plano}: sem casa de cliente dentro do programa`, !existsSync(join(d, "_casas")) || readdirSync(join(d, "_casas")).every(c => c === "queiroz-gestao"));
   t(`${plano}: estoque e pontos só do Completo para cima`, plano_js.includes(`"estoque": ${plano !== "mesa"}`) && plano_js.includes(`"fidelidade": ${plano !== "mesa"}`));
   for (const f of arquivos(d).filter(f => /\.(html|js|txt|json)$/.test(f) && !f.includes("/vendor/"))) {
     const s = readFileSync(f, "utf8"), rel = f.slice(d.length + 1);

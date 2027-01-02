@@ -1,11 +1,11 @@
-// Gera o SQL que cadastra as casas de exemplo (Sabor do Espeto, Sushi Höuze, Bar do Gato) num plano,
-// com o cardápio, as cores e o logo de hoje. Só para a prévia: PINs de teste dono 1234, garçom 1111, cozinha 2222.
+// Gera o SQL que cadastra a casa padrão da Queiroz Gestão (casa de exemplo) num plano,
+// com o cardápio de exemplo e as cores da Queiroz. Só para a prévia: PINs de teste dono 1234, garçom 1111, cozinha 2222.
 //   node supabase/casas-exemplo.mjs qm     (ou qc, qp) → imprime o SQL
 import { readdirSync, existsSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 const CASAS = new URL("../casas/", import.meta.url).pathname;
 const lit = v => "'" + String(v).replace(/'/g, "''") + "'";
-const caminhoLocal = (slug, u) => !u ? "" : /^https?:\/\//.test(u) ? u : `/_casas/${slug}/${u.replace(/^\.?\//, "")}`;
+const caminhoLocal = (slug, u) => !u ? "" : /^(https?:\/\/|\/)/.test(u) ? u : `/_casas/${slug}/${u.replace(/^\.?\//, "")}`;
 
 export async function sqlCasasExemplo(prefixo) {
   const partes = [];
@@ -17,7 +17,6 @@ export async function sqlCasasExemplo(prefixo) {
     const config = { ...resto, logo: caminhoLocal(slug, cfg.logo), logoClaro: caminhoLocal(slug, cfg.logoClaro || cfg.logo), icone: caminhoLocal(slug, cfg.logo) };
     if (cfg.videoReels) config.videoReels = { video: caminhoLocal(slug, cfg.videoReels.video), poster: caminhoLocal(slug, cfg.videoReels.poster) };
     if (responsavel) config.responsavel = responsavel;
-    if (slug === "sabor-do-espeto") config.frase = "Peça direto da mesa,<br><em>sai da brasa pra você.</em>";
     const cardapio = Object.fromEntries(menu.map((p, i) => {
       const { id, conferir, ...x } = p;
       const item = { ...x, ordem: i + 1 };

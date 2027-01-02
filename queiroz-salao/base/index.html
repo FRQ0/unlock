@@ -499,6 +499,7 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
   <!-- ================= INÍCIO ================= -->
   <section class="screen on" id="sHome">
     <div class="bg-ph"></div>
+    <img class="bg-video" id="bgFoto" alt="" hidden>
     <video class="bg-video" id="bgVideo" autoplay muted loop playsinline hidden></video>
     <div class="fade" id="fade"></div>
     <div class="shade"></div>
@@ -1387,7 +1388,11 @@ if (CONFIG.videoFachada) {
   v.addEventListener("playing", () => requestAnimationFrame(emenda), { once: true });
   v.play().catch(() => { fade.style.opacity = 0; });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && home.classList.contains("on")) v.play().catch(() => {}); });
-} else fade.style.opacity = 0;
+} else {
+  fade.style.opacity = 0;
+  // sem vídeo: a foto da abertura que o dono escolheu (se tiver)
+  if (CONFIG.fachada) { const f = $("bgFoto"); f.src = CONFIG.fachada; f.hidden = false; }
+}
 </script>
 <script src="atualizar.js" data-versao="__VERSAO__" defer></script>
 </body>

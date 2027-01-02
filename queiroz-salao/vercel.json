@@ -81,7 +81,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://qpeczcshneodlxqfqtso.supabase.co https://sushi-houze-cardapio.vercel.app; media-src 'self' blob: https://qpeczcshneodlxqfqtso.supabase.co https://sushi-houze-cardapio.vercel.app; connect-src 'self' https://qpeczcshneodlxqfqtso.supabase.co wss://qpeczcshneodlxqfqtso.supabase.co; frame-src 'self' about: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https://qpeczcshneodlxqfqtso.supabase.co; media-src 'self' blob: https://qpeczcshneodlxqfqtso.supabase.co; connect-src 'self' https://qpeczcshneodlxqfqtso.supabase.co wss://qpeczcshneodlxqfqtso.supabase.co; frame-src 'self' about: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
         },
         {
           "key": "X-Robots-Tag",

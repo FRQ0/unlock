@@ -52,8 +52,7 @@ export function montar(plano, saida = join(RAIZ, "saida")) {
 
 export function vercelJson() {
   const sb = "https://qpeczcshneodlxqfqtso.supabase.co";
-  // fotos das casas de exemplo que ainda vêm do site atual delas (o Sushi Höuze)
-  const extras = " https://sushi-houze-cardapio.vercel.app";
+  const extras = "";
   const csp = `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: ${sb}${extras}; media-src 'self' blob: ${sb}${extras}; connect-src 'self' ${sb} wss://qpeczcshneodlxqfqtso.supabase.co; frame-src 'self' about: blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`;
   const casa = ":casa([a-z0-9][a-z0-9-]{1,38}[a-z0-9])";
   return {
