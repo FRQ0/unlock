@@ -435,6 +435,7 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
   .av-g{background:#fff;color:#1f1f1f;font-family:Figtree,sans-serif;font-style:normal;font-weight:700}
   .av-g .gl{font:900 22px/1 Arial,sans-serif;background:conic-gradient(from -45deg,#EA4335 0 25%,#4285F4 0 50%,#34A853 0 75%,#FBBC05 0);-webkit-background-clip:text;background-clip:text;color:transparent}
   .semFid .fidb,.semFid #sheetPromo .opt:first-child{display:none!important}
+  .semFid .bar{grid-template-columns:1fr}
   @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
   /* ===== tela da casa ===== */
@@ -661,7 +662,7 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
   <div class="sheet" id="sheetPromo">
     <div class="grab"></div>
     <div class="sh"><span class="ico"><span data-i="gift"></span></span><h2>Promoções que<br>só quem segue vê</h2></div>
-    <p class="sub">Siga o <span data-casa="nome"></span> no WhatsApp e receba ofertas <b>que não aparecem no Instagram</b>. É de graça e você sai quando quiser.</p>
+    <p class="sub">Siga a casa no WhatsApp e receba ofertas <b>que não aparecem no Instagram</b>. É de graça e você sai quando quiser.</p>
     <div class="perks">
       <div class="perk"><span class="pi"><span data-i="gift"></span></span><span><b>Presente de boas-vindas</b><span>Um mimo especial na sua próxima visita.</span></span></div>
       <div class="perk"><span class="pi"><span data-i="zap"></span></span><span><b>Ofertas relâmpago</b><span>Descontos de até 50% em horários selecionados, só por algumas horas.</span></span></div>
@@ -692,8 +693,8 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
       <input id="gTel" placeholder="Seu celular" inputmode="tel" maxlength="20" autocomplete="tel">
       <p class="gErr" id="gErr" role="alert"></p>
       <button class="big" id="gOk" onclick="abrirComanda()">Abrir minha comanda <span data-i="arrow"></span></button>
-      <label class="promo"><input type="checkbox" id="gPromo"> Também quero receber promoções do <span data-casa="nome"></span> no WhatsApp. Não precisa marcar para abrir a comanda.</label>
-      <div class="fine"><span data-i="shield"></span><span>Usamos seu nome e celular só para a sua comanda e o clube de pontos. Guardamos o nome e os 4 últimos dígitos; o celular inteiro, só se marcar promoções. Você pode apagar tudo quando quiser. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></span></div>
+      <label class="promo"><input type="checkbox" id="gPromo"> Quero receber promoções da casa pelo WhatsApp (é opcional)</label>
+      <div class="fine"><span data-i="shield"></span><span><span id="gFino">Seu nome e celular servem só para a sua comanda e o clube de pontos.</span> Se você não marcar as promoções, guardamos só o nome e o final do celular. Dá para apagar tudo quando quiser. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></span></div>
     </div>
   </div>
   <script>/* celular sem comanda: mostra a entrada já na primeira pintura (o sistema confere de novo ao carregar) */
@@ -1344,6 +1345,7 @@ if (!RECURSO.fidelidade) {
   document.body.classList.add("semFid");
   document.querySelector(".lead").textContent = "Escolha no cardápio e o pedido vai direto pra cozinha. Cada celular tem a sua comanda.";
   $("gTexto").innerHTML = "Diga seu nome e celular para abrir a <b>sua comanda</b>. Assim cada um da mesa pede pelo próprio celular.";
+  $("gFino").textContent = "Seu nome e celular servem só para a sua comanda.";
 }
 
 /* ===================== MODO TABLET (adicional) ===================== */

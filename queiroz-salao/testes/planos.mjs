@@ -25,6 +25,8 @@ for (const [plano, P] of Object.entries(PLANOS)) {
   t(`${plano}: delivery só no Premium`, plano_js.includes(`"delivery": ${plano === "premium"}`));
   t(`${plano}: nota fiscal em todos`, plano_js.includes(`"notaFiscal": true`));
   t(`${plano}: dono troca a abertura por foto ou vídeo`, ler("dono.html").includes('id="cxAbreFoto"') && ler("dono.html").includes('id="cxAbreVideo"') && ler("dono.html").includes("videoFachada: tipo === \"video\""));
+  t(`${plano}: sem clube, Promoções ocupa a linha inteira`, ler("index.html").includes(".semFid .bar{grid-template-columns:1fr}"));
+  t(`${plano}: caixinha das promoções em frase simples`, ler("index.html").includes("Quero receber promoções da casa pelo WhatsApp (é opcional)") && !ler("index.html").includes("Não precisa marcar para abrir"));
   t(`${plano}: cliente vê a foto da abertura`, ler("index.html").includes("CONFIG.fachada") && ler("index.html").includes('id="bgFoto"'));
   t(`${plano}: sem casa de cliente dentro do programa`, !existsSync(join(d, "_casas")) || readdirSync(join(d, "_casas")).every(c => c === "queiroz-gestao"));
   t(`${plano}: estoque e pontos só do Completo para cima`, plano_js.includes(`"estoque": ${plano !== "mesa"}`) && plano_js.includes(`"fidelidade": ${plano !== "mesa"}`));
