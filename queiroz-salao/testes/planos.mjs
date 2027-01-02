@@ -37,6 +37,10 @@ for (const [plano, P] of Object.entries(PLANOS)) {
   t(`${plano}: PIN de fábrica obriga a criar o PIN na primeira entrada`, ler("equipe.js").includes("function criarPin") && ler("equipe.js").includes(`${P.prefixo}_trocar_meu_pin`));
   t(`${plano}: promoções prontas sem cara de espetaria`, !/espet|brasa|pão de alho/i.test(ler("promos.js").replace(/ARTE_ANTIGA = \{[^}]*\}/, "")));
   t(`${plano}: prêmios do clube mudam no painel`, ler("dono.html").includes('id="fcSalvar"') && ler("dono.html").includes("premios: premiosEd"));
+  t(`${plano}: mudança da casa vale na hora, sem recarregar`, ler("sistema.js").includes('db.on("casa/config"') && ler("sistema.js").includes("export function aplicarCasa")
+    && ["index.html", "garcom.html", "cozinha.html", "delivery.html", "dono.html", "fidelidade.js", "promos.js"].every(f => ler(f).includes("aoTrocarCasa")));
+  t(`${plano}: foto ou vídeo da abertura troca com a tela aberta`, ler("index.html").includes("function abertura()") && /aoTrocarCasa\.add\(\(\) => \{\s*abertura\(\)/.test(ler("index.html")));
+  t(`${plano}: dono grava a casa sem trocar os objetos que as telas usam`, ler("dono.html").includes("aplicarCasa(nova)") && !ler("dono.html").includes("Object.assign(CONFIG, nova)"));
   t(`${plano}: cliente vê a foto da abertura`, ler("index.html").includes("CONFIG.fachada") && ler("index.html").includes('id="bgFoto"'));
   t(`${plano}: sem casa de cliente dentro do programa`, !existsSync(join(d, "_casas")) || readdirSync(join(d, "_casas")).every(c => c === "queiroz-gestao"));
   t(`${plano}: estoque e pontos só do Completo para cima`, plano_js.includes(`"estoque": ${plano !== "basico"}`) && plano_js.includes(`"fidelidade": ${plano !== "basico"}`));

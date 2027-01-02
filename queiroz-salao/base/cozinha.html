@@ -92,7 +92,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
 <iframe id="frameImp" title="impressão" aria-hidden="true"></iframe>
 
 <script type="module">
-import { CONFIG, AREAS, db, lista as listaTudo, relogio, esc, apito, ic } from "./sistema.js";
+import { CONFIG, AREAS, aoTrocarCasa, db, lista as listaTudo, relogio, esc, apito, ic } from "./sistema.js";
 import { entrar, topo, aviso, hidratar } from "./equipe.js";
 import { avisoEstoque } from "./estoque-aviso.js";
 let pedidos = {}, vistos = null, conhecidos = null;
@@ -116,6 +116,8 @@ document.getElementById("areas").addEventListener("click", e => {
   barraAreas(); desenhar(); aviso(AREA ? `Este aparelho mostra e imprime só ${CONFIG.areas[AREA].nome}` : "Este aparelho mostra todas as áreas");
   conhecidos = new Set(lista(pedidos).map(p => p.id)); vistos = new Set(lista(pedidos).filter(p => p.status === "novo").map(p => p.id));
 });
+// o dono mudou as áreas no painel: a barra e a lista mudam na hora
+aoTrocarCasa.add(() => { barraAreas(); desenhar(); });
 barraAreas();
 
 entrar("cozinha", "Cozinha", () => {

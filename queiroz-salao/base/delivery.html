@@ -117,7 +117,7 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
   <p class="fino">Usamos seu nome, celular e endereço só para entregar este pedido. A casa apaga depois de 30 dias.</p>
 </div>
 <script type="module">
-import { CONFIG, RECURSO, MENU, ITEM, db, porArea, novoId, esc, trocarCardapio, estaConectado } from "./sistema.js";
+import { CONFIG, RECURSO, MENU, ITEM, aoTrocarCasa, db, porArea, novoId, esc, trocarCardapio, estaConectado } from "./sistema.js";
 import { ouvirMidia } from "./midia.js";
 const $ = id => document.getElementById(id);
 const brl = v => "R$ " + (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
@@ -252,6 +252,7 @@ db.on("esgotados", v => { esgotados = v || {}; if (!acomp) { desenharLista(); de
 let visto = false;
 db.on("cardapio", v => { if (!visto) { visto = true; return; } trocarCardapio(v); if (!acomp) { desenharLista(); desenharReels(); } atualizar(); });
 ouvirMidia(() => { if (!acomp) { desenharLista(); desenharReels(); } });
+aoTrocarCasa.add(() => { if (!acomp) { desenharLista(); desenharReels(); } atualizar(); });
 // acompanha só os pedidos deste celular (não baixa os pedidos da casa inteira)
 async function lerMeus() {
   if (!acomp || !db.sb) return;

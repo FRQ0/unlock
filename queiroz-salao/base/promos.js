@@ -2,7 +2,7 @@
 // A imagem é uma ilustração feita aqui mesmo (sem custo) ou uma foto que o dono sobe.
 // A lista fica em vitrine/promos: { lista: [ { id, titulo, chamada, texto, arte, foto } ] }.
 // Sem nada gravado, aparecem as promoções prontas abaixo (o dono edita, apaga ou cria novas no "+").
-import { CONFIG, CORES_CASA, db } from "./sistema.js";
+import { CONFIG, CORES_CASA, aoTrocarCasa, db } from "./sistema.js";
 const rgbaDe = (h, a) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return `rgba(${r},${g},${b},${a})`; };
 
 export const ARTES = {
@@ -34,7 +34,10 @@ export const PRONTAS = [
 
 // ---------------- ilustrações (SVG feito por código) ----------------
 // cores da casa (as que o dono escolheu no painel)
-const COR = { fundo: CORES_CASA.fundo, ouro: CORES_CASA.acento, creme: CORES_CASA.acento2, tinta: CORES_CASA.tinta };
+// (o dono trocou as cores: as próximas imagens já saem com as novas)
+const COR = {};
+const lerCores = () => Object.assign(COR, { fundo: CORES_CASA.fundo, ouro: CORES_CASA.acento, creme: CORES_CASA.acento2, tinta: CORES_CASA.tinta });
+lerCores(); aoTrocarCasa.add(lerCores);
 const n = v => Math.round(v * 10) / 10;
 
 // pontinhos de luz no fundo, na cor de destaque da casa

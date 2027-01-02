@@ -481,8 +481,8 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
 </div>
 
 <script type="module">
-import { CONFIG, RECURSO, LOJA, paleta, trocarCardapio, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, inicioDoDia, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
-import { entrar, topo, aviso, abas, selo, hidratar, folhas, CARGOS, salvarPessoa, tirarPessoa, ouvirEquipe, ordenarEquipe } from "./equipe.js";
+import { CONFIG, RECURSO, LOJA, paleta, trocarCardapio, aplicarCasa, aoTrocarCasa, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, inicioDoDia, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic } from "./sistema.js";
+import { entrar, topo, aviso, abas, selo, hidratar, folhas, CARGOS, salvarPessoa, tirarPessoa, ouvirEquipe, ordenarEquipe, SESSAO } from "./equipe.js";
 import { emitirNota, PASSOS_FISCAIS, lerFiscal, gravarFiscal, faltando } from "./fiscal.js";
 import { ouvirMidia, MIDIA, temBancoOnline, liberar, liberado, subir, apagarArquivo, gravarPrato, pinDono } from "./midia.js";
 import { ARTES, arteURL, desenharPromo, paraBlob, encolherFoto, ouvirPromos, gravarPromos } from "./promos.js";
@@ -1070,6 +1070,14 @@ else {
   };
 }
 
+// mudou a casa em outro aparelho (ou chegou o eco do que este gravou): atualiza o painel sem apagar o que está sendo digitado
+aoTrocarCasa.add(() => {
+  if (SESSAO?.papel !== "dono") return;
+  const digitando = id => document.getElementById(id)?.contains(document.activeElement);
+  if (!digitando("cxPainel")) desenharCasa();
+  if (RECURSO.fidelidade && !digitando("fcPainel")) { premiosEd = (CONFIG.fidelidade?.premios || []).map(p => ({ id: p.id, pontos: p.pontos })); desenharClube(); }
+});
+
 // ---------- cara da casa ----------
 const CAMPOS_CASA = ["nome", "subtitulo", "cidade", "mesas", "frase", "areas", "cores", "logo", "logoClaro", "icone", "logoComNome", "canalWhatsApp", "instagram", "googleAvaliar",
   "autoatendimento", "primeiroPedidoComGarcom", "fiscal", "fidelidade", "videoFachada", "fachada", "videoReels", "responsavel", "whatsapp"];
@@ -1077,7 +1085,7 @@ const casaSalva = () => Object.fromEntries(CAMPOS_CASA.filter(k => CONFIG[k] !==
 async function gravarCasa(mudar) {
   const nova = { ...casaSalva(), ...mudar };
   await db.set("casa/config", nova);
-  Object.assign(CONFIG, nova);
+  aplicarCasa(nova); // vale na hora aqui também (e nos outros aparelhos pelo tempo real)
 }
 const frasePlana = h => String(h || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
 function fraseHtml(t) { const s = esc(t.trim()), i = s.indexOf(","); return i > 0 ? `${s.slice(0, i + 1)}<br><em>${s.slice(i + 1).trim()}</em>` : s; }

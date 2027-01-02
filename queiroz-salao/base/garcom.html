@@ -200,7 +200,7 @@ if(localStorage.getItem("unlock-modo-local")!=="1"){const K="eyJhbGciOiJIUzI1NiI
 
 <script type="module">
 import { avisoEstoque } from "./estoque-aviso.js";
-import { CONFIG, RECURSO, trocarCardapio, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, comandasDaMesa, porArea, areaDe, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic, novoId } from "./sistema.js";
+import { CONFIG, RECURSO, trocarCardapio, aoTrocarCasa, MENU, ITEM, db, lista, totalPedido, comandaDaMesa, comandasDaMesa, porArea, areaDe, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, mini, brl, haQuanto, hora, esc, apito, ic, novoId } from "./sistema.js";
 import { sugerir } from "./sugestao.js";
 import { FID, CATALOGO, premioPorId, pts, caminhoMesa, caminhoCartao, lerUmaVez, pontosValendo, pontosDaVisita, darPontosComandas, resgatar, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
 import { entrar, topo, aviso, folhas, selo, hidratar } from "./equipe.js";
@@ -271,6 +271,8 @@ function motivoTexto(c) {
 }
 const AREA = id => CONFIG.areas[id] || { nome: "Cozinha", emoji: "🍽️" };
 const quemTxt = p => p.cliente ? ` · <span class="quem">${esc(p.cliente)}</span>` : "";
+// o dono mudou a casa (mesas, prêmios, áreas): a tela refaz na hora
+aoTrocarCasa.add(() => desenhar());
 function desenhar() {
   desenharDelivery();
   // ---- prontos (no topo: é o que não pode esperar) ----

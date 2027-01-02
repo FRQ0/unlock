@@ -7,18 +7,22 @@
 //   e os 4 últimos dígitos. O celular completo só fica guardado se o cliente aceitar receber promoções.
 // - no banco online, abrir o cartão, marcar a mesa e trocar prêmio são feitos no servidor (que confere tudo);
 //   cada celular recebe um segredo próprio (s) para ler o próprio cartão
-import { CONFIG, ITEM, db, cartaoLocal, avisarCelulares } from "./sistema.js";
+import { CONFIG, ITEM, db, cartaoLocal, avisarCelulares, aoTrocarCasa, aoTrocarCardapio } from "./sistema.js";
 const online = () => db.modo === "online";
 const rpc = async (fn, args) => { const { data, error } = await db.sb.rpc(fn, { p_loja: CONFIG.loja, ...args }); if (error) throw new Error(error.message); return data; };
 
 export const FID = CONFIG.fidelidade;
 // catálogo pronto para a tela: só itens que existem no cardápio, do mais barato ao mais caro
-export const CATALOGO = (FID.premios || [])
+// (refeito na hora quando o dono muda os prêmios ou o cardápio: a lista muda no lugar)
+const montarCatalogo = () => (FID.premios || [])
   .map(p => ITEM[p.id] && { id: p.id, pontos: Math.max(1, Math.round(p.pontos)), nome: ITEM[p.id].nome, item: ITEM[p.id] })
   .filter(Boolean)
   .sort((a, b) => a.pontos - b.pontos);
+export const CATALOGO = montarCatalogo();
 export const premioPorId = id => CATALOGO.find(p => p.id === id) || null;
-export const MAIS_BARATO = CATALOGO[0] || null;
+export let MAIS_BARATO = CATALOGO[0] || null;
+const refazerCatalogo = () => { CATALOGO.splice(0, CATALOGO.length, ...montarCatalogo()); MAIS_BARATO = CATALOGO[0] || null; };
+aoTrocarCasa.add(refazerCatalogo); aoTrocarCardapio.add(refazerCatalogo);
 const LOCAL = `unlock-fid:${CONFIG.loja}`;
 
 export const caminhoCartao = k => `/cartoes/${CONFIG.loja}/${k}`;

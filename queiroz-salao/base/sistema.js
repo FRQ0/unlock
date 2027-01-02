@@ -142,15 +142,36 @@ export function trocarCardapio(v) {
   aoTrocarCardapio.forEach(f => f());
 }
 export const aoTrocarCardapio = new Set(); // quem precisa refazer algo quando o cardápio muda (fotos do dono, telas)
+// ---------- CASA MUDOU (o dono gravou no painel): vale na hora, em todas as telas abertas ----------
+// Troca as cores, o nome, o logo, a abertura, as áreas e o clube de pontos sem recarregar a página.
+// Os objetos (CONFIG.fidelidade, CONFIG.areas, AREAS) mudam no lugar, para quem já importou continuar vendo o novo.
+export const aoTrocarCasa = new Set(); // quem precisa refazer algo quando a casa muda (abertura, clube, painéis)
+let casaAplicada = JSON.stringify(cfgBanco || null);
+const trocarNoLugar = (alvo, novo) => { Object.keys(alvo).forEach(k => delete alvo[k]); Object.assign(alvo, novo); };
+export function aplicarCasa(cfg) {
+  const j = JSON.stringify(cfg);
+  if (!cfg || j === casaAplicada) return;
+  casaAplicada = j;
+  const { fidelidade, areas, ...resto } = cfg;
+  ["logo", "logoClaro", "icone", "fachada", "videoFachada", "videoReels", "logoComNome", "canalWhatsApp", "instagram", "googleAvaliar", "frase", "subtitulo"]
+    .forEach(k => { if (!(k in cfg)) delete CONFIG[k]; }); // o dono tirou (ex.: a foto da abertura)
+  Object.assign(CONFIG, resto);
+  trocarNoLugar(CONFIG.fidelidade, { ...PADRAO.fidelidade, ...(fidelidade || {}) });
+  if (areas && Object.keys(areas).length) {
+    trocarNoLugar(CONFIG.areas, areas);
+    AREAS.splice(0, AREAS.length, ...Object.entries(areas).map(([id, a]) => ({ id, ...a })));
+  }
+  CONFIG.logoClaro ||= CONFIG.logo; CONFIG.icone ||= CONFIG.logo;
+  { const p = paleta(CONFIG.cores); Object.assign(CORES_CASA, p); if (!EQUIPE) { aplicarCores(p); try { localStorage.setItem(`qz-cores:${LOJA}`, JSON.stringify(p)); } catch {} } }
+  aplicarMarca();
+  aoTrocarCasa.forEach(f => { try { f(); } catch (e) { console.warn(e); } });
+}
 // abriu com a cópia guardada: quando o banco responder, aplica o que o dono mudou desde a última vez
 if (guardada) fresca.then(l => {
   if (!Array.isArray(l) || JSON.stringify(l) === JSON.stringify(guardada)) return;
   const cfg = l.find(x => x.caminho === "casa/config")?.valor;
   if (!cfg) return; // a casa saiu do banco: a próxima abertura mostra "Casa não encontrada"
-  Object.assign(CONFIG, cfg, { fidelidade: { ...PADRAO.fidelidade, ...(cfg.fidelidade || {}) }, areas: cfg.areas && Object.keys(cfg.areas).length ? cfg.areas : CONFIG.areas });
-  CONFIG.logoClaro ||= CONFIG.logo; CONFIG.icone ||= CONFIG.logo;
-  if (!EQUIPE) { const p = paleta(CONFIG.cores); aplicarCores(p); try { localStorage.setItem(`qz-cores:${LOJA}`, JSON.stringify(p)); } catch {} }
-  aplicarMarca();
+  aplicarCasa(cfg);
   trocarCardapio(Object.fromEntries(l.filter(x => x.caminho.startsWith("cardapio/")).map(x => [x.caminho.slice(9), x.valor])));
 }).catch(() => {});
 // área de preparo de cada item (cada área tem a sua impressora)
@@ -586,6 +607,12 @@ if (pLocal === "0") localStorage.removeItem("unlock-modo-local");
 const forcarLocal = localStorage.getItem("unlock-modo-local") === "1";
 
 export const db = SUPABASE && !forcarLocal ? await bancoSupabase(SUPABASE).catch(e => { console.warn("Banco online falhou, usando modo local", e); return bancoLocal(); }) : bancoLocal();
+// o dono mudou a cara da casa, as áreas ou o clube: chega pelo tempo real e entra na hora (e fica guardado para a próxima abertura)
+if (LOJA) db.on("casa/config", v => {
+  if (!v) return;
+  aplicarCasa(v);
+  try { const l = JSON.parse(localStorage.getItem(CH_CASA)); if (Array.isArray(l)) { const r = l.find(x => x.caminho === "casa/config"); if (r) { r.valor = v; localStorage.setItem(CH_CASA, JSON.stringify(l)); } } } catch {}
+});
 
 // ---------- REGRAS DO NEGÓCIO ----------
 export const lista = obj => Object.entries(obj || {}).map(([id, v]) => ({ id, ...v }));

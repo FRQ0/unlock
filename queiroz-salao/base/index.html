@@ -721,7 +721,7 @@ try{const c=JSON.parse(localStorage.getItem("qz-cores:"+(location.pathname.split
 import { sugerir } from "./sugestao.js";
 import { arrastarParaFechar } from "./gestos.js";
 import { FID, CATALOGO, MAIS_BARATO, premioPorId, pts, meuCartao, guardarCartao, criarCartao, garantirCartao, celularValido, caminhoCartao, caminhoMesa, marcarNaMesa, pedirPremio, resgatar, apagarMeusDados, pontosValendo, vencido, regraTexto, podeGanharAgora, proximoPonto, quandoTexto } from "./fidelidade.js";
-import { CONFIG, RECURSO, trocarCardapio, MENU, ITEM, db, mini, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, esc, ic, hidratar, porArea, novoId, estaConectado } from "./sistema.js";
+import { CONFIG, RECURSO, trocarCardapio, aoTrocarCasa, MENU, ITEM, db, mini, lista, totalPedido, comandaDaMesa, STATUS_PEDIDO, FORMAS, dividir, resumoFormas, esc, ic, hidratar, porArea, novoId, estaConectado } from "./sistema.js";
 import { ouvirMidia } from "./midia.js";
 const brl = v => (v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
 const $ = id => document.getElementById(id);
@@ -1051,7 +1051,7 @@ let meuChamado = sessionStorage.getItem(CHAVE), chamados = {}, pedidos = {}, ult
 db.on("esgotados", v => { esgotados = v || {}; desenharCardapio(); desenharSugestoes(); desenharSacola(); });
 // o dono mudou o cardápio no painel: a tela do cliente muda na hora
 let cardapioVisto = false;
-db.on("cardapio", v => { if (!cardapioVisto) { cardapioVisto = true; return; } trocarCardapio(v); desenharCardapio(); desenharSugestoes(); desenharSacola(); });
+db.on("cardapio", v => { if (!cardapioVisto) { cardapioVisto = true; return; } trocarCardapio(v); desenharCardapio(); desenharSugestoes(); desenharSacola(); desenharFid(); });
 // fotos e vídeos que o dono subiu no painel
 ouvirMidia(() => { desenharCardapio(); desenharSugestoes(); desenharSacola(); });
 db.on("chamados", v => { chamados = v || {}; desenharStatus(); });
@@ -1354,7 +1354,7 @@ mostrarGate();
 
 /* ===================== INÍCIO ===================== */
 hidratar();
-if (CONFIG.logoComNome) document.body.classList.add("logoNome");
+document.body.classList.toggle("logoNome", !!CONFIG.logoComNome);
 // plano sem clube de pontos: some tudo que fala de pontos (a comanda por celular continua)
 if (!RECURSO.fidelidade) {
   document.body.classList.add("semFid");
@@ -1389,27 +1389,39 @@ requestAnimationFrame(() => $("sHome").classList.add("ready"));
   addEventListener("pointerdown", soltar, { once: true, capture: true }); addEventListener("keydown", soltar, { once: true, capture: true });
   "requestIdleCallback" in window ? requestIdleCallback(soltar, { timeout: 2500 }) : setTimeout(soltar, 1200); }
 
-/* Fundo: vídeo real da fachada em loop, com esmaecimento na emenda */
-const fade = $("fade"), home = $("sHome");
-if (CONFIG.videoFachada) {
-  const v = $("bgVideo");
-  v.src = CONFIG.videoFachada; v.hidden = false; v.loop = false;
-  const FADE = 0.7;
-  const emenda = () => {
-    if (!v.duration) return;
-    const resta = v.duration - v.currentTime, t = v.currentTime;
-    fade.style.opacity = resta < FADE ? (1 - resta / FADE).toFixed(3) : t < FADE ? (1 - t / FADE).toFixed(3) : 0;
-    requestAnimationFrame(emenda);
-  };
-  v.addEventListener("ended", () => { v.currentTime = 0; v.play(); });
-  v.addEventListener("playing", () => requestAnimationFrame(emenda), { once: true });
-  v.play().catch(() => { fade.style.opacity = 0; });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && home.classList.contains("on")) v.play().catch(() => {}); });
-} else {
-  fade.style.opacity = 0;
-  // sem vídeo: a foto da abertura que o dono escolheu (se tiver)
-  if (CONFIG.fachada) { const f = $("bgFoto"); f.src = CONFIG.fachada; f.hidden = false; }
+/* Fundo: vídeo real da fachada em loop, com esmaecimento na emenda (ou a foto que o dono escolheu) */
+const fade = $("fade"), home = $("sHome"), bgV = $("bgVideo"), bgF = $("bgFoto");
+const FADE = 0.7;
+const emenda = () => {
+  if (!bgV.duration || bgV.hidden) return;
+  const resta = bgV.duration - bgV.currentTime, t = bgV.currentTime;
+  fade.style.opacity = resta < FADE ? (1 - resta / FADE).toFixed(3) : t < FADE ? (1 - t / FADE).toFixed(3) : 0;
+  requestAnimationFrame(emenda);
+};
+bgV.addEventListener("ended", () => { bgV.currentTime = 0; bgV.play(); });
+bgV.addEventListener("playing", () => requestAnimationFrame(emenda));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !bgV.hidden && home.classList.contains("on")) bgV.play().catch(() => {}); });
+// roda na abertura e de novo quando o dono troca a foto ou o vídeo no painel (sem o cliente recarregar)
+function abertura() {
+  if (CONFIG.videoFachada) {
+    bgF.hidden = true; bgF.removeAttribute("src");
+    if (bgV.getAttribute("src") !== CONFIG.videoFachada) { bgV.src = CONFIG.videoFachada; bgV.loop = false; }
+    bgV.hidden = false;
+    bgV.play().catch(() => { fade.style.opacity = 0; });
+  } else {
+    if (!bgV.hidden) { bgV.pause(); bgV.removeAttribute("src"); bgV.load(); bgV.hidden = true; }
+    fade.style.opacity = 0;
+    if (CONFIG.fachada) { if (bgF.getAttribute("src") !== CONFIG.fachada) bgF.src = CONFIG.fachada; bgF.hidden = false; }
+    else { bgF.hidden = true; bgF.removeAttribute("src"); }
+  }
 }
+abertura();
+// o dono mudou a casa no painel: cores, nome e logo já trocaram sozinhos; aqui refaz o resto da tela
+aoTrocarCasa.add(() => {
+  abertura();
+  document.body.classList.toggle("logoNome", !!CONFIG.logoComNome);
+  desenharCardapio(); desenharSacola(); desenharFid();
+});
 </script>
 <script src="atualizar.js" data-versao="__VERSAO__" defer></script>
 </body>
